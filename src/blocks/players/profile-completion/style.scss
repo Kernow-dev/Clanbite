@@ -1,0 +1,47 @@
+.clanbite-profile-completion [hidden] {
+	display: none !important;
+}
+
+.clanbite-profile-completion p {
+	margin: 0 0 0.6em;
+}
+
+.clanbite-profile-completion__track {
+	height: 0.6em;
+	margin-bottom: 0.75em;
+	overflow: hidden;
+	border-radius: 999px;
+	background: color-mix(in srgb, currentcolor 16%, transparent);
+
+	span {
+		display: block;
+		height: 100%;
+		background: var(--clanbite-accent, currentcolor);
+	}
+}
+
+.clanbite-profile-completion__toggle {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 0.9em;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.clanbite-profile-completion__steps {
+	margin: 0.5em 0 0;
+	padding: 0;
+	list-style: none;
+
+	li {
+		display: flex;
+		gap: 0.5em;
+	}
+
+	.is-done {
+		opacity: 0.7;
+	}
+}

@@ -8,7 +8,11 @@
 	"icon": "admin-site-alt3",
 	"description": "Displays the player country on player profile and roster templates.",
 	"textdomain": "clanbite",
-	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
+	"usesContext": [
+		"postId",
+		"postType",
+		"clanbite/playerId"
+	],
 	"attributes": {
 		"showCode": {
 			"type": "boolean",
@@ -21,6 +25,22 @@
 		"flagFirst": {
 			"type": "boolean",
 			"default": true
+		},
+		"prefix": {
+			"type": "string",
+			"default": ""
+		},
+		"postfix": {
+			"type": "string",
+			"default": ""
+		},
+		"affixSpacing": {
+			"type": "boolean",
+			"default": true
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {

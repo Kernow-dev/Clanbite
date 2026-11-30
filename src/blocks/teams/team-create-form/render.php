@@ -120,11 +120,13 @@ $team_create_form_root_open = '<div '
 	<?php elseif ( 'error' === $status ) : ?>
 		<p id="clanbite-team-create-notice" class="clanbite-team-create-form__notice is-error" role="alert" tabindex="-1"><?php echo esc_html( 'missing_name' === $status_code ? __( 'Team name is required.', 'clanbite' ) : ( 'wordban' === $status_code ? __( 'That text is not allowed.', 'clanbite' ) : __( 'Could not create team. Please try again.', 'clanbite' ) ) ); ?></p>
 	<?php endif; ?>
+	<?php clanbite_enqueue_image_upload(); ?>
 	<form
 		method="post"
 		class="clanbite-team-create-form__form"
 		action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
 		enctype="multipart/form-data"
+		data-clanbite-image-upload
 		data-active-step="1"
 		data-wp-on--submit="actions.onSubmit"
 	>

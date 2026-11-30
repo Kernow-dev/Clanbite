@@ -1,0 +1,215 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/player-list",
+	"version": "1.0.0",
+	"title": "Players list",
+	"category": "clanbite-players",
+	"icon": "groups",
+	"description": "Lists players as a list, grid, cards or avatar stack: everyone, a team, friends, birthdays and more.",
+	"keywords": [
+		"members",
+		"friends",
+		"directory",
+		"roster",
+		"birthdays",
+		"leaderboard",
+		"player card"
+	],
+	"textdomain": "clanbite",
+	"usesContext": [
+		"clanbite/playerId",
+		"clanbite/teamId",
+		"clanbite/groupId",
+		"postId",
+		"postType"
+	],
+	"attributes": {
+		"source": {
+			"type": "string",
+			"default": ""
+		},
+		"sourceArgs": {
+			"type": "object",
+			"default": {}
+		},
+		"subjectId": {
+			"type": "number",
+			"default": 0
+		},
+		"layout": {
+			"type": "string",
+			"default": "grid"
+		},
+		"columns": {
+			"type": "number",
+			"default": 3
+		},
+		"itemGap": {
+			"type": "number",
+			"default": 0
+		},
+		"perPage": {
+			"type": "number",
+			"default": 12
+		},
+		"orderBy": {
+			"type": "string",
+			"default": "default"
+		},
+		"pagination": {
+			"type": "string",
+			"default": "none"
+		},
+		"enableSearch": {
+			"type": "boolean",
+			"default": false
+		},
+		"enableSort": {
+			"type": "boolean",
+			"default": false
+		},
+		"searchLabel": {
+			"type": "string",
+			"default": ""
+		},
+		"showCount": {
+			"type": "boolean",
+			"default": false
+		},
+		"viewAllText": {
+			"type": "string",
+			"default": ""
+		},
+		"viewAllUrl": {
+			"type": "string",
+			"default": ""
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
+		},
+		"hideWhenEmpty": {
+			"type": "boolean",
+			"default": false
+		},
+		"showAvatar": {
+			"type": "boolean",
+			"default": true
+		},
+		"avatarSize": {
+			"type": "string",
+			"default": "medium"
+		},
+		"avatarWidth": {
+			"type": "number",
+			"default": 0
+		},
+		"showRankBadge": {
+			"type": "boolean",
+			"default": true
+		},
+		"showName": {
+			"type": "boolean",
+			"default": true
+		},
+		"showHandle": {
+			"type": "boolean",
+			"default": false
+		},
+		"showTagline": {
+			"type": "boolean",
+			"default": false
+		},
+		"showLocation": {
+			"type": "boolean",
+			"default": false
+		},
+		"showMemberSince": {
+			"type": "boolean",
+			"default": false
+		},
+		"showMemberCount": {
+			"type": "boolean",
+			"default": false
+		},
+		"showMeta": {
+			"type": "boolean",
+			"default": true
+		},
+		"showPosition": {
+			"type": "boolean",
+			"default": false
+		},
+		"linkItems": {
+			"type": "boolean",
+			"default": true
+		},
+		"openInNewTab": {
+			"type": "boolean",
+			"default": false
+		},
+		"showCover": {
+			"type": "boolean",
+			"default": true
+		},
+		"cardStyle": {
+			"type": "string",
+			"default": "vertical"
+		},
+		"contentAlign": {
+			"type": "string",
+			"default": "center"
+		},
+		"showButton": {
+			"type": "boolean",
+			"default": false
+		},
+		"buttonText": {
+			"type": "string",
+			"default": ""
+		},
+		"showActions": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"supports": {
+		"html": false,
+		"interactivity": true,
+		"align": [
+			"wide",
+			"full"
+		],
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-buttons",
+		"clanbite-avatars"
+	],
+	"viewScriptModule": "file:./view.js",
+	"render": "file:./render.php"
+}

@@ -1,0 +1,119 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/match-results",
+	"version": "1.0.0",
+	"title": "Match results",
+	"category": "clanbite-matches",
+	"icon": "list-view",
+	"description": "Finished matches: recent results, a form guide, or a head-to-head between two teams.",
+	"keywords": [
+		"history",
+		"scores",
+		"form",
+		"head to head"
+	],
+	"textdomain": "clanbite",
+	"usesContext": [
+		"clanbite/playerId",
+		"clanbite/teamId",
+		"postId",
+		"postType"
+	],
+	"attributes": {
+		"scope": {
+			"type": "string",
+			"default": "auto"
+		},
+		"teamId": {
+			"type": "number",
+			"default": 0
+		},
+		"playerId": {
+			"type": "number",
+			"default": 0
+		},
+		"opponentId": {
+			"type": "number",
+			"default": 0
+		},
+		"display": {
+			"type": "string",
+			"default": "list"
+		},
+		"count": {
+			"type": "number",
+			"default": 5
+		},
+		"showSummary": {
+			"type": "boolean",
+			"default": false
+		},
+		"showDate": {
+			"type": "boolean",
+			"default": true
+		},
+		"showScore": {
+			"type": "boolean",
+			"default": true
+		},
+		"showOutcome": {
+			"type": "boolean",
+			"default": true
+		},
+		"showAvatars": {
+			"type": "boolean",
+			"default": true
+		},
+		"pageSize": {
+			"type": "number",
+			"default": 0
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
+		},
+		"hideWhenEmpty": {
+			"type": "boolean",
+			"default": false
+		}
+	},
+	"supports": {
+		"html": false,
+		"interactivity": true,
+		"align": [
+			"wide",
+			"full"
+		],
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-buttons",
+		"clanbite-avatars"
+	],
+	"viewScriptModule": "file:./view.js",
+	"render": "file:./render.php"
+}

@@ -31,7 +31,7 @@ $tagline = function_exists( 'clanbite_players_get_display_tagline' )
 	? trim( (string) clanbite_players_get_display_tagline( $user_id ) )
 	: '';
 
-if ( '' === $tagline ) {
+if ( '' === $tagline && '' === clanbite_block_affix_html( $attributes, '', 'clanbite-player-tagline' ) ) {
 	return '';
 }
 
@@ -48,7 +48,7 @@ echo wp_kses(
 		'<div %1$s><p class="%2$s">%3$s</p></div>',
 		$wrapper_attributes,
 		esc_attr( implode( ' ', $class ) ),
-		esc_html( $tagline )
+		clanbite_block_affix_html( $attributes, esc_html( $tagline ), 'clanbite-player-tagline' )
 	),
 	clanbite_block_fragment_allowed_html()
 );

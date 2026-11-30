@@ -305,7 +305,7 @@ final class Events {
 	 */
 	public function register_blocks(): void {
 		$base = \clanbite()->path . 'build/events/';
-		foreach ( array( 'event-rsvp', 'event-list', 'event-detail', 'event-create-form', 'event-calendar' ) as $dir ) {
+		foreach ( array( 'event-rsvp', 'event-list', 'event-detail', 'event-create-form', 'event-calendar', 'event-countdown' ) as $dir ) {
 			$path = $base . $dir;
 			if ( is_dir( $path ) ) {
 				register_block_type( $path );

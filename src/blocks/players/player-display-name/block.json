@@ -8,7 +8,11 @@
 	"icon": "heading",
 	"description": "Displays the player display name on player profile templates.",
 	"textdomain": "clanbite",
-	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
+	"usesContext": [
+		"postId",
+		"postType",
+		"clanbite/playerId"
+	],
 	"attributes": {
 		"textAlign": {
 			"type": "string"
@@ -22,6 +26,22 @@
 			"default": "_self"
 		},
 		"rel": {
+			"type": "string",
+			"default": ""
+		},
+		"prefix": {
+			"type": "string",
+			"default": ""
+		},
+		"postfix": {
+			"type": "string",
+			"default": ""
+		},
+		"affixSpacing": {
+			"type": "boolean",
+			"default": true
+		},
+		"emptyText": {
 			"type": "string",
 			"default": ""
 		}

@@ -4,7 +4,7 @@ Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.9.2
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -208,6 +208,20 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 
 == Changelog ==
 
+= 1.10.0 - 2026-11-30 =
+* New: lists, results, countdowns, galleries and other section blocks, including those in Clanbite add-ons, have an optional Title setting. The title is shown only when the block has something to show.
+* Fixed: the Match card and Player social links blocks no longer show visitors their editor placeholder.
+* Fixed (performance): a very large picture the server could not resize was sent to every visitor at full size. The original is now kept untouched and pages show a copy no more than 2,560 pixels, plus WordPress’s smaller sizes; when the server cannot make that copy, the uploader’s browser does. A picture nobody can resize is turned down with a message, and the picture it would have replaced stays. Pictures already uploaded this way need uploading again.
+* Smaller default player and team pictures.
+* New: call players, teams and groups whatever your community does, for example “Warriors” and “Clans”. Set the names under the Players, Teams and Groups settings; they replace the standard English words in what members see across all Clanbite plugins. Admin screens and web addresses keep their own settings, and nothing changes until you enter a name.
+* New blocks: player, team and group lists with several layouts, search, sorting and paging; community numbers; Member since; profile completion; match countdown, match results and league table; event countdown; and a team join button. Blocks for matches, teams, groups and events need those features switched on.
+* New: the Birthday block can show the birth date or the age, follows your site's date format, and takes text before and after it.
+* New: the City, Country, Display name, Handle, Tagline and Website blocks also take text before and after.
+* New: players choose who can see their birthday, and whether the year is shown.
+* Security: a birthday the viewer is not allowed to see is no longer included in the WordPress users REST API.
+* New: a Teams setting lets players join open teams themselves. It is off until you turn it on.
+* New for developers: add your own lists with `clanbite_register_list_source()` and your own numbers with `clanbite_register_stat()`.
+
 = 1.9.2 - 2026-11-27 =
 * Plugin page: marked as tested with WordPress 7.2 (checked on release candidate 2), added screenshots and release dates, and moved the add-on upgrade warning to where the Updates screen shows it. No changes to how Clanbite works.
 
@@ -365,6 +379,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Unified maintenance step and database schema versioning for new installs.
 
 == Upgrade Notice ==
+
+= 1.10.0 =
+New blocks and birthday privacy. Use Clanbite add-ons and have 1.6.10 or earlier? First install the free Add-on Manager from clanbite.com, or add-ons stop updating. Two-way challenges will be off until enabled in General settings.
 
 = 1.9.2 =
 Use Clanbite add-ons and have 1.6.10 or earlier? First install the free Add-on Manager from clanbite.com, or add-ons stop updating. Two-way challenges will be off until enabled in General settings.

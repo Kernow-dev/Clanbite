@@ -547,6 +547,18 @@ const { state, actions } = store( 'clanbite-player-settings', {
 			ref.classList.remove( 'error' );
 			ref.classList.add( 'saving' );
 
+			// Large pictures: a smaller copy travels with the untouched original.
+			for ( const name of [ 'profile_avatar', 'profile_cover' ] ) {
+				const chosen = formData.get( name );
+				if ( chosen?.size ) {
+					await window.clanbite?.images?.append(
+						formData,
+						name,
+						chosen
+					);
+				}
+			}
+
 			try {
 				const res = await fetch( ajaxUrl, {
 					method: 'POST',

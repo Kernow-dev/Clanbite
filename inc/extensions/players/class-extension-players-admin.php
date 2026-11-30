@@ -81,6 +81,8 @@ class Admin extends Abstract_Settings {
 			array(
 				'enable_profiles'                 => true,
 				'player_url_slug'                 => '',
+				'player_name_singular'            => '',
+				'player_name_plural'              => '',
 				'enable_avatars'                  => true,
 				'enable_covers'                   => true,
 				'default_avatar'                  => '',
@@ -101,14 +103,30 @@ class Admin extends Abstract_Settings {
 			'general'           => array(
 				'title'  => __( 'General', 'clanbite' ),
 				'fields' => array(
-					'enable_profiles' => array(
+					'enable_profiles'      => array(
 						'label'       => __( 'Enable profiles', 'clanbite' ),
 						'type'        => 'checkbox',
 						'description' => __( 'Give every player a public profile page, and show the player directory. When off, those pages are not found and names and avatars are not linked. Account settings, avatars and player blocks keep working, and signed-in players can still open their notifications and events.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 					),
-					'player_url_slug' => array(
+					'player_name_singular' => array(
+						'label'       => __( 'Name for one player', 'clanbite' ),
+						'type'        => 'text',
+						'placeholder' => 'Player',
+						'description' => __( 'What your community calls a player, for example “Warrior”. Replaces the word in everything members see, across all Clanbite plugins; the admin keeps the standard word. Leave empty for “Player”. Addresses are set separately below.', 'clanbite' ),
+						'default'     => '',
+						'sanitize'    => 'clanbite_sanitize_custom_name',
+					),
+					'player_name_plural'   => array(
+						'label'       => __( 'Name for several players', 'clanbite' ),
+						'type'        => 'text',
+						'placeholder' => 'Players',
+						'description' => __( 'Leave empty to add an “s” to the name above.', 'clanbite' ),
+						'default'     => '',
+						'sanitize'    => 'clanbite_sanitize_custom_name',
+					),
+					'player_url_slug'      => array(
 						'label'       => __( 'Player address slug', 'clanbite' ),
 						'type'        => 'text',
 						'description' => sprintf(
@@ -120,14 +138,14 @@ class Admin extends Abstract_Settings {
 						'default'     => '',
 						'sanitize'    => array( $this, 'sanitize_player_url_slug' ),
 					),
-					'enable_avatars'  => array(
+					'enable_avatars'       => array(
 						'label'       => __( 'Enable avatars', 'clanbite' ),
 						'type'        => 'checkbox',
 						'description' => __( 'Enable player custom avatars.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 					),
-					'enable_covers'   => array(
+					'enable_covers'        => array(
 						'label'       => __( 'Enable cover images', 'clanbite' ),
 						'type'        => 'checkbox',
 						'description' => __( 'Enable player custom cover images.', 'clanbite' ),

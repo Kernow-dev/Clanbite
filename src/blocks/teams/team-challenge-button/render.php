@@ -116,6 +116,8 @@ $team_challenge_button_root_open = '<div '
 	. ' data-wp-watch="callbacks.announcePopup"'
 	. ' data-wp-context="' . esc_attr( wp_json_encode( $context ) ) . '"'
 	. '>';
+
+clanbite_enqueue_image_upload();
 ?>
 <?php ob_start(); ?>
 <?php clanbite_echo_block_fragment_html( $team_challenge_button_root_open ); ?>

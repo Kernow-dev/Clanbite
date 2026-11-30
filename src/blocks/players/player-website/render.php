@@ -31,7 +31,7 @@ $raw = function_exists( 'clanbite_players_get_display_website' )
 	? trim( (string) clanbite_players_get_display_website( $user_id ) )
 	: '';
 
-if ( '' === $raw ) {
+if ( '' === $raw && '' === clanbite_block_affix_html( $attributes, '', 'clanbite-player-website' ) ) {
 	return '';
 }
 
@@ -42,7 +42,7 @@ if ( $align && in_array( $align, array( 'left', 'center', 'right', 'justify' ), 
 }
 
 $candidate = preg_match( '#^https?://#i', $raw ) ? $raw : 'https://' . $raw;
-$href_raw  = esc_url( $candidate );
+$href_raw  = '' === $raw ? '' : esc_url( $candidate );
 $href      = ( '' !== $href_raw && wp_http_validate_url( $href_raw ) ) ? $href_raw : '';
 
 $inner = esc_html( $raw );
@@ -64,7 +64,7 @@ echo wp_kses(
 		'<div %1$s><p class="%2$s">%3$s</p></div>',
 		$wrapper_attributes,
 		esc_attr( implode( ' ', $p_class ) ),
-		$inner
+		clanbite_block_affix_html( $attributes, $inner, 'clanbite-player-website' )
 	),
 	clanbite_block_fragment_allowed_html()
 );

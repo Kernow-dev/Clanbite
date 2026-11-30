@@ -1,0 +1,133 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/stat",
+	"version": "1.0.0",
+	"title": "Community number",
+	"category": "clanbite",
+	"icon": "chart-bar",
+	"description": "One figure from your community: players, teams, win rate, forum topics and more.",
+	"keywords": [
+		"count",
+		"total",
+		"statistic",
+		"stats"
+	],
+	"textdomain": "clanbite",
+	"usesContext": [
+		"clanbite/playerId",
+		"clanbite/teamId",
+		"clanbite/groupId",
+		"postId",
+		"postType"
+	],
+	"attributes": {
+		"stat": {
+			"type": "string",
+			"default": "players"
+		},
+		"statArgs": {
+			"type": "object",
+			"default": {}
+		},
+		"subjectId": {
+			"type": "number",
+			"default": 0
+		},
+		"layout": {
+			"type": "string",
+			"default": "inline"
+		},
+		"labelPosition": {
+			"type": "string",
+			"default": "after"
+		},
+		"label": {
+			"type": "string",
+			"default": ""
+		},
+		"prefix": {
+			"type": "string",
+			"default": ""
+		},
+		"postfix": {
+			"type": "string",
+			"default": ""
+		},
+		"affixSpacing": {
+			"type": "boolean",
+			"default": true
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
+		},
+		"hideWhenZero": {
+			"type": "boolean",
+			"default": false
+		},
+		"compact": {
+			"type": "boolean",
+			"default": false
+		},
+		"animate": {
+			"type": "boolean",
+			"default": false
+		},
+		"showIcon": {
+			"type": "boolean",
+			"default": false
+		},
+		"icon": {
+			"type": "string",
+			"default": ""
+		},
+		"valueSize": {
+			"type": "number",
+			"default": 0
+		},
+		"linkUrl": {
+			"type": "string",
+			"default": ""
+		},
+		"textAlign": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"interactivity": true,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true,
+			"gradients": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true,
+			"__experimentalLetterSpacing": true,
+			"__experimentalTextTransform": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"shadow": true
+	},
+	"editorScript": "file:./index.js",
+	"style": "file:./style-index.css",
+	"viewScriptModule": "file:./view.js",
+	"render": "file:./render.php"
+}

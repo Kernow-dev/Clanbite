@@ -1,0 +1,102 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/event-countdown",
+	"version": "1.0.0",
+	"title": "Event countdown",
+	"category": "clanbite",
+	"icon": "clock",
+	"description": "A live countdown to the next event the visitor may see.",
+	"keywords": [
+		"next event",
+		"timer"
+	],
+	"textdomain": "clanbite",
+	"usesContext": [
+		"clanbite/playerId",
+		"clanbite/teamId",
+		"clanbite/groupId",
+		"postId",
+		"postType"
+	],
+	"attributes": {
+		"teamId": {
+			"type": "number",
+			"default": 0
+		},
+		"groupId": {
+			"type": "number",
+			"default": 0
+		},
+		"showTitle": {
+			"type": "boolean",
+			"default": true
+		},
+		"showSeconds": {
+			"type": "boolean",
+			"default": true
+		},
+		"showDate": {
+			"type": "boolean",
+			"default": true
+		},
+		"showButton": {
+			"type": "boolean",
+			"default": true
+		},
+		"buttonText": {
+			"type": "string",
+			"default": ""
+		},
+		"startedText": {
+			"type": "string",
+			"default": ""
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
+		},
+		"hideWhenEmpty": {
+			"type": "boolean",
+			"default": false
+		},
+		"textAlign": {
+			"type": "string",
+			"default": "center"
+		}
+	},
+	"supports": {
+		"html": false,
+		"interactivity": true,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-buttons"
+	],
+	"viewScriptModule": "file:./view.js",
+	"render": "file:./render.php"
+}

@@ -24,6 +24,11 @@ if ( ! $extension instanceof \Kernowdev\Clanbite\Extensions\Matches ) {
 
 $attrs = is_array( $attributes ) ? $attributes : array();
 
+// The "select a match" hint is for the editor only.
+if ( empty( $attrs['matchId'] ) && ( ! function_exists( 'clanbite_is_editor_preview' ) || ! clanbite_is_editor_preview() ) ) {
+	return;
+}
+
 $markup = $extension->render_card_block_markup( $attrs );
 
 /**

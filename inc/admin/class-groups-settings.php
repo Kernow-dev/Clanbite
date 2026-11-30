@@ -75,6 +75,8 @@ class Groups_Settings extends Abstract_Settings {
 		return array(
 			'group_name_wordban_custom_list' => '',
 			'group_avatar_shape'             => 'circle',
+			'group_name_singular'            => '',
+			'group_name_plural'              => '',
 		);
 	}
 
@@ -85,6 +87,27 @@ class Groups_Settings extends Abstract_Settings {
 	 */
 	protected function get_sections(): array {
 		return array(
+			'names'             => array(
+				'title'  => __( 'Names', 'clanbite' ),
+				'fields' => array(
+					'group_name_singular' => array(
+						'label'       => __( 'Name for one group', 'clanbite' ),
+						'type'        => 'text',
+						'placeholder' => 'Group',
+						'description' => __( 'What your community calls a group, for example “Guild”. Replaces the word in everything members see, across all Clanbite plugins; the admin keeps the standard word. Leave empty for “Group”.', 'clanbite' ),
+						'default'     => '',
+						'sanitize'    => 'clanbite_sanitize_custom_name',
+					),
+					'group_name_plural'   => array(
+						'label'       => __( 'Name for several groups', 'clanbite' ),
+						'type'        => 'text',
+						'placeholder' => 'Groups',
+						'description' => __( 'Leave empty to add an “s” to the name above.', 'clanbite' ),
+						'default'     => '',
+						'sanitize'    => 'clanbite_sanitize_custom_name',
+					),
+				),
+			),
 			'avatar_appearance' => array(
 				'title'  => __( 'Group avatar appearance', 'clanbite' ),
 				'fields' => array(

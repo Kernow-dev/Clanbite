@@ -3,7 +3,7 @@
  * Plugin Name: Clanbite: Team Management System
  * Plugin URI: https://clanbite.com
  * Description: Run your clan or esports club on WordPress: profiles, teams, matches, events, and challenges between Clanbite sites.
- * Version: 1.9.2
+ * Version: 1.10.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -63,7 +63,24 @@ require_once __DIR__ . '/inc/toasts.php';
 require_once __DIR__ . '/inc/class-editor-preview.php';
 require_once __DIR__ . '/inc/functions-editor-preview.php';
 \Kernowdev\Clanbite\Editor_Preview::register();
+// Before anything translates a string: the site's own names for players, teams and groups.
+require_once __DIR__ . '/inc/names.php';
+require_once __DIR__ . '/inc/large-images.php';
+// Before blocks register: the optional block title.
+require_once __DIR__ . '/inc/block-title.php';
+require_once __DIR__ . '/inc/functions-block-text.php';
+require_once __DIR__ . '/inc/extensions/players/birthday.php';
 require_once __DIR__ . '/inc/components.php';
+require_once __DIR__ . '/inc/lists/functions.php';
+require_once __DIR__ . '/inc/lists/render.php';
+require_once __DIR__ . '/inc/lists/rest.php';
+require_once __DIR__ . '/inc/lists/sources.php';
+require_once __DIR__ . '/inc/stats/functions.php';
+require_once __DIR__ . '/inc/stats/core-stats.php';
+require_once __DIR__ . '/inc/extensions/matches/results.php';
+require_once __DIR__ . '/inc/extensions/players/presence.php';
+require_once __DIR__ . '/inc/extensions/players/profile-completion.php';
+require_once __DIR__ . '/inc/extensions/teams/self-join.php';
 require_once __DIR__ . '/inc/skeleton.php';
 require_once __DIR__ . '/inc/functions-time.php';
 require_once __DIR__ . '/inc/functions-site-connections.php';
@@ -79,7 +96,7 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.9.2';
+	public const VERSION = '1.10.0';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
@@ -362,6 +379,10 @@ final class Main {
 			array(
 				'slug'  => 'clanbite-matches',
 				'title' => __( 'Clanbite Matches', 'clanbite' ),
+			),
+			array(
+				'slug'  => 'clanbite-groups',
+				'title' => __( 'Clanbite Groups', 'clanbite' ),
 			),
 		);
 

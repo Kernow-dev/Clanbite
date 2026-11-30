@@ -1,0 +1,149 @@
+import { __ } from '@wordpress/i18n';
+import { registerBlockType } from '@wordpress/blocks';
+import metadata from './block.json';
+import { BlockFieldsEdit } from '../../shared/block-fields';
+import { clanbiteBlockIcon } from '../../shared/block-icons/icons/league-table';
+import './style.scss';
+
+const icon = clanbiteBlockIcon();
+
+const panels = [
+	{
+		title: __( 'Standings', 'clanbite' ),
+		fields: [
+			{
+				key: 'source',
+				label: __( 'Records come from', 'clanbite' ),
+				type: 'select',
+				options: [
+					{
+						value: 'record',
+						label: __(
+							'Wins, draws and losses on each team profile',
+							'clanbite'
+						),
+					},
+					{
+						value: 'matches',
+						label: __( 'Finished matches', 'clanbite' ),
+					},
+				],
+			},
+			{
+				key: 'rankBy',
+				label: __( 'Rank by', 'clanbite' ),
+				type: 'select',
+				options: [
+					{ value: 'points', label: __( 'Points', 'clanbite' ) },
+					{ value: 'winrate', label: __( 'Win rate', 'clanbite' ) },
+					{ value: 'wins', label: __( 'Wins', 'clanbite' ) },
+				],
+			},
+			{
+				key: 'winPoints',
+				label: __( 'Points for a win', 'clanbite' ),
+				type: 'range',
+				min: 0,
+				max: 10,
+			},
+			{
+				key: 'drawPoints',
+				label: __( 'Points for a draw', 'clanbite' ),
+				type: 'range',
+				min: 0,
+				max: 10,
+			},
+			{
+				key: 'minPlayed',
+				label: __( 'Fewest matches to be listed', 'clanbite' ),
+				type: 'range',
+				min: 0,
+				max: 20,
+			},
+			{
+				key: 'limit',
+				label: __( 'Teams to show', 'clanbite' ),
+				type: 'range',
+				min: 1,
+				max: 100,
+			},
+		],
+	},
+	{
+		title: __( 'Columns and display', 'clanbite' ),
+		fields: [
+			{
+				key: 'showAvatars',
+				label: __( 'Team avatars', 'clanbite' ),
+				type: 'toggle',
+			},
+			{
+				key: 'showPlayed',
+				label: __( 'Played', 'clanbite' ),
+				type: 'toggle',
+			},
+			{ key: 'showWins', label: __( 'Won', 'clanbite' ), type: 'toggle' },
+			{
+				key: 'showDraws',
+				label: __( 'Drawn', 'clanbite' ),
+				type: 'toggle',
+			},
+			{
+				key: 'showLosses',
+				label: __( 'Lost', 'clanbite' ),
+				type: 'toggle',
+			},
+			{
+				key: 'showWinRate',
+				label: __( 'Win rate', 'clanbite' ),
+				type: 'toggle',
+			},
+			{
+				key: 'showPoints',
+				label: __( 'Points', 'clanbite' ),
+				type: 'toggle',
+			},
+			{
+				key: 'enableSort',
+				label: __( 'Let visitors sort by a column', 'clanbite' ),
+				type: 'toggle',
+			},
+			{
+				key: 'highlightTeam',
+				label: __( 'Highlight the team on the page', 'clanbite' ),
+				type: 'toggle',
+			},
+			{
+				key: 'teamId',
+				label: __( 'Highlight this team (ID)', 'clanbite' ),
+				type: 'id',
+				when: { highlightTeam: true },
+			},
+			{
+				key: 'striped',
+				label: __( 'Striped rows', 'clanbite' ),
+				type: 'toggle',
+			},
+			{
+				key: 'emptyText',
+				label: __( 'Empty message', 'clanbite' ),
+				placeholder: __(
+					'No team has played a match yet.',
+					'clanbite'
+				),
+			},
+		],
+	},
+];
+
+registerBlockType( metadata, {
+	icon,
+	edit: ( props ) => (
+		<BlockFieldsEdit
+			{ ...props }
+			name={ metadata.name }
+			panels={ panels }
+		/>
+	),
+	save: () => null,
+} );

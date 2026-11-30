@@ -1815,12 +1815,13 @@ function clanbite_players_get_display_age( int $player_id = 0, bool $suppress_fi
 
 	$birthday = clanbite_players_get_display_birthday( $player_id, true );
 
-	// Create DateTime objects.
-	$birth = new DateTime( $birthday );
-	$today = new DateTime();
+	// No birthday means no age (an empty string would otherwise be read as today, an age of 0).
+	$birth = clanbite_players_parse_birthday( (string) $birthday );
+	if ( null === $birth ) {
+		return '';
+	}
 
-	// Calculate the difference.
-	$age = $today->diff( $birth )->y;
+	$age = $birth->diff( new DateTimeImmutable( current_time( 'Y-m-d' ) . ' 12:00:00', new DateTimeZone( 'UTC' ) ) )->y;
 
 	if ( $suppress_filters ) {
 		return (string) $age;

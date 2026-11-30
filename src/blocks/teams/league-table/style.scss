@@ -1,0 +1,67 @@
+.clanbite-league-table__scroll {
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.clanbite-league-table table {
+	width: 100%;
+	border-collapse: collapse;
+	font-variant-numeric: tabular-nums;
+}
+
+.clanbite-league-table :is(th, td) {
+	padding: 0.5em 0.6em;
+	border: 0;
+	border-bottom: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
+	text-align: center;
+}
+
+.clanbite-league-table :is(tbody th, .clanbite-league-table__col--name) {
+	text-align: start;
+}
+
+.clanbite-league-table abbr {
+	text-decoration: none;
+}
+
+.clanbite-league-table__sort {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-weight: 700;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.clanbite-league-table [aria-sort="ascending"] .clanbite-league-table__sort::after {
+	content: " ▲";
+	font-size: 0.7em;
+}
+
+.clanbite-league-table [aria-sort="descending"] .clanbite-league-table__sort::after {
+	content: " ▼";
+	font-size: 0.7em;
+}
+
+.clanbite-league-table__team {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5em;
+	font-weight: 600;
+
+	.clanbite-avatar {
+		--clanbite-avatar-size: 28px;
+
+		flex: none;
+	}
+}
+
+.clanbite-league-table.is-striped tbody tr:nth-child(even) {
+	background: color-mix(in srgb, currentcolor 5%, transparent);
+}
+
+.clanbite-league-table tbody tr.is-current {
+	background: color-mix(in srgb, var(--clanbite-accent, currentcolor) 20%, transparent);
+}

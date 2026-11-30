@@ -204,6 +204,11 @@ function clanbite_get_message_template( string $key ): string {
 	$override = is_array( $stored ) ? trim( (string) ( $stored[ clanbite_message_field_id( $key ) ] ?? '' ) ) : '';
 	$template = '' !== $override ? $override : $definitions[ $key ]['default'];
 
+	// Members receive messages, so the default uses the site's own names even when an action in wp-admin sends one.
+	if ( '' === $override && str_starts_with( determine_locale(), 'en' ) ) {
+		$template = clanbite_apply_names( $template );
+	}
+
 	/**
 	 * Filters a message's wording before its placeholders are filled in.
 	 *
@@ -314,6 +319,16 @@ function clanbite_core_message_definitions( $definitions ): array {
 				'description'  => __( 'Sent to a member when they are invited to a team.', 'clanbite' ),
 				'default'      => __( '{inviter} invited you to join {team}', 'clanbite' ),
 				'placeholders' => $invite_tokens,
+			),
+			'team_join.title'                 => array(
+				'group'        => 'teams',
+				'label'        => __( 'Player joined a team: notification title', 'clanbite' ),
+				'description'  => __( 'Sent to the team owner when a player joins an open team.', 'clanbite' ),
+				'default'      => __( '{player} joined {team}', 'clanbite' ),
+				'placeholders' => array(
+					'player' => __( 'name of the player who joined', 'clanbite' ),
+					'team'   => __( 'team name', 'clanbite' ),
+				),
 			),
 			'team_invite.accept_success'      => array(
 				'group'       => 'teams',

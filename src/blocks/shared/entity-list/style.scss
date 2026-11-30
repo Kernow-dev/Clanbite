@@ -1,0 +1,324 @@
+/**
+ * Player, team and group lists. Colours come from the theme-adaptive tokens;
+ * buttons from `clanbite-buttons`.
+ */
+.clanbite-entity-list {
+	--clanbite-list-columns: 3;
+	--clanbite-list-gap: 1rem;
+	--clanbite-list-min: 9rem;
+	--clanbite-list-border: var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
+
+	box-sizing: border-box;
+}
+
+.clanbite-entity-list [hidden] {
+	display: none !important;
+}
+
+.clanbite-entity-list__header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.5em 1em;
+	margin-bottom: 0.75rem;
+}
+
+.clanbite-entity-list__count,
+.clanbite-entity-list__handle,
+.clanbite-entity-list__location,
+.clanbite-entity-list__members,
+.clanbite-entity-list__since,
+.clanbite-entity-list__meta {
+	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 68%, transparent));
+	font-size: 0.875em;
+}
+
+.clanbite-entity-list__toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-bottom: var(--clanbite-list-gap);
+}
+
+.clanbite-entity-list__toolbar .clanbite-entity-list__search {
+	flex: 1 1 12rem;
+	min-width: 0;
+}
+
+.clanbite-entity-list__items {
+	display: grid;
+	// As many columns as asked for, fewer when entries would get too narrow.
+	--clanbite-list-share: calc((100% - (var(--clanbite-list-columns) - 1) * var(--clanbite-list-gap)) / var(--clanbite-list-columns));
+
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--clanbite-list-min), var(--clanbite-list-share))), 1fr));
+	gap: var(--clanbite-list-gap);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	transition: opacity 0.15s ease;
+}
+
+.clanbite-entity-list.is-loading .clanbite-entity-list__items {
+	opacity: 0.55;
+}
+
+.clanbite-entity-list__item {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	min-width: 0;
+	margin: 0;
+}
+
+.clanbite-entity-list__avatar {
+	line-height: 0;
+
+	.clanbite-avatar {
+		--clanbite-avatar-size: var(--clanbite-list-avatar-size, 64px);
+	}
+
+	.clanbite-avatar--small {
+		--clanbite-avatar-size: var(--clanbite-list-avatar-size, 40px);
+	}
+
+	.clanbite-avatar--large {
+		--clanbite-avatar-size: var(--clanbite-list-avatar-size, 96px);
+	}
+}
+
+.clanbite-entity-list__avatar-link {
+	display: inline-block;
+}
+
+.clanbite-entity-list__body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+	line-height: 1.4;
+	overflow-wrap: anywhere;
+}
+
+.clanbite-entity-list__name {
+	font-weight: 600;
+}
+
+a.clanbite-entity-list__name:not(:hover, :focus-visible) {
+	text-decoration: none;
+}
+
+.clanbite-entity-list__location {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35em;
+}
+
+.clanbite-entity-list__flag {
+	flex: none;
+}
+
+.clanbite-entity-list__footer {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.clanbite-entity-list__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.clanbite-entity-list__done {
+	font-size: 0.875em;
+	font-weight: 600;
+}
+
+.clanbite-entity-list__position {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Grid: picture above the details. */
+.clanbite-entity-list.is-layout-grid .clanbite-entity-list__footer {
+	margin-top: auto;
+}
+
+.clanbite-entity-list.is-content-center:is(.is-layout-grid, .is-layout-cards) :is(.clanbite-entity-list__item, .clanbite-entity-list__body) {
+	align-items: center;
+	text-align: center;
+}
+
+.clanbite-entity-list.is-content-center:is(.is-layout-grid, .is-layout-cards) .clanbite-entity-list__footer {
+	justify-content: center;
+}
+
+/* List: rows. */
+.clanbite-entity-list.is-layout-list {
+	--clanbite-list-min: 15rem;
+	--clanbite-list-gap: 0.75rem;
+
+	.clanbite-entity-list__item {
+		flex-direction: row;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+	}
+
+	.clanbite-entity-list__body {
+		flex: 1 1 8rem;
+	}
+
+	.clanbite-entity-list__position {
+		min-width: 1.75em;
+		text-align: end;
+	}
+}
+
+/* Cards. */
+.clanbite-entity-list.is-layout-cards {
+	--clanbite-list-min: 14rem;
+
+	.clanbite-entity-list__item {
+		padding: 1rem;
+		overflow: hidden;
+		border: 1px solid var(--clanbite-list-border);
+		border-radius: calc(var(--clanbite-radius, 0.375em) * 2);
+		background: color-mix(in srgb, currentcolor 3%, transparent);
+	}
+
+	.clanbite-entity-list__cover {
+		align-self: stretch;
+		height: 5.5rem;
+		margin: -1rem -1rem 0;
+		background-color: color-mix(in srgb, var(--clanbite-accent, currentcolor) 24%, transparent);
+		background-position: center;
+		background-size: cover;
+	}
+
+	/* Lift the picture onto the cover. */
+	.clanbite-entity-list__cover + :is(.clanbite-entity-list__avatar, .clanbite-entity-list__position + .clanbite-entity-list__avatar) {
+		position: relative;
+		margin-top: -2.5rem;
+	}
+
+	.clanbite-entity-list__position {
+		position: absolute;
+		top: 0.5rem;
+		inset-inline-start: 0.5rem;
+		z-index: 1;
+		min-width: 1.9em;
+		padding: 0.15em 0.4em;
+		border-radius: 999px;
+		background: var(--clanbite-surface, #fff);
+		color: var(--clanbite-on-surface, #1e1e1e);
+		font-size: 0.875em;
+		text-align: center;
+	}
+
+	.clanbite-entity-list__footer {
+		margin-top: auto;
+		padding-top: 0.25rem;
+	}
+}
+
+.clanbite-entity-list.is-layout-cards.is-card-horizontal {
+	--clanbite-list-min: 20rem;
+
+	.clanbite-entity-list__item {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-content: start;
+		align-items: center;
+		column-gap: 0.875rem;
+		text-align: start;
+	}
+
+	.clanbite-entity-list__cover,
+	.clanbite-entity-list__footer {
+		grid-column: 1 / -1;
+	}
+
+	.clanbite-entity-list__cover {
+		margin-bottom: 0.25rem;
+	}
+
+	.clanbite-entity-list__cover + .clanbite-entity-list__avatar {
+		margin-top: 0;
+	}
+
+	.clanbite-entity-list__body {
+		align-items: flex-start;
+		text-align: start;
+	}
+
+	.clanbite-entity-list__footer {
+		justify-content: flex-start;
+	}
+}
+
+/* Stack: overlapping pictures. */
+.clanbite-entity-list.is-layout-stack {
+
+	.clanbite-entity-list__items {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0;
+		padding-inline-start: 0.65rem;
+	}
+
+	.clanbite-entity-list__item:has(.clanbite-avatar--has-badge) {
+		margin-inline-start: -0.4rem;
+	}
+
+	.clanbite-entity-list__item {
+		margin-inline-start: -0.65rem;
+		transition: transform 0.15s ease;
+
+		&:hover,
+		&:focus-within {
+			z-index: 1;
+			transform: translateY(-2px);
+		}
+	}
+
+	.clanbite-entity-list__more {
+		margin: 0;
+		margin-inline-start: 0.5rem;
+		font-weight: 600;
+	}
+}
+
+.clanbite-entity-list__empty,
+.clanbite-entity-list__error {
+	margin: 0.75rem 0 0;
+}
+
+.clanbite-entity-list__empty {
+	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 68%, transparent));
+}
+
+.clanbite-entity-list__error {
+	color: var(--clanbite-danger, #b32d2e);
+}
+
+.clanbite-entity-list__pagination {
+	display: flex;
+	justify-content: center;
+	margin-top: var(--clanbite-list-gap);
+}
+
+.clanbite-entity-list__view-all {
+	margin: 0.75rem 0 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.clanbite-entity-list__items,
+	.clanbite-entity-list.is-layout-stack .clanbite-entity-list__item {
+		transition: none;
+	}
+}
