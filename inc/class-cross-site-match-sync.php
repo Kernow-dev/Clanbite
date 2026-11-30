@@ -71,7 +71,7 @@ final class Cross_Site_Match_Sync {
 		if ( ! self::sodium_available() ) {
 			return new WP_Error(
 				'clanbite_sync_no_crypto',
-				__( 'Match sync signing is not available (PHP sodium extension missing).', 'clanbite' ),
+				__( 'This server can’t sign matches because the PHP sodium extension is missing.', 'clanbite' ),
 				array( 'status' => 503 )
 			);
 		}
@@ -488,7 +488,7 @@ final class Cross_Site_Match_Sync {
 			if ( ! self::sodium_available() ) {
 				return new WP_Error(
 					'clanbite_sync_no_crypto',
-					__( 'Match sync signing is not available (PHP sodium extension missing).', 'clanbite' ),
+					__( 'This server can’t sign matches because the PHP sodium extension is missing.', 'clanbite' ),
 					array( 'status' => 503 )
 				);
 			}
@@ -533,7 +533,7 @@ final class Cross_Site_Match_Sync {
 			if ( '' === $peer_pk ) {
 				return new WP_Error(
 					'clanbite_sync_peer_key',
-					__( 'Could not retrieve the sending site’s public key. Ensure the other site runs Clanbite and exposes the sync public key endpoint.', 'clanbite' ),
+					__( 'Couldn’t get the other site’s security key. Check that it runs Clanbite and allows connections from other sites.', 'clanbite' ),
 					array( 'status' => 403 )
 				);
 			}
@@ -551,7 +551,7 @@ final class Cross_Site_Match_Sync {
 			if ( ! $legacy_hmac ) {
 				return new WP_Error(
 					'clanbite_sync_bad_header',
-					__( 'Unsupported sync signature format. Expected a v1 Ed25519 signature from Clanbite.', 'clanbite' ),
+					__( 'The other site signed this match in a way this site doesn’t recognise.', 'clanbite' ),
 					array( 'status' => 403 )
 				);
 			}
@@ -560,7 +560,7 @@ final class Cross_Site_Match_Sync {
 			if ( '' === $key ) {
 				return new WP_Error(
 					'clanbite_sync_disabled',
-					__( 'Cross-site match sync is not configured on this site.', 'clanbite' ),
+					__( 'Connections with other Clanbite sites aren’t set up on this site.', 'clanbite' ),
 					array( 'status' => 403 )
 				);
 			}

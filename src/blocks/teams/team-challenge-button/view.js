@@ -129,6 +129,8 @@ store( 'clanbite-team-challenge-button', {
 			fd.append( 'team_id', String( ctx.teamId ) );
 			fd.append( 'challenge_nonce', String( ctx.challengeNonce ) );
 			fd.append( 'file', file, file.name );
+			// A large picture: a smaller copy travels with the untouched original.
+			await window.clanbite?.images?.append( fd, 'file', file );
 			try {
 				const res = await fetch(
 					joinRestPath( ctx.restUrl, 'team-challenge-media' ),

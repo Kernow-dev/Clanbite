@@ -5,7 +5,7 @@
 	"title": "Team Profile Navigation",
 	"category": "clanbite-teams",
 	"icon": "groups",
-	"description": "Displays the team profile subpage navigation.",
+	"description": "The menu for a team’s pages.",
 	"supports": {
 		"spacing": {
 			"margin": true,

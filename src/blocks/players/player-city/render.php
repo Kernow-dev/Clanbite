@@ -31,7 +31,7 @@ $city = function_exists( 'clanbite_players_get_display_city' )
 	? trim( (string) clanbite_players_get_display_city( $user_id ) )
 	: '';
 
-if ( '' === $city ) {
+if ( '' === $city && '' === clanbite_block_affix_html( $attributes, '', 'clanbite-player-city' ) ) {
 	return '';
 }
 
@@ -48,7 +48,7 @@ echo wp_kses(
 		'<div %1$s><p class="%2$s">%3$s</p></div>',
 		$wrapper_attributes,
 		esc_attr( implode( ' ', $class ) ),
-		esc_html( $city )
+		clanbite_block_affix_html( $attributes, esc_html( $city ), 'clanbite-player-city' )
 	),
 	clanbite_block_fragment_allowed_html()
 );

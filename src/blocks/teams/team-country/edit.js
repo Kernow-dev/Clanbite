@@ -62,7 +62,7 @@ export default function Edit( { attributes, setAttributes } ) {
 							setAttributes( { showCode: !! v } )
 						}
 						help={ __(
-							'When the country name is shown, append the ISO code in parentheses.',
+							'Show the two-letter country code in brackets after the name.',
 							'clanbite'
 						) }
 						__nextHasNoMarginBottom

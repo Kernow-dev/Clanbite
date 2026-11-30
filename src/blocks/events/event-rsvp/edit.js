@@ -25,24 +25,15 @@ export default function Edit( { attributes, setAttributes } ) {
 						value={ eventType }
 						options={ [
 							{
-								label: __(
-									'Match (clanbite_match)',
-									'clanbite'
-								),
+								label: __( 'Match', 'clanbite' ),
 								value: 'match',
 							},
 							{
-								label: __(
-									'Group (clanbite_group)',
-									'clanbite'
-								),
+								label: __( 'Group', 'clanbite' ),
 								value: 'group',
 							},
 							{
-								label: __(
-									'Scheduled event (clanbite_event)',
-									'clanbite'
-								),
+								label: __( 'Event', 'clanbite' ),
 								value: 'clanbite_event',
 							},
 						] }
@@ -51,7 +42,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					<TextControl
 						label={ __( 'Event ID (optional)', 'clanbite' ) }
 						help={ __(
-							'Leave 0 to use the current template post in the editor or on single event pages.',
+							'Enter 0 to use the event on this page.',
 							'clanbite'
 						) }
 						type="number"

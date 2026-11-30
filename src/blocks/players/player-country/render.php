@@ -64,4 +64,9 @@ if ( '' === $inner && '' !== $code ) {
 	$inner = '<span class="clanbite-country-display__label">' . esc_html__( '—', 'clanbite' ) . '</span>';
 }
 
+$inner = clanbite_block_affix_html( $attributes, $inner, 'clanbite-player-country' );
+if ( '' === $inner ) {
+	return '';
+}
+
 echo wp_kses( '<div ' . $wrapper_attributes . '>' . $inner . '</div>', clanbite_block_fragment_allowed_html() );

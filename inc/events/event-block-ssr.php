@@ -17,7 +17,7 @@ function clanbite_events_block_query_collection( array $params ) {
 	if ( ! class_exists( \Kernowdev\Clanbite\Events\Event_Entity_Rest_Controller::class ) ) {
 		return new \WP_Error(
 			'clanbite_events_rest_unavailable',
-			__( 'The events REST API is not available.', 'clanbite' ),
+			__( 'Events can’t be loaded at the moment.', 'clanbite' ),
 			array( 'status' => 503 )
 		);
 	}

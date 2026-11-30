@@ -6,7 +6,7 @@
 	"title": "Match list",
 	"category": "clanbite-matches",
 	"icon": "list-view",
-	"description": "List published matches with optional filters.",
+	"description": "A list of matches. You can choose which to include.",
 	"textdomain": "clanbite",
 	"supports": {
 		"spacing": {

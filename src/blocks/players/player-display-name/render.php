@@ -71,7 +71,7 @@ echo wp_kses(
 		'<div %1$s><p class="%2$s">%3$s</p></div>',
 		$wrapper_attributes,
 		esc_attr( implode( ' ', $class ) ),
-		$inner
+		clanbite_block_affix_html( $attributes, $inner, 'clanbite-player-display-name' )
 	),
 	clanbite_block_fragment_allowed_html()
 );

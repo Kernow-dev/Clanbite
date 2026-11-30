@@ -22,6 +22,10 @@ if ( ! in_array( $icon_size, array( 'small', 'medium', 'large' ), true ) ) {
 }
 
 if ( $user_id < 1 ) {
+	// The placeholder is for the editor only; visitors see nothing when there is no player.
+	if ( ! function_exists( 'clanbite_is_editor_preview' ) || ! clanbite_is_editor_preview() ) {
+		return;
+	}
 	$wrapper = get_block_wrapper_attributes(
 		array(
 			'class' => 'clanbite-player-social-links--placeholder',

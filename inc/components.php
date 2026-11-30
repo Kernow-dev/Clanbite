@@ -278,7 +278,7 @@ function clanbite_register_core_components(): void {
 		'avatar',
 		array(
 			'label'       => __( 'Avatar', 'clanbite' ),
-			'description' => __( 'A player, team or group avatar with its shape, XP ring and rank badge.', 'clanbite' ),
+			'description' => __( 'Player, team and group avatars, with their shape, progress ring and rank badge.', 'clanbite' ),
 			'provider'    => 'clanbite',
 			'version'     => '1.0.0',
 			'args'        => array(
@@ -306,7 +306,7 @@ function clanbite_register_core_components(): void {
 		'skeleton',
 		array(
 			'label'       => __( 'Skeleton loaders', 'clanbite' ),
-			'description' => __( 'Loading placeholders (avatar, line, text, block, list item, card) that share one look, are restyled with CSS tokens and extended with clanbite_register_skeleton().', 'clanbite' ),
+			'description' => __( 'Matching placeholders shown while content loads.', 'clanbite' ),
 			'provider'    => 'clanbite',
 			'version'     => '1.0.0',
 			'requires'    => array( 'avatar' ),
@@ -333,7 +333,7 @@ function clanbite_register_core_components(): void {
 		'popups',
 		array(
 			'label'       => __( 'Popup lifecycle', 'clanbite' ),
-			'description' => __( 'clanbite.popups.announce() / allowOpen(): the hooks clanbite.popup.toggled and clanbite.popup.shouldOpen for every popup.', 'clanbite' ),
+			'description' => __( 'Controls how menus and popups open.', 'clanbite' ),
 			'provider'    => 'clanbite',
 			'version'     => '1.0.0',
 			'enqueue'     => static function (): void {
@@ -346,7 +346,7 @@ function clanbite_register_core_components(): void {
 		'clipboard',
 		array(
 			'label'       => __( 'Copy to clipboard', 'clanbite' ),
-			'description' => __( 'clanbite.clipboard.copy( text ): copies text, with a fallback for browsers without the clipboard API.', 'clanbite' ),
+			'description' => __( 'Copies text to the clipboard.', 'clanbite' ),
 			'provider'    => 'clanbite',
 			'version'     => '1.0.0',
 			'enqueue'     => static function (): void {
@@ -359,7 +359,7 @@ function clanbite_register_core_components(): void {
 		'time',
 		array(
 			'label'       => __( 'Relative time', 'clanbite' ),
-			'description' => __( 'Relative wording such as "5 minutes ago", filterable in one place (clanbite_human_time_ago).', 'clanbite' ),
+			'description' => __( 'Times such as “5 minutes ago”.', 'clanbite' ),
 			'provider'    => 'clanbite',
 			'version'     => '1.0.0',
 			'args'        => array(
@@ -374,7 +374,7 @@ function clanbite_register_core_components(): void {
 		'toasts',
 		array(
 			'label'       => __( 'Popups (toasts)', 'clanbite' ),
-			'description' => __( 'The shared popup system: clanbite.toasts.show() in the browser.', 'clanbite' ),
+			'description' => __( 'The short messages that pop up on screen.', 'clanbite' ),
 			'provider'    => 'clanbite',
 			'version'     => '1.0.0',
 			'enqueue'     => static function (): void {

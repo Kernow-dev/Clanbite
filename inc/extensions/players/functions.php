@@ -707,12 +707,12 @@ function clanbite_players_get_image_size_choices_for_settings(): array {
 		'medium'                      => __( 'Medium', 'clanbite' ),
 		'medium_large'                => __( 'Medium large', 'clanbite' ),
 		'large'                       => __( 'Large (WordPress)', 'clanbite' ),
-		'clanbite-avatar-large'       => __( 'Clanbite player avatar — large (default preset)', 'clanbite' ),
-		'clanbite-avatar-medium'      => __( 'Clanbite player avatar — medium (default preset)', 'clanbite' ),
-		'clanbite-avatar-small'       => __( 'Clanbite player avatar — small (default preset)', 'clanbite' ),
-		'clanbite-team-avatar-large'  => __( 'Clanbite team avatar — large (default preset)', 'clanbite' ),
-		'clanbite-team-avatar-medium' => __( 'Clanbite team avatar — medium (default preset)', 'clanbite' ),
-		'clanbite-team-avatar-small'  => __( 'Clanbite team avatar — small (default preset)', 'clanbite' ),
+		'clanbite-avatar-large'       => __( 'Clanbite player avatar: large', 'clanbite' ),
+		'clanbite-avatar-medium'      => __( 'Clanbite player avatar: medium', 'clanbite' ),
+		'clanbite-avatar-small'       => __( 'Clanbite player avatar: small', 'clanbite' ),
+		'clanbite-team-avatar-large'  => __( 'Clanbite team avatar: large', 'clanbite' ),
+		'clanbite-team-avatar-medium' => __( 'Clanbite team avatar: medium', 'clanbite' ),
+		'clanbite-team-avatar-small'  => __( 'Clanbite team avatar: small', 'clanbite' ),
 	);
 
 	$out = array();
@@ -1815,12 +1815,13 @@ function clanbite_players_get_display_age( int $player_id = 0, bool $suppress_fi
 
 	$birthday = clanbite_players_get_display_birthday( $player_id, true );
 
-	// Create DateTime objects.
-	$birth = new DateTime( $birthday );
-	$today = new DateTime();
+	// No birthday means no age (an empty string would otherwise be read as today, an age of 0).
+	$birth = clanbite_players_parse_birthday( (string) $birthday );
+	if ( null === $birth ) {
+		return '';
+	}
 
-	// Calculate the difference.
-	$age = $today->diff( $birth )->y;
+	$age = $birth->diff( new DateTimeImmutable( current_time( 'Y-m-d' ) . ' 12:00:00', new DateTimeZone( 'UTC' ) ) )->y;
 
 	if ( $suppress_filters ) {
 		return (string) $age;

@@ -14,7 +14,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					<TextControl
 						label={ __( 'Label', 'clanbite' ) }
 						help={ __(
-							'Leave empty to use the default “Manage team” label on the front end.',
+							'Leave empty to show “Manage team”.',
 							'clanbite'
 						) }
 						value={ label }

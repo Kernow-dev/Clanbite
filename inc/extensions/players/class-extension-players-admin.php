@@ -81,6 +81,8 @@ class Admin extends Abstract_Settings {
 			array(
 				'enable_profiles'                 => true,
 				'player_url_slug'                 => '',
+				'player_name_singular'            => '',
+				'player_name_plural'              => '',
 				'enable_avatars'                  => true,
 				'enable_covers'                   => true,
 				'default_avatar'                  => '',
@@ -101,33 +103,49 @@ class Admin extends Abstract_Settings {
 			'general'           => array(
 				'title'  => __( 'General', 'clanbite' ),
 				'fields' => array(
-					'enable_profiles' => array(
+					'enable_profiles'      => array(
 						'label'       => __( 'Enable profiles', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'Give every player a public profile page, and show the player directory. When off, those pages are not found and names and avatars are not linked. Account settings, avatars and player blocks keep working, and signed-in players can still open their notifications and events.', 'clanbite' ),
+						'description' => __( 'Gives every player a public profile and shows the player directory. When off, those pages are removed and names and avatars don’t link anywhere. Account settings, avatars and player blocks still work, and signed-in players can still see their notifications and events.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 					),
-					'player_url_slug' => array(
-						'label'       => __( 'Player address slug', 'clanbite' ),
+					'player_name_singular' => array(
+						'label'       => __( 'Name for one player', 'clanbite' ),
+						'type'        => 'text',
+						'placeholder' => 'Player',
+						'description' => __( 'What your community calls a player, such as “Warrior”. Your word replaces “Player” in what members see in all Clanbite plugins. The admin area still says “Player”. Leave empty to keep it. This doesn’t change web addresses.', 'clanbite' ),
+						'default'     => '',
+						'sanitize'    => 'clanbite_sanitize_custom_name',
+					),
+					'player_name_plural'   => array(
+						'label'       => __( 'Name for several players', 'clanbite' ),
+						'type'        => 'text',
+						'placeholder' => 'Players',
+						'description' => __( 'Leave empty to add an “s” to the name above.', 'clanbite' ),
+						'default'     => '',
+						'sanitize'    => 'clanbite_sanitize_custom_name',
+					),
+					'player_url_slug'      => array(
+						'label'       => __( 'Word in player web addresses', 'clanbite' ),
 						'type'        => 'text',
 						'description' => sprintf(
 							/* translators: %s: example address. */
-							__( 'The first part of player addresses, for example "members". The directory is now at %s. Leave empty for "players". Old addresses redirect to the new ones.', 'clanbite' ),
+							__( 'The word used in player web addresses, such as “members”. Your player directory is currently at %s. Leave empty to use “players”. Old links still work.', 'clanbite' ),
 							\clanbite_players_url()
 						),
 						'placeholder' => 'players',
 						'default'     => '',
 						'sanitize'    => array( $this, 'sanitize_player_url_slug' ),
 					),
-					'enable_avatars'  => array(
+					'enable_avatars'       => array(
 						'label'       => __( 'Enable avatars', 'clanbite' ),
 						'type'        => 'checkbox',
 						'description' => __( 'Enable player custom avatars.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 					),
-					'enable_covers'   => array(
+					'enable_covers'        => array(
 						'label'       => __( 'Enable cover images', 'clanbite' ),
 						'type'        => 'checkbox',
 						'description' => __( 'Enable player custom cover images.', 'clanbite' ),
@@ -142,7 +160,7 @@ class Admin extends Abstract_Settings {
 					'player_avatar_shape' => array(
 						'label'       => __( 'Avatar shape', 'clanbite' ),
 						'type'        => 'avatar_shape_radio',
-						'description' => __( 'Controls the shape of player avatars site-wide. The progress bar and rank icon will adapt to the selected shape.', 'clanbite' ),
+						'description' => __( 'The shape of all player avatars. Progress rings and rank icons change to match.', 'clanbite' ),
 						'default'     => 'circle',
 						'options'     => array(
 							array(
@@ -166,25 +184,25 @@ class Admin extends Abstract_Settings {
 				'title'  => __( 'Player avatar image sizes', 'clanbite' ),
 				'fields' => array(
 					'player_avatar_image_size_large'  => array(
-						'label'       => __( 'Large — player profiles', 'clanbite' ),
+						'label'       => __( 'Large: player profiles', 'clanbite' ),
 						'type'        => 'select',
-						'description' => __( 'Used for profile pages, the player avatar block, and other prominent displays. Code may request this with preset “large”.', 'clanbite' ),
+						'description' => __( 'For profile pages, the Player avatar block and other large avatars.', 'clanbite' ),
 						'default'     => 'clanbite-avatar-large',
 						'options'     => $this->get_avatar_image_size_options(),
 						'sanitize'    => array( $this, 'sanitize_player_avatar_size_large' ),
 					),
 					'player_avatar_image_size_medium' => array(
-						'label'       => __( 'Medium — forums and social-style feeds', 'clanbite' ),
+						'label'       => __( 'Medium: forums and activity feeds', 'clanbite' ),
 						'type'        => 'select',
-						'description' => __( 'Typical size for post authors in forums, activity feeds, and similar layouts. Preset “medium”.', 'clanbite' ),
+						'description' => __( 'For post authors in forums, the activity feed and similar places.', 'clanbite' ),
 						'default'     => 'clanbite-avatar-medium',
 						'options'     => $this->get_avatar_image_size_options(),
 						'sanitize'    => array( $this, 'sanitize_player_avatar_size_medium' ),
 					),
 					'player_avatar_image_size_small'  => array(
-						'label'       => __( 'Small — comments and replies', 'clanbite' ),
+						'label'       => __( 'Small: comments and replies', 'clanbite' ),
 						'type'        => 'select',
-						'description' => __( 'Compact UI such as comment threads, notifications, and nav. Preset “small”.', 'clanbite' ),
+						'description' => __( 'For small spaces, such as comments, notifications and menus.', 'clanbite' ),
 						'default'     => 'clanbite-avatar-small',
 						'options'     => $this->get_avatar_image_size_options(),
 						'sanitize'    => array( $this, 'sanitize_player_avatar_size_small' ),
@@ -197,7 +215,7 @@ class Admin extends Abstract_Settings {
 					'default_avatar' => array(
 						'label'        => __( 'Default player avatar image', 'clanbite' ),
 						'type'         => 'image',
-						'description'  => __( 'Shown when a player has no custom avatar. Leave empty to use the plugin bundled image.', 'clanbite' ),
+						'description'  => __( 'Used when a player has no avatar. Leave empty to use the standard one.', 'clanbite' ),
 						'default'      => '',
 						'fallback_url' => \clanbite_players_get_bundled_default_avatar_url(),
 						'sanitize'     => 'esc_url_raw',
@@ -205,7 +223,7 @@ class Admin extends Abstract_Settings {
 					'default_cover'  => array(
 						'label'        => __( 'Default player cover image', 'clanbite' ),
 						'type'         => 'image',
-						'description'  => __( 'Shown when a player has no custom cover. Leave empty to use the plugin bundled image.', 'clanbite' ),
+						'description'  => __( 'Used when a player has no cover image. Leave empty to use the standard one.', 'clanbite' ),
 						'default'      => '',
 						'fallback_url' => \clanbite_players_get_bundled_default_cover_url(),
 						'sanitize'     => 'esc_url_raw',

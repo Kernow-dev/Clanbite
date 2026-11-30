@@ -6,7 +6,7 @@
 	"title": "Event list",
 	"category": "clanbite",
 	"icon": "list-view",
-	"description": "List scheduled events for the current team or group context.",
+	"description": "Upcoming events for a team or group.",
 	"textdomain": "clanbite",
 	"attributes": {
 		"scopeType": {

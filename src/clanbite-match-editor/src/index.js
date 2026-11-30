@@ -42,10 +42,7 @@ function MatchMetaFields() {
 			<PanelRow>
 				<TextControl
 					label={ __( 'Home team (post ID)', 'clanbite' ) }
-					help={ __(
-						'Published `clanbite_team` post ID.',
-						'clanbite'
-					) }
+					help={ __( 'The ID of the team.', 'clanbite' ) }
 					type="number"
 					value={ home || '' }
 					onChange={ ( v ) =>
@@ -61,10 +58,7 @@ function MatchMetaFields() {
 			<PanelRow>
 				<TextControl
 					label={ __( 'Away team (post ID)', 'clanbite' ) }
-					help={ __(
-						'Published `clanbite_team` post ID.',
-						'clanbite'
-					) }
+					help={ __( 'The ID of the team.', 'clanbite' ) }
 					type="number"
 					value={ away || '' }
 					onChange={ ( v ) =>
@@ -81,7 +75,7 @@ function MatchMetaFields() {
 				<TextControl
 					label={ __( 'Scheduled at (GMT)', 'clanbite' ) }
 					help={ __(
-						'Format: YYYY-MM-DD HH:MM:SS in GMT. Saved via REST and sanitized server-side.',
+						'Enter the date and time as YYYY-MM-DD HH:MM:SS, in GMT.',
 						'clanbite'
 					) }
 					value={ scheduled }

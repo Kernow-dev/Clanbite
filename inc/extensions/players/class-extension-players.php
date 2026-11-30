@@ -49,7 +49,7 @@ class Players extends Skeleton {
 			'Players',
 			'clanbite_players',
 			__(
-				'Extends user functionality to add support for players.',
+				'Player profiles, avatars, cover images and account settings.',
 				'clanbite'
 			),
 			'',
@@ -2387,8 +2387,40 @@ class Players extends Skeleton {
 				<div class="form-item">
 					<div class="form-input">
 						<label for="profile-birthday"><?php esc_html_e( 'Birthday', 'clanbite' ); ?></label>
-						<input type="date" id="profile-birthday" name="profile_birthday" value="<?php echo esc_attr( $user_birthday ); ?>" data-wp-class--error="state.isError">
+						<input type="date" id="profile-birthday" name="profile_birthday" value="<?php echo esc_attr( $user_birthday ); ?>" max="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" data-wp-class--error="state.isError">
 						<div class="error-message" hidden data-wp-bind--hidden="state.showError" data-wp-args="profile_birthday" data-wp-text="state.errorMessage"></div>
+					</div>
+				</div>
+				<div class="form-item">
+					<div class="form-input">
+						<label for="profile-birthday-visibility"><?php esc_html_e( 'Who can see your birthday', 'clanbite' ); ?></label>
+						<select id="profile-birthday-visibility" name="profile_birthday_visibility">
+							<?php $birthday_audience = clanbite_players_get_birthday_visibility( $user_id ); ?>
+							<?php foreach ( clanbite_players_audience_choices() as $audience_slug => $audience_label ) : ?>
+								<option value="<?php echo esc_attr( $audience_slug ); ?>" <?php selected( $birthday_audience, $audience_slug ); ?>><?php echo esc_html( $audience_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+				</div>
+				<div class="form-item">
+					<div class="form-input">
+						<label for="profile-birthday-parts"><?php esc_html_e( 'What others see', 'clanbite' ); ?></label>
+						<select id="profile-birthday-parts" name="profile_birthday_parts">
+							<?php $birthday_parts = clanbite_players_get_birthday_parts( $user_id ); ?>
+							<option value="full" <?php selected( $birthday_parts, 'full' ); ?>><?php esc_html_e( 'Full date and age', 'clanbite' ); ?></option>
+							<option value="day_month" <?php selected( $birthday_parts, 'day_month' ); ?>><?php esc_html_e( 'Day and month only (hides your age)', 'clanbite' ); ?></option>
+						</select>
+					</div>
+				</div>
+				<div class="form-item">
+					<div class="form-input">
+						<label for="profile-online-visibility"><?php esc_html_e( 'Who can see when you are online', 'clanbite' ); ?></label>
+						<select id="profile-online-visibility" name="profile_online_visibility">
+							<?php $online_audience = clanbite_players_get_online_visibility( $user_id ); ?>
+							<?php foreach ( clanbite_players_audience_choices() as $audience_slug => $audience_label ) : ?>
+								<option value="<?php echo esc_attr( $audience_slug ); ?>" <?php selected( $online_audience, $audience_slug ); ?>><?php echo esc_html( $audience_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
 					</div>
 				</div>
 			</div>
@@ -2503,7 +2535,7 @@ class Players extends Skeleton {
 		?>
 		<div class="settings-section">
 			<h2 class="settings-section-title"><?php esc_html_e( 'Social profiles', 'clanbite' ); ?></h2>
-			<p class="description"><?php esc_html_e( 'These may be shown on your public player profile. Use a full URL, @handle, or username depending on the network.', 'clanbite' ); ?></p>
+			<p class="description"><?php esc_html_e( 'These may appear on your public profile. Enter a full web address, @handle or username, depending on the network.', 'clanbite' ); ?></p>
 			<?php
 			$row_open = false;
 			$index    = 0;
@@ -2572,6 +2604,15 @@ class Players extends Skeleton {
 		// Handle avatar and cover image first (isolated under uploads/clanbite/players/{id}/).
 		if ( isset( $files['profile_avatar'] ) ) {
 			$_FILES['profile_avatar'] = $files['profile_avatar'];
+		}
+		// A picture that cannot be resized is turned down before the one it would replace is touched.
+		$fits = isset( $files['profile_avatar'] ) ? \clanbite_check_image_upload( 'profile_avatar' ) : true;
+		if ( is_wp_error( $fits ) ) {
+			$errors['profile_avatar'] = $fits->get_error_message();
+			unset( $files['profile_avatar'] );
+		}
+
+		if ( isset( $files['profile_avatar'] ) ) {
 
 			// The previous avatar and its original (when a cut-out was made from one) are replaced.
 			$old_avatar        = absint( get_user_meta( $user_id, 'clanbite_player_avatar_id', true ) );
@@ -2615,6 +2656,15 @@ class Players extends Skeleton {
 
 		if ( isset( $files['profile_cover'] ) ) {
 			$_FILES['profile_cover'] = $files['profile_cover'];
+		}
+		// A picture that cannot be resized is turned down before the one it would replace is touched.
+		$fits = isset( $files['profile_cover'] ) ? \clanbite_check_image_upload( 'profile_cover' ) : true;
+		if ( is_wp_error( $fits ) ) {
+			$errors['profile_cover'] = $fits->get_error_message();
+			unset( $files['profile_cover'] );
+		}
+
+		if ( isset( $files['profile_cover'] ) ) {
 
 			$old_cover = absint( get_user_meta( $user_id, 'clanbite_player_cover_id', true ) );
 			if ( $old_cover ) {
@@ -2814,11 +2864,33 @@ class Players extends Skeleton {
 			 */
 			$display_birthday = apply_filters( 'clanbite_player_settings_update_birthday', sanitize_text_field( $filtered_data['profile_birthday'] ), $user_id );
 
+			if ( ! is_wp_error( $display_birthday ) && '' !== (string) $display_birthday && null === clanbite_players_parse_birthday( (string) $display_birthday ) ) {
+				$display_birthday = new \WP_Error( 'clanbite_invalid_birthday', __( 'Enter a real date of birth that is not in the future.', 'clanbite' ) );
+			}
+
 			if ( ! is_wp_error( $display_birthday ) ) {
 				update_user_meta( $user_id, 'clanbite_player_birthday', $display_birthday );
 			} else {
 				$errors['profile_birthday'] = $display_birthday->get_error_message();
 			}
+		}
+
+		if ( isset( $filtered_data['profile_birthday_visibility'] ) ) {
+			$birthday_audience = sanitize_key( (string) $filtered_data['profile_birthday_visibility'] );
+			if ( array_key_exists( $birthday_audience, clanbite_players_audience_choices() ) ) {
+				update_user_meta( $user_id, CLANBITE_BIRTHDAY_VISIBILITY_META, $birthday_audience );
+			}
+		}
+
+		if ( isset( $filtered_data['profile_online_visibility'] ) ) {
+			$online_audience = sanitize_key( (string) $filtered_data['profile_online_visibility'] );
+			if ( array_key_exists( $online_audience, clanbite_players_audience_choices() ) ) {
+				update_user_meta( $user_id, CLANBITE_ONLINE_VISIBILITY_META, $online_audience );
+			}
+		}
+
+		if ( isset( $filtered_data['profile_birthday_parts'] ) ) {
+			update_user_meta( $user_id, CLANBITE_BIRTHDAY_PARTS_META, 'day_month' === $filtered_data['profile_birthday_parts'] ? 'day_month' : 'full' );
 		}
 
 		if ( function_exists( 'clanbite_players_get_social_profile_field_definitions' ) ) {
@@ -3131,7 +3203,7 @@ class Players extends Skeleton {
 		$template->slug           = $slug;
 		$template->type           = 'wp_template_part';
 		$template->title          = __( 'Player profile header', 'clanbite' );
-		$template->description    = __( 'Shared cover, identity row, and profile navigation for Clanbite player templates.', 'clanbite' );
+		$template->description    = __( 'The cover, name and menu at the top of player profiles.', 'clanbite' );
 		$template->content        = $raw;
 		$template->source         = 'plugin';
 		$template->origin         = 'plugin';

@@ -6,7 +6,7 @@
 	"title": "Player description",
 	"category": "clanbite-players",
 	"icon": "text-page",
-	"description": "Displays the player profile description (bio) when set. Allows basic formatting from profile settings.",
+	"description": "The player’s bio, with basic formatting.",
 	"textdomain": "clanbite",
 	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
 	"attributes": {

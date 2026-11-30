@@ -112,3 +112,80 @@ function clanbite_matches_status_labels(): array {
 		'cancelled' => __( 'Cancelled', 'clanbite' ),
 	);
 }
+
+/**
+ * The next match a viewer may see: the soonest one still scheduled or live.
+ *
+ * A match counts as upcoming for a short while after its start time, so a countdown can say it has started.
+ *
+ * @since 1.10.0
+ *
+ * @param int $team_id   Only matches this team plays in; 0 for any.
+ * @param int $viewer_id Person looking (0 when signed out).
+ * @param int $match_id  One particular match; 0 to find the next.
+ * @return \WP_Post|null
+ */
+function clanbite_matches_get_next_match( int $team_id = 0, int $viewer_id = 0, int $match_id = 0 ): ?\WP_Post {
+	$extension = clanbite_matches();
+	if ( ! $extension ) {
+		return null;
+	}
+
+	if ( $match_id > 0 ) {
+		$post = get_post( $match_id );
+
+		return $post instanceof \WP_Post && 'clanbite_match' === $post->post_type && 'publish' === $post->post_status && $extension->viewer_can_see_match( $post, $viewer_id )
+			? $post
+			: null;
+	}
+
+	$meta_query = array(
+		array(
+			'key'     => 'clanbite_match_scheduled_at',
+			'value'   => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ),
+			'compare' => '>=',
+			'type'    => 'DATETIME',
+		),
+		array(
+			'key'     => 'clanbite_match_status',
+			'value'   => array( 'scheduled', 'live' ),
+			'compare' => 'IN',
+		),
+	);
+	if ( $team_id > 0 ) {
+		$meta_query[] = array(
+			'relation' => 'OR',
+			array(
+				'key'   => 'clanbite_match_home_team_id',
+				'value' => $team_id,
+			),
+			array(
+				'key'   => 'clanbite_match_away_team_id',
+				'value' => $team_id,
+			),
+		);
+	}
+
+	// phpcs:disable WordPress.DB.SlowDBQuery -- Matches are ordered and filtered by their scheduled time.
+	$posts = get_posts(
+		array(
+			'post_type'      => 'clanbite_match',
+			'post_status'    => 'publish',
+			'posts_per_page' => 20,
+			'meta_key'       => 'clanbite_match_scheduled_at',
+			'orderby'        => 'meta_value',
+			'meta_type'      => 'DATETIME',
+			'order'          => 'ASC',
+			'meta_query'     => $meta_query,
+		)
+	);
+	// phpcs:enable WordPress.DB.SlowDBQuery
+
+	foreach ( $posts as $post ) {
+		if ( $extension->viewer_can_see_match( $post, $viewer_id ) ) {
+			return $post;
+		}
+	}
+
+	return null;
+}

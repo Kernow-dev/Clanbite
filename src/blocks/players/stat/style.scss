@@ -1,0 +1,66 @@
+.clanbite-stat__body {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.35em;
+	max-width: 100%;
+}
+
+a.clanbite-stat__body:not(:hover, :focus-visible) {
+	text-decoration: none;
+}
+
+.clanbite-stat__number {
+	font-size: var(--clanbite-stat-size, inherit);
+	font-weight: 700;
+	line-height: 1.15;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Only the figure is emphasised when the wording runs alongside it. */
+.clanbite-stat__number .clanbite-stat__label {
+	font-size: max(1rem, 0.5em);
+	font-weight: 400;
+}
+
+.clanbite-stat__prefix,
+.clanbite-stat__postfix {
+	font-size: max(1rem, 0.5em);
+	font-weight: 400;
+}
+
+/* Label on its own line. */
+.clanbite-stat:is(.is-label-above, .is-label-below, .is-layout-tile) .clanbite-stat__body {
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.clanbite-stat.has-text-align-center:is(.is-label-above, .is-label-below, .is-layout-tile) .clanbite-stat__body {
+	align-items: center;
+}
+
+.clanbite-stat.has-text-align-right:is(.is-label-above, .is-label-below, .is-layout-tile) .clanbite-stat__body {
+	align-items: flex-end;
+}
+
+.clanbite-stat.is-layout-tile {
+	box-sizing: border-box;
+}
+
+.clanbite-stat.is-layout-tile .clanbite-stat__body {
+	box-sizing: border-box;
+	display: flex;
+	width: 100%;
+	padding: 1em;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
+	border-radius: calc(var(--clanbite-radius, 0.375em) * 2);
+}
+
+.clanbite-stat.is-layout-tile .clanbite-stat__number {
+	font-size: var(--clanbite-stat-size, 2.25em);
+}
+
+.clanbite-stat.is-layout-tile .clanbite-stat__label {
+	font-size: 0.875em;
+	opacity: 0.75;
+}

@@ -6,7 +6,7 @@
 	"title": "Team challenge button",
 	"category": "clanbite-teams",
 	"icon": "flag",
-	"description": "Lets guests and team managers challenge this team when challenges are enabled.",
+	"description": "Lets visitors and team managers challenge this team, if it accepts challenges.",
 	"textdomain": "clanbite",
 	"postTypes": [
 		"clanbite_team"

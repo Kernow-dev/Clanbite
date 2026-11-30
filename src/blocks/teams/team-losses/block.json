@@ -6,7 +6,7 @@
 	"title": "Team losses",
 	"category": "clanbite-teams",
 	"icon": "dismiss",
-	"description": "Displays the team’s loss count with optional prefix and postfix text.",
+	"description": "How many matches the team has lost, with your own text before and after.",
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

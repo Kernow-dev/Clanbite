@@ -304,45 +304,54 @@ final class Team_Challenges {
 				),
 			);
 
-			$staging_relative = function_exists( 'clanbite_team_challenge_logo_staging_relative_dir' )
-			? clanbite_team_challenge_logo_staging_relative_dir( $team_id )
-			: 'clanbite/teams/' . $team_id . '/matches/staging';
+			// A large picture keeps its original and gets a correctly sized copy (see inc/large-images.php).
+			$store  = static function () use ( $team_id, $file, $overrides ) {
+				$staging_relative = function_exists( 'clanbite_team_challenge_logo_staging_relative_dir' )
+				? clanbite_team_challenge_logo_staging_relative_dir( $team_id )
+				: 'clanbite/teams/' . $team_id . '/matches/staging';
 
-			$move = function_exists( 'clanbite_with_upload_subdir' )
-			? clanbite_with_upload_subdir(
-				$staging_relative,
-				static function () use ( $file, $overrides ) {
-					return wp_handle_upload( $file, $overrides );
+				$move = function_exists( 'clanbite_with_upload_subdir' )
+				? clanbite_with_upload_subdir(
+					$staging_relative,
+					static function () use ( $file, $overrides ) {
+						return wp_handle_upload( $file, $overrides );
+					}
+				)
+				: wp_handle_upload( $file, $overrides );
+				if ( isset( $move['error'] ) ) {
+					return new WP_Error( 'clanbite_challenge_upload', sanitize_text_field( (string) $move['error'] ), array( 'status' => 400 ) );
 				}
-			)
-			: wp_handle_upload( $file, $overrides );
-			if ( isset( $move['error'] ) ) {
-				return new WP_Error( 'clanbite_challenge_upload', sanitize_text_field( (string) $move['error'] ), array( 'status' => 400 ) );
+
+				$type = wp_check_filetype( $move['file'], null );
+				if ( empty( $type['type'] ) || 0 !== strpos( (string) $type['type'], 'image/' ) ) {
+					wp_delete_file( $move['file'] );
+					return new WP_Error( 'clanbite_challenge_upload', __( 'Only image uploads are allowed.', 'clanbite' ), array( 'status' => 400 ) );
+				}
+
+				$att_id = wp_insert_attachment(
+					array(
+						'post_mime_type' => $type['type'],
+						'post_title'     => sanitize_file_name( basename( $move['file'] ) ),
+						'post_content'   => '',
+						'post_status'    => 'inherit',
+						'post_author'    => is_user_logged_in() ? (int) get_current_user_id() : 0,
+					),
+					$move['file']
+				);
+
+				if ( ! is_int( $att_id ) || $att_id < 1 ) {
+					wp_delete_file( $move['file'] );
+					return new WP_Error( 'clanbite_challenge_upload', __( 'Could not save attachment.', 'clanbite' ), array( 'status' => 500 ) );
+				}
+
+				wp_update_attachment_metadata( (int) $att_id, wp_generate_attachment_metadata( (int) $att_id, $move['file'] ) );
+
+				return (int) $att_id;
+			};
+			$att_id = \clanbite_with_display_copy( 'file', $store );
+			if ( is_wp_error( $att_id ) ) {
+				return $att_id;
 			}
-
-			$type = wp_check_filetype( $move['file'], null );
-			if ( empty( $type['type'] ) || 0 !== strpos( (string) $type['type'], 'image/' ) ) {
-				wp_delete_file( $move['file'] );
-				return new WP_Error( 'clanbite_challenge_upload', __( 'Only image uploads are allowed.', 'clanbite' ), array( 'status' => 400 ) );
-			}
-
-			$att_id = wp_insert_attachment(
-				array(
-					'post_mime_type' => $type['type'],
-					'post_title'     => sanitize_file_name( basename( $move['file'] ) ),
-					'post_content'   => '',
-					'post_status'    => 'inherit',
-					'post_author'    => is_user_logged_in() ? (int) get_current_user_id() : 0,
-				),
-				$move['file']
-			);
-
-			if ( ! is_int( $att_id ) || $att_id < 1 ) {
-				wp_delete_file( $move['file'] );
-				return new WP_Error( 'clanbite_challenge_upload', __( 'Could not save attachment.', 'clanbite' ), array( 'status' => 500 ) );
-			}
-
-			wp_update_attachment_metadata( (int) $att_id, wp_generate_attachment_metadata( (int) $att_id, $move['file'] ) );
 
 			if ( defined( 'CLANBITE_TEAM_CHALLENGE_LOGO_TEAM_META' ) ) {
 				update_post_meta( (int) $att_id, \CLANBITE_TEAM_CHALLENGE_LOGO_TEAM_META, (string) $team_id );
@@ -1208,7 +1217,7 @@ final class Team_Challenges {
 		if ( $user_id > 0 && (int) get_current_user_id() !== $user_id ) {
 			return new WP_Error(
 				'clanbite_insert_post_user_context',
-				__( 'Your session does not match the user required to create this content.', 'clanbite' ),
+				__( 'You need to sign in as the right user to create this.', 'clanbite' ),
 				array( 'status' => 403 )
 			);
 		}

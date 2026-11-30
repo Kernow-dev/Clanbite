@@ -6,12 +6,68 @@
 	"title": "Player birthday",
 	"category": "clanbite-players",
 	"icon": "calendar-alt",
-	"description": "Displays the player birthday when set (profile and player loops).",
+	"description": "The player’s birthday, age or countdown, following their privacy settings.",
 	"textdomain": "clanbite",
-	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
+	"usesContext": [
+		"postId",
+		"postType",
+		"clanbite/playerId"
+	],
 	"attributes": {
 		"textAlign": {
 			"type": "string"
+		},
+		"display": {
+			"type": "string",
+			"default": "date"
+		},
+		"dateFormat": {
+			"type": "string",
+			"default": ""
+		},
+		"customDateFormat": {
+			"type": "string",
+			"default": ""
+		},
+		"hideYear": {
+			"type": "boolean",
+			"default": false
+		},
+		"ageTemplate": {
+			"type": "string",
+			"default": ""
+		},
+		"agePosition": {
+			"type": "string",
+			"default": "after"
+		},
+		"showIcon": {
+			"type": "boolean",
+			"default": false
+		},
+		"celebrate": {
+			"type": "boolean",
+			"default": true
+		},
+		"todayText": {
+			"type": "string",
+			"default": ""
+		},
+		"prefix": {
+			"type": "string",
+			"default": ""
+		},
+		"postfix": {
+			"type": "string",
+			"default": ""
+		},
+		"affixSpacing": {
+			"type": "boolean",
+			"default": true
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {
@@ -57,5 +113,10 @@
 		},
 		"typography": ".wp-block-clanbite-player-birthday .clanbite-player-birthday__text",
 		"border": ".wp-block-clanbite-player-birthday"
-	}
+	},
+	"keywords": [
+		"age",
+		"birth date",
+		"cake"
+	]
 }

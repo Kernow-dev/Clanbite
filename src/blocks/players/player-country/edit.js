@@ -2,6 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { ServerPreview } from '../../shared/server-preview';
 import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
 import { PanelBody, ToggleControl, SelectControl } from '@wordpress/components';
+import { TextAffixPanel } from '../../shared/text-affix-controls';
 import './editor.scss';
 
 export default function Edit( { attributes, setAttributes } ) {
@@ -62,12 +63,16 @@ export default function Edit( { attributes, setAttributes } ) {
 							setAttributes( { showCode: !! v } )
 						}
 						help={ __(
-							'When the country name is shown, append the ISO code in parentheses.',
+							'Show the two-letter country code in brackets after the name.',
 							'clanbite'
 						) }
 						__nextHasNoMarginBottom
 					/>
 				</PanelBody>
+				<TextAffixPanel
+					attributes={ attributes }
+					setAttributes={ setAttributes }
+				/>
 			</InspectorControls>
 			<div { ...useBlockProps() }>
 				<ServerPreview

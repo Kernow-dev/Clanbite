@@ -5,7 +5,7 @@
 	"title": "Player Profile Navigation",
 	"category": "clanbite-players",
 	"icon": "groups",
-	"description": "Displays the player profile subpage navigation.",
+	"description": "The menu for the pages of a player’s profile.",
 	"supports": {
 		"spacing": {
 			"margin": true,

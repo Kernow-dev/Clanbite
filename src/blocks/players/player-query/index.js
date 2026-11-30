@@ -52,7 +52,7 @@ const ORDERBY_OPTIONS = [
 		value: 'login',
 	},
 	{
-		label: __( 'Nicename', 'clanbite' ),
+		label: __( 'Username', 'clanbite' ),
 		value: 'nicename',
 	},
 	{
@@ -76,11 +76,11 @@ const ORDERBY_OPTIONS = [
 		value: 'rand',
 	},
 	{
-		label: __( 'User meta value', 'clanbite' ),
+		label: __( 'Custom profile field', 'clanbite' ),
 		value: 'meta_value',
 	},
 	{
-		label: __( 'User meta value (numeric)', 'clanbite' ),
+		label: __( 'Custom profile field (number)', 'clanbite' ),
 		value: 'meta_value_num',
 	},
 ];
@@ -128,7 +128,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 							setAttributes( { inheritTeamContext: v } )
 						}
 						help={ __(
-							'Uses the current team on singular team pages, or each team when this block appears inside a Query Loop.',
+							'Uses the team on a team page, or each team when placed inside a Query Loop.',
 							'clanbite'
 						) }
 						__nextHasNoMarginBottom
@@ -194,13 +194,16 @@ const Edit = ( { attributes, setAttributes } ) => {
 					/>
 					{ needsMetaKey && (
 						<TextControl
-							label={ __( 'Meta key (for sort)', 'clanbite' ) }
+							label={ __(
+								'Profile field to sort by',
+								'clanbite'
+							) }
 							value={ queryMetaKey || '' }
 							onChange={ ( v ) =>
 								setAttributes( { queryMetaKey: v ?? '' } )
 							}
 							help={ __(
-								'Required when ordering by user meta.',
+								'Needed when sorting by a custom profile field.',
 								'clanbite'
 							) }
 							__next40pxDefaultSize
@@ -231,20 +234,23 @@ const Edit = ( { attributes, setAttributes } ) => {
 							} )
 						}
 						help={ __(
-							'Skip this many members after filters (ordering applies first when using Order by).',
+							'Leave out this many members from the start of the list, after sorting and filtering.',
 							'clanbite'
 						) }
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 					/>
 					<TextareaControl
-						label={ __( 'Filter by meta (JSON)', 'clanbite' ) }
+						label={ __(
+							'Only include (advanced, JSON)',
+							'clanbite'
+						) }
 						value={ queryMetaQueryJson || '' }
 						onChange={ ( v ) =>
 							setAttributes( { queryMetaQueryJson: v ?? '' } )
 						}
 						help={ __(
-							'Optional. Same shape as a WordPress meta_query: keep only roster members who match (e.g. [{"key":"country","value":"UK","compare":"="}]).',
+							'Optional, for advanced users. A WordPress meta query in JSON that members must match, such as [{"key":"country","value":"UK","compare":"="}].',
 							'clanbite'
 						) }
 						rows={ 4 }
@@ -262,7 +268,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 							setAttributes( { queryExcludeUsers: v ?? '' } )
 						}
 						help={ __(
-							'Comma- or space-separated WordPress user IDs (like excluding posts in Query Loop).',
+							'User ID numbers, separated by commas or spaces.',
 							'clanbite'
 						) }
 						__next40pxDefaultSize
@@ -277,7 +283,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 							} )
 						}
 						help={ __(
-							'When someone is logged in, they are omitted from the list.',
+							'Leaves the signed-in person out of the list.',
 							'clanbite'
 						) }
 						__nextHasNoMarginBottom
@@ -289,14 +295,14 @@ const Edit = ( { attributes, setAttributes } ) => {
 							setAttributes( { queryExcludeRoles: v ?? '' } )
 						}
 						help={ __(
-							'Comma-separated roster role slugs (e.g. admin, editor, member). Separate from “Exclude banned members”.',
+							'Team role IDs separated by commas, such as admin, editor, member. Banned members have their own setting.',
 							'clanbite'
 						) }
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 					/>
 					<TextareaControl
-						label={ __( 'Exclude by meta (JSON)', 'clanbite' ) }
+						label={ __( 'Leave out (advanced, JSON)', 'clanbite' ) }
 						value={ queryExcludeMetaQueryJson || '' }
 						onChange={ ( v ) =>
 							setAttributes( {
@@ -304,7 +310,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 							} )
 						}
 						help={ __(
-							'Members who match this meta_query are removed from the roster list (opposite of “Filter by meta”).',
+							'For advanced users. Members who match this meta query are left out.',
 							'clanbite'
 						) }
 						rows={ 4 }
@@ -322,7 +328,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 					} }
 				>
 					{ __(
-						'Player query — add or edit the Player template below.',
+						'Player query: add or edit the Player template below.',
 						'clanbite'
 					) }
 				</p>

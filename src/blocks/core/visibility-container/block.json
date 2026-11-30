@@ -6,7 +6,7 @@
 	"title": "Visibility container",
 	"category": "clanbite",
 	"icon": "visibility",
-	"description": "Show or hide inner blocks for guests, logged-in users, or specific roles.",
+	"description": "Show or hide its contents for visitors, signed-in members or certain roles.",
 	"textdomain": "clanbite",
 	"attributes": {
 		"showTo": {

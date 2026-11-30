@@ -6,7 +6,7 @@
 	"title": "Player template",
 	"category": "clanbite-players",
 	"icon": "list-view",
-	"description": "Layout repeated for each team member. Use only inside a Player query block.",
+	"description": "The layout used for each member. Only works inside a Player query block.",
 	"textdomain": "clanbite",
 	"ancestor": [ "clanbite/player-query" ],
 	"usesContext": [

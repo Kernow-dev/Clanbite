@@ -4,7 +4,7 @@ Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.9.2
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,17 +12,15 @@ Run your clan or esports club on WordPress: profiles, teams, matches, events, an
 
 == Description ==
 
-**Your clan deserves its own home.**
-
 Clanbite turns WordPress into a community site for gaming clans, esports teams and clubs. Players get profiles, teams get their own pages, matches and events go on the calendar, and other Clanbite communities can challenge yours.
 
-It's your website, on your hosting, with your branding. Your community isn't buried in someone else's feed.
+It runs on your own website, so you decide how it looks and where your community’s information is kept.
 
 [Website](https://clanbite.com) | [Developer docs](https://developer.clanbite.com) | [GitHub](https://github.com/Kernow-dev/Clanbite) | [Report a bug](https://github.com/Kernow-dev/Clanbite/issues)
 
-= Challenge other communities, even on their own websites =
+= Team challenges between websites =
 
-This is the part I most want you to try. Clanbite sites can talk to each other, once both site owners turn it on.
+Two Clanbite sites can send each other challenges and share matches, once both site owners turn this on.
 
 1. A rival visits your team page, clicks **Challenge**, and enters the address of their Clanbite site.
 2. Clanbite looks up their team and pulls in its public details.
@@ -35,7 +33,7 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 
 *Connections between sites are off by default: turn on **Connect with other Clanbite sites** under Clanbite → Settings → General. Two-way match listings need that, plus the Teams and Matches extensions, HTTPS and the PHP sodium extension, on both sites.*
 
-= Player profiles with personality =
+= Player profiles =
 
 * A public profile for every player, plus a player directory
 * Avatars and cover images that players can drag and zoom into position
@@ -43,7 +41,7 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 * Tagline, bio, location, birthday, website and social links
 * Profile settings that players manage from the front of your site
 
-= Teams, however your community works =
+= Teams =
 
 * Run **one team**, **several teams** under one clan, or a **team directory** where members create their own
 * Admin, editor, member and banned roles
@@ -59,36 +57,37 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 * Events for teams, and for groups when a groups add-on is installed
 * Personal player events with invitations and privacy settings (friend features need the Social Kit add-on)
 
-= Notifications people actually notice =
+= Notifications =
 
 * A notification bell with an unread count, plus a full notifications page
 * Accept or decline a team challenge straight from the notification
 * On-screen popups: you choose where they appear and how long they stay
-* Make it sound like your community: reword notifications and popups from the settings screens
+* Change the wording of notifications and popups in the settings
 
-= Built for the block editor =
+= Blocks and templates =
 
-Clanbite comes with more than 40 blocks for players, teams, matches, events and navigation. Build your pages with them, and edit the included templates in the Site Editor on block themes. Classic theme templates are included too.
+Clanbite comes with more than 50 blocks for players, teams, matches, events and navigation. Build your pages with them, and edit the included templates in the Site Editor on block themes. Classic theme templates are included too.
 
 There's also a **Visibility container** block that shows content to guests, signed-in members or particular roles.
 
-= Switch on only what you need =
+= Choose your features =
 
-Clanbite is modular. Players is the foundation; enable Teams, Matches, Events and Notifications from **Clanbite → Extensions** as your community needs them.
+Players is always on. Turn on Teams, Matches, Events and Notifications under **Clanbite → Extensions** when you need them.
 
 = Official add-ons =
 
-Want to go further? These are separate plugins, available from [clanbite.com](https://clanbite.com/shop/). They are not part of this download, and Clanbite does not install or update them: their installation and updates are handled by the free Clanbite Add-on Manager, which you can also [get from clanbite.com](https://clanbite.com/add-on-manager/). Some add-ons may need a paid licence.
+These are separate plugins, available from [clanbite.com](https://clanbite.com/shop/). They are not part of this download, and Clanbite does not install or update them: their installation and updates are handled by the free Clanbite Add-on Manager, which you can also [get from clanbite.com](https://clanbite.com/add-on-manager/). Some add-ons may need a paid licence.
 
-* **Social Kit:** activity feeds, friends, groups, reactions, @mentions, polls and a Discord webhook relay
+* **Social Kit:** activity feeds, friends, groups, reactions, @mentions, polls and webhooks for Discord, Slack and other services
 * **Forums:** discussions, topic following and moderation tools
 * **Points:** your own XP or reputation points with earning rules and limits
 * **Ranks:** rank ladders, team ranks and progress rings on avatars
 * **Shop:** merchandise, downloads, licence keys and subscriptions
+* **Support Desk:** private support tickets and help articles
 
 = For developers =
 
-I want you to be able to make Clanbite your own. You can build extensions that sit alongside the official ones, hook into documented actions and filters, use the REST API, register your own blocks, profile tabs and notification actions, and style everything to match your theme.
+You can build your own extensions that sit alongside the official ones, hook into documented actions and filters, use the REST API, register your own blocks, profile tabs and notification actions, and style it to match your theme.
 
 * [Developer documentation](https://developer.clanbite.com)
 * [Developer guide (README)](https://github.com/Kernow-dev/Clanbite/blob/main/README.md)
@@ -155,7 +154,7 @@ For PHP architecture, hooks, and REST, see the bundled `README.md`.
 
 = Is Clanbite only for gaming? =
 
-It's designed with gaming clans and esports in mind, but the player, team, match and event tools can suit sports clubs and other team-based communities too.
+No. It’s made for gaming clans and esports teams, but sports clubs and other team-based groups can use it too.
 
 = How do challenges between two websites work? =
 
@@ -197,7 +196,7 @@ Please report it privately, not in the support forum or a public issue. Use [Rep
 
 = Where do I get help? =
 
-For help setting up your site, use the [support forum](https://wordpress.org/support/plugin/clanbite/). For bugs and feature ideas, open an issue on [GitHub](https://github.com/Kernow-dev/Clanbite/issues). Ideas are very welcome: tell me what your community needs.
+For help setting up your site, use the [support forum](https://wordpress.org/support/plugin/clanbite/). To report a bug or suggest a feature, open an issue on [GitHub](https://github.com/Kernow-dev/Clanbite/issues).
 
 == Screenshots ==
 
@@ -207,6 +206,21 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 4. The Extensions settings screen: switch on only the features your community needs.
 
 == Changelog ==
+
+= 1.10.0 - 2026-11-30 =
+* Clearer, plainer wording in settings, help text, block descriptions and messages.
+* New: lists, results, countdowns, galleries and other section blocks, including those in Clanbite add-ons, have an optional Title setting. The title is shown only when the block has something to show.
+* Fixed: the Match card and Player social links blocks no longer show visitors their editor placeholder.
+* Fixed (performance): a very large picture the server could not resize was sent to every visitor at full size. The original is now kept untouched and pages show a copy no more than 2,560 pixels, plus WordPress’s smaller sizes; when the server cannot make that copy, the uploader’s browser does. A picture nobody can resize is turned down with a message, and the picture it would have replaced stays. Pictures already uploaded this way need uploading again.
+* Smaller default player and team pictures.
+* New: call players, teams and groups whatever your community does, for example “Warriors” and “Clans”. Set the names under the Players, Teams and Groups settings; they replace the standard English words in what members see across all Clanbite plugins. Admin screens and web addresses keep their own settings, and nothing changes until you enter a name.
+* New blocks: player, team and group lists with several layouts, search, sorting and paging; community numbers; Member since; profile completion; match countdown, match results and league table; event countdown; and a team join button. Blocks for matches, teams, groups and events need those features switched on.
+* New: the Birthday block can show the birth date or the age, follows your site's date format, and takes text before and after it.
+* New: the City, Country, Display name, Handle, Tagline and Website blocks also take text before and after.
+* New: players choose who can see their birthday, and whether the year is shown.
+* Security: a birthday the viewer is not allowed to see is no longer included in the WordPress users REST API.
+* New: a Teams setting lets players join open teams themselves. It is off until you turn it on.
+* New for developers: add your own lists with `clanbite_register_list_source()` and your own numbers with `clanbite_register_stat()`.
 
 = 1.9.2 - 2026-11-27 =
 * Plugin page: marked as tested with WordPress 7.2 (checked on release candidate 2), added screenshots and release dates, and moved the add-on upgrade warning to where the Updates screen shows it. No changes to how Clanbite works.
@@ -365,6 +379,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Unified maintenance step and database schema versioning for new installs.
 
 == Upgrade Notice ==
+
+= 1.10.0 =
+New blocks and birthday privacy. Use Clanbite add-ons and have 1.6.10 or earlier? First install the free Add-on Manager from clanbite.com, or add-ons stop updating. Two-way challenges will be off until enabled in General settings.
 
 = 1.9.2 =
 Use Clanbite add-ons and have 1.6.10 or earlier? First install the free Add-on Manager from clanbite.com, or add-ons stop updating. Two-way challenges will be off until enabled in General settings.

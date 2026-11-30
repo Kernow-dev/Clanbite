@@ -204,6 +204,11 @@ function clanbite_get_message_template( string $key ): string {
 	$override = is_array( $stored ) ? trim( (string) ( $stored[ clanbite_message_field_id( $key ) ] ?? '' ) ) : '';
 	$template = '' !== $override ? $override : $definitions[ $key ]['default'];
 
+	// Members receive messages, so the default uses the site's own names even when an action in wp-admin sends one.
+	if ( '' === $override && str_starts_with( determine_locale(), 'en' ) ) {
+		$template = clanbite_apply_names( $template );
+	}
+
 	/**
 	 * Filters a message's wording before its placeholders are filled in.
 	 *
@@ -315,6 +320,16 @@ function clanbite_core_message_definitions( $definitions ): array {
 				'default'      => __( '{inviter} invited you to join {team}', 'clanbite' ),
 				'placeholders' => $invite_tokens,
 			),
+			'team_join.title'                 => array(
+				'group'        => 'teams',
+				'label'        => __( 'Player joined a team: notification title', 'clanbite' ),
+				'description'  => __( 'Sent to the team owner when a player joins an open team.', 'clanbite' ),
+				'default'      => __( '{player} joined {team}', 'clanbite' ),
+				'placeholders' => array(
+					'player' => __( 'name of the player who joined', 'clanbite' ),
+					'team'   => __( 'team name', 'clanbite' ),
+				),
+			),
 			'team_invite.accept_success'      => array(
 				'group'       => 'teams',
 				'label'       => __( 'Team invitation: popup after Accept', 'clanbite' ),
@@ -406,7 +421,7 @@ function clanbite_core_message_definitions( $definitions ): array {
 			'notification_bell.action_failed' => array(
 				'group'       => 'notifications',
 				'label'       => __( 'Notification button failed: popup', 'clanbite' ),
-				'description' => __( 'Popup shown when a button on a notification (Accept, Decline, ...) fails and the server gave no reason.', 'clanbite' ),
+				'description' => __( 'Shown when a notification button, such as Accept or Decline, doesn’t work and no reason is given.', 'clanbite' ),
 				'default'     => __( 'That did not work. Please try again.', 'clanbite' ),
 			),
 			'player_settings.saved'           => array(
@@ -430,8 +445,8 @@ function clanbite_core_message_definitions( $definitions ): array {
 			'player_settings.bad_url'         => array(
 				'group'       => 'players',
 				'label'       => __( 'Profile settings: reload needed popup', 'clanbite' ),
-				'description' => __( 'Popup shown when the page cannot work out where to save.', 'clanbite' ),
-				'default'     => __( 'Could not resolve a valid save URL. Try reloading the page.', 'clanbite' ),
+				'description' => __( 'Shown when the page can’t work out where to save.', 'clanbite' ),
+				'default'     => __( 'Your changes couldn’t be saved. Reload the page and try again.', 'clanbite' ),
 			),
 		)
 	);

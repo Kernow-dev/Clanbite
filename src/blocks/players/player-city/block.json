@@ -6,12 +6,32 @@
 	"title": "Player city",
 	"category": "clanbite-players",
 	"icon": "location",
-	"description": "Displays the player city when set (profile and player loops).",
+	"description": "The player’s town or city.",
 	"textdomain": "clanbite",
-	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
+	"usesContext": [
+		"postId",
+		"postType",
+		"clanbite/playerId"
+	],
 	"attributes": {
 		"textAlign": {
 			"type": "string"
+		},
+		"prefix": {
+			"type": "string",
+			"default": ""
+		},
+		"postfix": {
+			"type": "string",
+			"default": ""
+		},
+		"affixSpacing": {
+			"type": "boolean",
+			"default": true
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {

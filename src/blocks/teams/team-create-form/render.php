@@ -27,7 +27,7 @@ if ( 'team_directories' !== clanbite_teams_get_team_mode() && ! ( function_exist
 		$block
 	);
 	echo wp_kses(
-		'<div ' . $wrapper_attributes . '><p>' . esc_html__( 'Team creation is only available when Teams is set to "team directories" mode.', 'clanbite' ) . '</p></div>',
+		'<div ' . $wrapper_attributes . '><p>' . esc_html__( 'You can only create a team when each team has its own page. An administrator can change this in the team settings.', 'clanbite' ) . '</p></div>',
 		clanbite_block_fragment_allowed_html()
 	);
 	return;
@@ -120,11 +120,13 @@ $team_create_form_root_open = '<div '
 	<?php elseif ( 'error' === $status ) : ?>
 		<p id="clanbite-team-create-notice" class="clanbite-team-create-form__notice is-error" role="alert" tabindex="-1"><?php echo esc_html( 'missing_name' === $status_code ? __( 'Team name is required.', 'clanbite' ) : ( 'wordban' === $status_code ? __( 'That text is not allowed.', 'clanbite' ) : __( 'Could not create team. Please try again.', 'clanbite' ) ) ); ?></p>
 	<?php endif; ?>
+	<?php clanbite_enqueue_image_upload(); ?>
 	<form
 		method="post"
 		class="clanbite-team-create-form__form"
 		action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>"
 		enctype="multipart/form-data"
+		data-clanbite-image-upload
 		data-active-step="1"
 		data-wp-on--submit="actions.onSubmit"
 	>
@@ -185,7 +187,7 @@ $team_create_form_root_open = '<div '
 						<label for="clanbite-team-name"><?php esc_html_e( 'Team Name', 'clanbite' ); ?></label>
 						<input type="text" id="clanbite-team-name" name="team_name" required />
 					</p>
-					<p class="description"><?php esc_html_e( 'Team slug will be generated from your team name.', 'clanbite' ); ?></p>
+					<p class="description"><?php esc_html_e( 'The team’s web address is made from its name.', 'clanbite' ); ?></p>
 					<p>
 						<label for="clanbite-team-code"><?php esc_html_e( 'Team Code', 'clanbite' ); ?></label>
 						<input type="text" id="clanbite-team-code" name="team_code" />

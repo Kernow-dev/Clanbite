@@ -223,7 +223,11 @@ function clanbite_handle_isolated_image_upload( string $files_key, int $post_par
 	add_filter( 'upload_dir', $upload_dir_cb );
 	add_filter( 'wp_handle_upload_prefilter', $prefilter_cb );
 
-	$attachment_id = media_handle_upload( $files_key, $post_parent );
+	// A large picture keeps its original and gets a correctly sized copy (see inc/large-images.php).
+	$attachment_id = clanbite_with_display_copy(
+		$files_key,
+		static fn() => media_handle_upload( $files_key, $post_parent )
+	);
 
 	remove_filter( 'upload_dir', $upload_dir_cb );
 	remove_filter( 'wp_handle_upload_prefilter', $prefilter_cb );

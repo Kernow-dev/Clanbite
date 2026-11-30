@@ -6,7 +6,7 @@
 	"title": "Player Avatar",
 	"category": "clanbite-players",
 	"icon": "smiley",
-	"description": "Displays the player's avatar on profiles and in player loops.",
+	"description": "The player’s avatar.",
 	"example": {},
 	"usesContext": [ "clanbite/playerId" ],
 	"attributes": {

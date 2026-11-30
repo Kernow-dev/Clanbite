@@ -497,3 +497,132 @@ function clanbite_event_calendar_month_grid_markup( string $anchor_ymd, array $w
 }
 
 require_once __DIR__ . '/event-block-ssr.php';
+
+/**
+ * Upcoming events a viewer may see, soonest first. An event stays in the list for an hour after it starts.
+ *
+ * Without a team or group, personal player events are left out.
+ *
+ * @since 1.10.0
+ *
+ * @param array<string, mixed> $args Optional `team_id`, `group_id`, `viewer_id` (default: the current user) and `limit`
+ *                                   (1–200, default 1).
+ * @return \WP_Post[]
+ */
+function clanbite_events_get_upcoming( array $args = array() ): array {
+	if ( ! post_type_exists( 'clanbite_event' ) ) {
+		return array();
+	}
+	$limit     = max( 1, min( 200, (int) ( $args['limit'] ?? 1 ) ) );
+	$viewer_id = isset( $args['viewer_id'] ) ? absint( $args['viewer_id'] ) : get_current_user_id();
+
+	$meta_query = array(
+		array(
+			'key'     => 'clanbite_event_starts_at',
+			'value'   => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ),
+			'compare' => '>=',
+			'type'    => 'DATETIME',
+		),
+	);
+	if ( ! empty( $args['team_id'] ) ) {
+		$meta_query[] = array(
+			'key'   => 'clanbite_event_team_id',
+			'value' => absint( $args['team_id'] ),
+		);
+		$meta_query[] = array(
+			'key'   => 'clanbite_event_scope',
+			'value' => 'team',
+		);
+	} elseif ( ! empty( $args['group_id'] ) ) {
+		$meta_query[] = array(
+			'key'   => 'clanbite_event_group_id',
+			'value' => absint( $args['group_id'] ),
+		);
+		$meta_query[] = array(
+			'key'   => 'clanbite_event_scope',
+			'value' => 'group',
+		);
+	} else {
+		$meta_query[] = array(
+			'key'     => 'clanbite_event_scope',
+			'value'   => array( 'team', 'group' ),
+			'compare' => 'IN',
+		);
+	}
+
+	$found  = array();
+	$offset = 0;
+	do {
+		// phpcs:disable WordPress.DB.SlowDBQuery -- Events are filtered and ordered by their start time.
+		$posts = get_posts(
+			array(
+				'post_type'      => 'clanbite_event',
+				'post_status'    => 'publish',
+				'posts_per_page' => 100,
+				'offset'         => $offset,
+				'meta_key'       => 'clanbite_event_starts_at',
+				'meta_type'      => 'DATETIME',
+				'orderby'        => 'meta_value',
+				'order'          => 'ASC',
+				'meta_query'     => $meta_query,
+			)
+		);
+		// phpcs:enable WordPress.DB.SlowDBQuery
+		foreach ( $posts as $post ) {
+			if ( \Kernowdev\Clanbite\Events\Event_Permissions::viewer_can_see( $post, $viewer_id ) ) {
+				$found[] = $post;
+				if ( count( $found ) >= $limit ) {
+					break 2;
+				}
+			}
+		}
+		$offset += 100;
+	} while ( 100 === count( $posts ) && $offset < 1000 );
+
+	return $found;
+}
+
+/**
+ * Register the upcoming events number.
+ *
+ * @since 1.10.0
+ *
+ * @return void
+ */
+function clanbite_events_register_stats(): void {
+	if ( ! clanbite_events_extension_active() ) {
+		return;
+	}
+	clanbite_register_stat(
+		'upcoming-events',
+		array(
+			'label'       => __( 'Upcoming events count', 'clanbite' ),
+			'description' => __( 'Team and group events still to come that the visitor may see (up to 200).', 'clanbite' ),
+			'icon'        => '📅',
+			'preview'     => 5,
+			'controls'    => array(
+				array(
+					'key'   => 'teamId',
+					'label' => __( 'Only this team (ID)', 'clanbite' ),
+					'type'  => 'number',
+				),
+			),
+			'value'       => static fn( array $context ): int => count(
+				clanbite_events_get_upcoming(
+					array(
+						'team_id'   => (int) clanbite_stat_arg( $context, 'teamId' ),
+						'viewer_id' => (int) $context['viewer_id'],
+						'limit'     => 200,
+					)
+				)
+			),
+			'noun'        => static fn( int $n ): string => _n( 'Upcoming event', 'Upcoming events', $n, 'clanbite' ),
+			'variation'   => array(
+				'title'       => __( 'Upcoming events count', 'clanbite' ),
+				'description' => __( 'How many events are coming up.', 'clanbite' ),
+				'attributes'  => array( 'stat' => 'upcoming-events' ),
+			),
+		)
+	);
+}
+add_action( 'clanbite_register_stats', 'clanbite_events_register_stats' );

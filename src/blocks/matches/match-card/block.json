@@ -6,7 +6,7 @@
 	"title": "Match card",
 	"category": "clanbite-matches",
 	"icon": "calendar-alt",
-	"description": "Display one match (title, teams, time, score).",
+	"description": "One match, with its teams, time and score.",
 	"textdomain": "clanbite",
 	"supports": {
 		"spacing": {

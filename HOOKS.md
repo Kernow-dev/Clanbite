@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**393 PHP hooks and 21 JavaScript hooks**.
+**422 PHP hooks and 21 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -14,12 +14,12 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Avatars](#avatars) (43)
 - [Events](#events) (24)
 - [Extensions](#extensions) (27)
-- [General](#general) (53)
-- [Matches](#matches) (18)
+- [General](#general) (74)
+- [Matches](#matches) (20)
 - [Notifications](#notifications) (21)
-- [Players](#players) (94)
+- [Players](#players) (98)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
-- [Teams](#teams) (88)
+- [Teams](#teams) (90)
 - [JavaScript hooks](#javascript-hooks) (21)
 
 ## Admin
@@ -1314,6 +1314,14 @@ bucket's option name (for example `clanbite_players_settings`). Only used when t
 
 ## General
 
+#### `big_image_size_threshold`
+
+*Filter* · `inc/large-images.php`
+
+This filter is documented in wp-admin/includes/image.php
+
+_No arguments._
+
 #### `clanbite_abilities_active_extensions_list`
 
 *Filter* · `inc/Abilities_Api.php`
@@ -1411,6 +1419,34 @@ Filter serialized block markup before `do_blocks()` runs for a Clanbite template
 | `$markup` | `string` | Raw markup read from `$markup_file`. |
 | `$markup_file` | `string` | Absolute path to the template source file. |
 
+#### `clanbite_block_output_has_content`
+
+*Filter* · `inc/block-title.php`
+
+Filters whether a block's output counts as showing something, which decides whether its title is printed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$shows` | `bool` | Whether there is something to show. |
+| `$html` | `string` | Block output. |
+
+**Since:** 1.10.0
+
+#### `clanbite_block_title_html`
+
+*Filter* · `inc/block-title.php`
+
+Filters a block with its title.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$html` | `string` | Title and block. |
+| `$content` | `string` | Block output alone. |
+| `$title` | `string` | Title text. |
+| `$block` | `array<string, mixed>` | Parsed block. |
+
+**Since:** 1.10.0
+
 #### `clanbite_component_args`
 
 *Filter* · `inc/components.php`
@@ -1476,6 +1512,20 @@ Filters the registered components, for example to remove or swap one site-wide.
 
 **Since:** 1.6.3
 
+#### `clanbite_custom_names`
+
+*Filter* · `inc/names.php`
+
+Filters the site's own names for players, teams and groups.
+
+Runs while translations load, so do not call translation functions inside it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$names` | `array<string, array{singular: string, plural: string}>` | Chosen names; empty when none are set. |
+
+**Since:** 1.10.0
+
 #### `clanbite_editor_preview_demo`
 
 *Filter* · `inc/class-editor-preview.php`
@@ -1516,6 +1566,33 @@ Filters relative time wording shown by Clanbite and its extensions.
 
 **Since:** 1.6.3
 
+#### `clanbite_image_is_uploaded_file`
+
+*Filter* · `inc/large-images.php`
+
+Filters whether a file counts as part of this upload. For automated tests and unusual hosting only: the path always comes from PHP's own upload list.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$uploaded` | `bool` | Whether PHP received the file in this request. |
+| `$path` | `string` | Temporary file. |
+
+**Since:** 1.10.0
+
+#### `clanbite_image_server_max_pixels`
+
+*Filter* · `inc/large-images.php`
+
+Filters the largest picture, in pixels (width times height), that the server resizes itself.
+
+Raise it on a server with plenty of memory. Larger pictures are resized by the uploader's browser.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$pixels` | `int` | Default 25,000,000, for example 5,000 by 5,000. |
+
+**Since:** 1.10.0
+
 #### `clanbite_legacy_addon_constraint`
 
 *Filter* · `inc/compat/class-compat-monitor.php`
@@ -1528,6 +1605,106 @@ Filters the Clanbite versions assumed for a first-party add-on that has no `Requ
 | `$data` | `array<string, mixed>` | Plugin data. |
 
 **Since:** 1.6.0
+
+#### `clanbite_list_can_view`
+
+*Filter* · `inc/lists/functions.php`
+
+Filters whether a viewer may see a list of players, teams or groups.
+
+Narrow access here. Think carefully before returning true for a list the source refused: that overrides a privacy choice.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$can` | `bool` | Whether the viewer may see it. |
+| `$source` | `array<string, mixed>` | Source definition. |
+| `$subject_id` | `int` | Whose list. |
+| `$viewer_id` | `int` | Person looking. |
+
+**Since:** 1.10.0
+
+#### `clanbite_list_item`
+
+*Filter* · `inc/lists/render.php`
+
+Filters the facts one list entry shows. Return null to leave the entry out of the page.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$item` | `array<string, mixed>\|null` | The entry. |
+| `$args` | `array<string, mixed>` | List settings. |
+| `$context` | `array<string, mixed>` | Query context. |
+
+**Since:** 1.10.0
+
+#### `clanbite_list_item_actions`
+
+*Filter* · `inc/lists/render.php`
+
+Filters the buttons on one list entry. See `clanbite_list_actions_html()` for the shape of each.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$actions` | `array<int, array<string, mixed>>` | Buttons. |
+| `$item` | `array<string, mixed>` | The entry (`type`, `id`, `name`, …). |
+| `$args` | `array<string, mixed>` | List settings. |
+| `$context` | `array<string, mixed>` | Query context. |
+
+**Since:** 1.10.0
+
+#### `clanbite_list_item_html`
+
+*Filter* · `inc/lists/render.php`
+
+Filters the markup of one list entry before it is sanitised.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$html` | `string` | Entry markup (an `<li>`). |
+| `$item` | `array<string, mixed>` | The entry. |
+| `$args` | `array<string, mixed>` | List settings. |
+
+**Since:** 1.10.0
+
+#### `clanbite_list_post_query_args`
+
+*Filter* · `inc/lists/functions.php`
+
+Filters the post query behind a list of teams or groups.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$args` | `array<string, mixed>` | `WP_Query` arguments. |
+| `$context` | `array<string, mixed>` | Query context. |
+
+**Since:** 1.10.0
+
+#### `clanbite_list_subject_id`
+
+*Filter* · `inc/lists/functions.php`
+
+Filters whose list a list block shows.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$subject_id` | `int` | Player, team or group ID; 0 for none. |
+| `$source` | `array<string, mixed>` | Source definition. |
+| `$block` | `\WP_Block\|null` | Block being rendered. |
+
+**Since:** 1.10.0
+
+#### `clanbite_list_user_query_args`
+
+*Filter* · `inc/lists/functions.php`
+
+Filters the user query behind a list of players, for example to hide staff or test accounts.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$args` | `array<string, mixed>` | `WP_User_Query` arguments. |
+| `$context` | `array<string, mixed>` | Query context (`source`, `subject_id`, `viewer_id`, …). |
+
+**Since:** 1.10.0
 
 #### `clanbite_message`
 
@@ -1604,6 +1781,57 @@ Filters a message's wording before its placeholders are filled in.
 
 **Since:** 1.5.0
 
+#### `clanbite_name_article`
+
+*Filter* · `inc/names.php`
+
+Filters the English article put before a site's own name.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$article` | `string` | `a` or `an`, chosen from the first letter. |
+| `$name` | `string` | The name that follows. |
+
+**Since:** 1.10.0
+
+#### `clanbite_name_protected_patterns`
+
+*Filter* · `inc/names.php`
+
+Filters the patterns whose matches are never renamed, such as phrases where "team" means the site's own staff.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$patterns` | `string[]` | Regular expression fragments without delimiters, matched without regard to case. They must not contain capturing groups. |
+
+**Since:** 1.10.0
+
+#### `clanbite_name_text_domains`
+
+*Filter* · `inc/names.php`
+
+Filters the text domains whose wording uses the site's own names for players, teams and groups.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$domains` | `string[]` | Text domains. |
+
+**Since:** 1.10.0
+
+#### `clanbite_names_apply`
+
+*Filter* · `inc/names.php`
+
+Filters whether the site's own names are used in this request.
+
+Runs while translations load, so do not call translation functions inside it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$apply` | `bool` | False in wp-admin. |
+
+**Since:** 1.10.0
+
 #### `clanbite_public_team_response`
 
 *Filter* · `inc/class-public-rest.php`
@@ -1628,6 +1856,16 @@ _No arguments._
 
 **Since:** 1.6.3
 
+#### `clanbite_register_list_sources`
+
+*Action* · `inc/lists/functions.php`
+
+Fires once so core and extensions can register list sources with `clanbite_register_list_source()`.
+
+_No arguments._
+
+**Since:** 1.10.0
+
 #### `clanbite_register_skeletons`
 
 *Action* · `inc/skeleton.php`
@@ -1640,6 +1878,16 @@ replace one with the `replace` argument.
 _No arguments._
 
 **Since:** 1.7.0
+
+#### `clanbite_register_stats`
+
+*Action* · `inc/stats/functions.php`
+
+Fires once so core and extensions can register numbers with `clanbite_register_stat()`.
+
+_No arguments._
+
+**Since:** 1.10.0
 
 #### `clanbite_render_block_markup_file`
 
@@ -1815,6 +2063,36 @@ Filters the registered skeletons, for example to remove or swap one site-wide.
 | `$skeletons` | `array<string, array<string, mixed>>` | Definitions keyed by slug. |
 
 **Since:** 1.7.0
+
+#### `clanbite_stat_value`
+
+*Filter* · `inc/stats/functions.php`
+
+Filters a community number.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$value` | `int\|float\|null` | The number; null for none. |
+| `$slug` | `string` | Stat slug. |
+| `$subject_id` | `int` | Whose number. |
+| `$viewer_id` | `int` | Person looking. |
+| `$stat_args` | `array<string, mixed>` | The stat's extra settings. |
+
+**Since:** 1.10.0
+
+#### `clanbite_titled_blocks`
+
+*Filter* · `inc/block-title.php`
+
+Filters which blocks offer a title.
+
+Runs while blocks register, so add to it before `init`.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$blocks` | `string[]` | Block names. |
+
+**Since:** 1.10.0
 
 #### `clanbite_toast_config`
 
@@ -2169,6 +2447,19 @@ Filter: `clanbite_matches_rest_query_args` — arguments passed to `WP_Query` fo
 | `$args` | `array<string, mixed>` | Query arguments (invalid combinations may trigger SQL errors). |
 | `$request` | `WP_REST_Request` | REST request instance. |
 
+#### `clanbite_matches_results`
+
+*Filter* · `inc/extensions/matches/results.php`
+
+Filters finished match results. They are already limited to what the viewer may see.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$results` | `array<int, array<string, mixed>>` | Results, newest first. |
+| `$args` | `array<string, mixed>` | Query arguments. |
+
+**Since:** 1.10.0
+
 #### `clanbite_matches_sections`
 
 *Filter* · `inc/extensions/matches/class-extension-matches-admin.php`
@@ -2178,6 +2469,19 @@ Filter Matches settings sections (tabs/sections in React or classic UI).
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$sections` | `array<string, array<string, mixed>>` | Section id => config with `title` and `fields`. |
+
+#### `clanbite_matches_standings`
+
+*Filter* · `inc/extensions/matches/results.php`
+
+Filters the league standings.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$rows` | `array<int, array<string, mixed>>` | Standings, best first. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.10.0
 
 #### `clanbite_viewer_can_see_match`
 
@@ -2928,6 +3232,33 @@ Filter the player avatar shape.
 | --- | --- | --- |
 | `$shape` | `string` | Avatar shape. |
 
+#### `clanbite_players_birthday_default_visibility`
+
+*Filter* · `inc/extensions/players/birthday.php`
+
+Filters who may see the birthday of a player who has not chosen yet.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$visibility` | `string` | `everyone` (default), `members`, `friends` or `only_me`. |
+| `$user_id` | `int` | Player. |
+
+**Since:** 1.10.0
+
+#### `clanbite_players_can_view_birthday`
+
+*Filter* · `inc/extensions/players/birthday.php`
+
+Filters whether a viewer may see a player's birthday.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$can` | `bool` | Result of the player's own privacy choice. |
+| `$user_id` | `int` | Player. |
+| `$viewer_id` | `int` | Person looking (0 when signed out). |
+
+**Since:** 1.10.0
+
 #### `clanbite_players_countries_filters`
 
 *Filter* · `inc/extensions/players/functions.php`
@@ -3249,6 +3580,19 @@ Filters selectable image size slugs for Clanbite avatar settings dropdowns.
 | --- | --- | --- |
 | `$out` | `array<string, string>` | Slug => label. |
 
+#### `clanbite_players_online_default_visibility`
+
+*Filter* · `inc/extensions/players/presence.php`
+
+Filters who may see that a player who has not chosen is online.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$visibility` | `string` | Default `friends`, or `members` on a site without friendships. |
+| `$user_id` | `int` | Player. |
+
+**Since:** 1.10.0
+
 #### `clanbite_players_player_avatar_block_parts`
 
 *Filter* · `inc/extensions/players/functions.php`
@@ -3432,6 +3776,19 @@ Filter the profile tabs signed-in players can still open while profiles are off.
 **Since:** 1.9.0
 
 *Also fired in:* `src/blocks/players/profile-nav/render.php`
+
+#### `clanbite_profile_completion_steps`
+
+*Filter* · `inc/extensions/players/profile-completion.php`
+
+Filters the steps to a complete profile. Add-ons add their own, for example "add a friend".
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$out` | `array<string, array{label: string, done: bool, url: string}>` | Steps. |
+| `$user_id` | `int` | Player. |
+
+**Since:** 1.10.0
 
 #### `clanbite_redirect_author_archive_to_players_url`
 
@@ -4490,6 +4847,19 @@ Filter roster user IDs before rendering a team player loop.
 | `$team_id` | `int` | Team post ID. |
 | `$exclude_banned` | `bool` | Whether banned members were omitted. |
 
+#### `clanbite_team_self_joined`
+
+*Action* · `inc/extensions/teams/self-join.php`
+
+Fires after a player joined a team at their own request.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team_id` | `int` | Team. |
+| `$user_id` | `int` | Player. |
+
+**Since:** 1.10.0
+
 #### `clanbite_teams_after_create_redirect`
 
 *Filter* · `inc/extensions/teams/class-extension-teams.php`
@@ -4656,6 +5026,18 @@ Filters the Teams settings sections and fields shown in the admin.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$sections` | `array<string, array<string, mixed>>` | Sections keyed by id. |
+
+#### `clanbite_teams_self_join_enabled`
+
+*Filter* · `inc/extensions/teams/self-join.php`
+
+Filters whether players may join open teams themselves.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | The Teams setting (off by default). |
+
+**Since:** 1.10.0
 
 #### `clanbite_teams_should_auto_roster_sync_user`
 

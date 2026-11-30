@@ -9,6 +9,7 @@ module.exports = {
 	entry: {
 		'block-icons-editor': src( 'block-icons-editor.css' ),
 		'css/clanbite-avatars': src( 'css/clanbite-avatars.css' ),
+		'css/clanbite-block-title': src( 'css/clanbite-block-title.css' ),
 		'css/clanbite-buttons': src( 'css/clanbite-buttons.css' ),
 		'css/clanbite-forms': src( 'css/clanbite-forms.css' ),
 		'css/clanbite-player-media-editor': src(
@@ -26,6 +27,8 @@ module.exports = {
 		'js/admin/team-options-editor': src(
 			'js/admin/team-options-editor.js'
 		),
+		'js/clanbite-block-fields': src( 'js/clanbite-block-fields.js' ),
+		'js/clanbite-block-title': src( 'js/clanbite-block-title.js' ),
 		'js/clanbite-components': src( 'js/clanbite-components.js' ),
 		'js/clanbite-copy-text': src( 'js/clanbite-copy-text.js' ),
 		'js/clanbite-player-media-editor': src(
@@ -34,6 +37,7 @@ module.exports = {
 		'js/clanbite-player-notifications-page': src(
 			'js/clanbite-player-notifications-page.js'
 		),
+		'js/clanbite-image-upload': src( 'js/clanbite-image-upload.js' ),
 		'js/clanbite-popups': src( 'js/clanbite-popups.js' ),
 		'js/clanbite-skeleton': src( 'js/clanbite-skeleton.js' ),
 		'js/clanbite-toasts': src( 'js/clanbite-toasts.js' ),

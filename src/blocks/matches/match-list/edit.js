@@ -24,7 +24,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					<TextControl
 						label={ __( 'Team post ID (optional)', 'clanbite' ) }
 						help={ __(
-							'Limit to matches involving this team (`clanbite_team` ID). Leave 0 for all teams.',
+							'Only show this team’s matches. Enter the team’s ID, or 0 for all teams.',
 							'clanbite'
 						) }
 						type="number"
@@ -38,7 +38,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					<TextControl
 						label={ __( 'Max matches', 'clanbite' ) }
 						help={ __(
-							'0 uses the default from Clanbite → Matches settings.',
+							'Enter 0 to use the number set in the match settings.',
 							'clanbite'
 						) }
 						type="number"

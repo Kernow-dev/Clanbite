@@ -22,6 +22,8 @@ $nav_items = (array) apply_filters( 'clanbite_players_settings_nav_items', array
 // Field error boxes start hidden: `showError` is true while a field has no error (the view script computes it live).
 // Popups use Clanbite's shared toast system; their wording is customisable under Settings → Players → Messages.
 clanbite_enqueue_toasts();
+// Large pictures get a smaller copy made in the browser before they are sent.
+clanbite_enqueue_image_upload();
 
 wp_interactivity_state(
 	'clanbite-player-settings',

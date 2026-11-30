@@ -1024,7 +1024,7 @@ class Admin_Rest {
 	public function rest_save_extensions( WP_REST_Request $request ) {
 		$body = $request->get_json_params();
 		if ( ! is_array( $body ) || ! isset( $body['installed'] ) || ! is_array( $body['installed'] ) ) {
-			return new WP_Error( 'clanbite_bad_payload', __( 'Invalid extensions payload.', 'clanbite' ), array( 'status' => 400 ) );
+			return new WP_Error( 'clanbite_bad_payload', __( 'Your choice of extensions couldn’t be saved. Reload the page and try again.', 'clanbite' ), array( 'status' => 400 ) );
 		}
 
 		$requested_raw = array_map( 'sanitize_key', $body['installed'] );

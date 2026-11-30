@@ -6,7 +6,7 @@
 	"title": "Player @ handle",
 	"category": "clanbite-players",
 	"icon": "nametag",
-	"description": "Displays the player’s @ handle (WordPress nicename) on profiles and in player loops — the taggable username form.",
+	"description": "The player’s @username, which people can use to mention them.",
 	"textdomain": "clanbite",
 	"keywords": [
 		"@",
@@ -17,10 +17,30 @@
 		"tag",
 		"profile"
 	],
-	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
+	"usesContext": [
+		"postId",
+		"postType",
+		"clanbite/playerId"
+	],
 	"attributes": {
 		"textAlign": {
 			"type": "string"
+		},
+		"prefix": {
+			"type": "string",
+			"default": ""
+		},
+		"postfix": {
+			"type": "string",
+			"default": ""
+		},
+		"affixSpacing": {
+			"type": "boolean",
+			"default": true
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {

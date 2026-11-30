@@ -145,7 +145,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					<SelectControl
 						label={ __( 'Hide from', 'clanbite' ) }
 						help={ __(
-							'Remove the block for these visitors (applied after “Show to”).',
+							'Hide this block from these visitors. This applies after “Show to”.',
 							'clanbite'
 						) }
 						value={ hideFrom }
@@ -182,7 +182,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					{ ! cfg?.roles?.length && (
 						<Notice status="info" isDismissible={ false }>
 							{ __(
-								'Role labels load from the site; you can type role slugs (e.g. administrator) in the token fields.',
+								'Roles come from your site. You can also type a role’s ID, such as administrator.',
 								'clanbite'
 							) }
 						</Notice>

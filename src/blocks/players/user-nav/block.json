@@ -6,7 +6,7 @@
 	"title": "User Navigation",
 	"category": "clanbite",
 	"icon": "admin-users",
-	"description": "Displays login/register links for guests, or user avatar with dropdown menu for logged-in users.",
+	"description": "Links to sign in or register, or the member’s avatar and menu when signed in.",
 	"supports": {
 		"spacing": {
 			"margin": true,

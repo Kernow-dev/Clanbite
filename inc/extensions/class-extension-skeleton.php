@@ -606,7 +606,7 @@ class Skeleton {
 
 			$template_args = array(
 				'title'   => $title,
-				'content' => $template_content,
+				'content' => \clanbite_apply_template_names( $template_content ),
 			);
 
 			if ( ! empty( $template['description'] ) ) {

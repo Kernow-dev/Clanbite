@@ -6,7 +6,7 @@
 	"title": "Team description",
 	"category": "clanbite-teams",
 	"icon": "text-page",
-	"description": "Displays the team description (post content).",
+	"description": "The team’s description.",
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

@@ -6,7 +6,7 @@
 	"title": "Team draws",
 	"category": "clanbite-teams",
 	"icon": "minus",
-	"description": "Displays the team’s draw count with optional prefix and postfix text.",
+	"description": "How many matches the team has drawn, with your own text before and after.",
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

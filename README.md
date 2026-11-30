@@ -33,6 +33,72 @@ if ( clanbite_has_component( 'reaction-summary' ) ) {
 - **Browser:** `window.clanbite.components` (`register()`, `get()`, `has()`) is the same registry for scripts (`clanbite.components.get( 'reactions' )?.toggle( … )`); handle `clanbite-components`.
 - **Support:** Tools → Site Health → Info lists every component with its provider, version and any missing requirement.
 
+## Block titles
+
+Section blocks have an optional **Title** setting, printed above the block only when it has something to show. To offer it on your own server-rendered block, add `"supports": { "clanbiteTitle": true }` to `block.json` (or add the name on `clanbite_titled_blocks`), and return nothing when there is nothing to show. `clanbite_block_output_has_content` and `clanbite_block_title_html` adjust the result.
+
+## Image uploads
+
+Wrap an image upload in `clanbite_with_display_copy( 'field', fn() => media_handle_upload( 'field', 0 ) )`, call `clanbite_enqueue_image_upload()` where the form is shown, and in the browser `await window.clanbite.images.append( formData, 'field', file )` (or add `data-clanbite-image-upload` to a plain form). Large pictures then keep their original and get a correctly sized copy, even on servers that cannot resize them. Raise `clanbite_image_server_max_pixels` on a server with plenty of memory.
+
+## Names for players, teams and groups
+
+Site owners can call players, teams and groups something else (Players, Teams and Groups settings). Clanbite replaces the English words in the translated wording of its plugins as it loads; placeholders, markup, addresses and identifiers are never changed, and admin screens keep the standard words. Extensions can join in or adjust it:
+
+- `clanbite_name_text_domains`: add your plugin's text domain.
+- `clanbite_name_protected_patterns`: phrases never to rename.
+- `clanbite_custom_names`, `clanbite_names_apply`, `clanbite_name_article`: the names, where they apply, and the article before them.
+- `clanbite_get_noun( 'player', true, true )`: the plural, capitalised, for wording you build yourself.
+- `clanbite_apply_names( $text )`: for text that is not translated.
+
+Sentences translated into other languages keep the translator's words.
+
+## Player, team and group lists
+
+One list engine (`inc/lists/`) draws every list of players, teams or groups: list, grid, cards or avatar stack, with live search, sorting, "load more" or infinite scroll (Interactivity API). The blocks are **Players list**, **Teams list** and **Groups list** (the last appears once an add-on provides groups).
+
+A **source** says who is in a list and who may see it. Registering one is all an add-on has to do: it appears in the block's "Show" menu and, with a `variation`, as its own block in the inserter.
+
+```php
+add_action( 'clanbite_register_list_sources', function (): void {
+	clanbite_register_list_source( 'my-supporters', array(
+		'type'      => 'player',                 // player, team or group.
+		'label'     => __( 'Supporters', 'my-plugin' ),
+		'subject'   => 'player',                 // none, player, viewer, team or group.
+		'can_view'  => fn( int $owner, int $viewer ): bool => my_can_view( $owner, $viewer ),
+		'ids'       => fn( array $context ): array => my_supporter_ids( $context['subject_id'] ),
+		'meta'      => fn( int $id, array $context ): string => 'Supporter',
+		'variation' => array( 'title' => __( 'Supporters', 'my-plugin' ), 'attributes' => array( 'source' => 'my-supporters', 'layout' => 'list' ) ),
+	) );
+} );
+```
+
+`can_view` runs on every request, including search and "load more". The browser can only ask for lists the server signed (`GET clanbite/v1/lists`). For very large lists use `query` instead of `ids`; `controls` adds editor settings and `actions` adds buttons that call your REST routes. See the PHPDoc of `clanbite_register_list_source()`. In templates: `echo clanbite_render_list( 'player', array( 'source' => 'friends', 'layout' => 'cards' ) );`.
+
+Built-in sources: `players`, `player`, `team-roster`, `birthdays`, `team-birthdays`, `teams`, `player-teams`. Clanbite Social Kit adds friends, mutual friends, friend requests, suggestions, group members and groups; Clanbite Points adds a leaderboard.
+
+## Player birthdays and privacy
+
+Players choose who sees their birthday (everyone, members, friends, only me) and whether others see the year and age. Show birthdays only through `clanbite_players_get_birthday_data()`, which applies those choices; `clanbite_players_get_display_birthday()` returns the stored value and does not. The core users REST route is redacted to match. The **Player birthday** block shows the date, age, both or a countdown, in the site's date format or one chosen in the block.
+
+Single-value player blocks take before and after text (`clanbite_block_affix_html()`). Other new blocks: **Player member since** and **Match countdown**.
+
+## Community numbers
+
+The **Community number** block (`clanbite/stat`) shows one figure, with before and after text, standard or custom wording, a tile or text style, short form (12.4K), an icon, a link and an optional count-up. Each figure is also its own block in the inserter. Core provides total and new players, total teams, a player's team count, and a team's matches played and win rate. Add-ons add forum, group, friend and points figures.
+
+Register your own with `clanbite_register_stat()` on `clanbite_register_stats` (`label`, `value`, and optionally `subject`, `can_view`, `noun`, `controls`, `variation`). Count only what the viewer may see, and return `null`, not 0, when there is no figure. In code: `clanbite_get_stat_value()`, `clanbite_format_stat()`. Filter: `clanbite_stat_value`.
+
+## Matches, teams, events and onboarding blocks
+
+- **Match results** (recent results, form guide, head-to-head, a player's match history) and **League table** (team profile records or finished matches; sortable). Matches do not record line-ups, so a player's history is that of the teams they are in. Code: `clanbite_matches_get_results()`, `clanbite_matches_get_standings()`.
+- **Match countdown**, **Event countdown** and the upcoming events number. Code: `clanbite_events_get_upcoming()`.
+- **Profile completion**: the signed-in player's own progress. Add steps with the `clanbite_profile_completion_steps` filter.
+- **Players online** (and, with Social Kit, **Online friends**). A signed-in player's last page view is stored at most every five minutes and cleared on sign-out. Players choose who sees it (default: friends, or members on a site without friendships). Code: `clanbite_players_get_online_ids()`.
+- **Recruiting teams** and **Team join button**. Self-joining is **off** until *Let players join open teams* is switched on under Teams, and then only for teams that have **saved** "Open join". Route: `POST clanbite/v1/teams/{id}/join`.
+
+**Editor for add-ons:** a server-rendered block can use core's settings-panel editor: `edit: ( props ) => window.clanbite.blockFields.render( name, panels, props )` (see `src/blocks/shared/block-fields.js`). Register such blocks only when `function_exists( 'clanbite_enqueue_block_fields_editor' )`.
+
 ## Tests
 
 - PHP: `php tests/php/run.php` boots WordPress (set `WP_LOAD_PATH` if the plugin is not under `wp-content/plugins`) and checks the components registry, relative time and avatar context. It creates and removes its own data: use a development database. Social Kit has the same runner for the shared reactions service and the comment routes.

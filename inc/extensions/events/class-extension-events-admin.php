@@ -89,14 +89,14 @@ class Events_Admin extends Abstract_Settings {
 					'events_enabled'        => array(
 						'label'       => __( 'Enable scheduled events', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'When off, player, team and group events, their REST endpoints and front-end event routes are disabled site-wide. Individual teams and groups can still turn events off when this is on.', 'clanbite' ),
+						'description' => __( 'Turn this off to remove all player, team and group events and their pages. When it’s on, each team and group can still turn off its own events.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 					),
 					'player_events_enabled' => array(
 						'label'       => __( 'Let players create their own events', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'Players can add events to their own profile, choose who can see them (anyone, friends or only themselves) and invite friends. Team and group events are not affected.', 'clanbite' ),
+						'description' => __( 'Lets players add events to their profile, choose who sees them (everyone, friends or only themselves) and invite friends. This doesn’t affect team or group events.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 						'depends_on'  => array(
@@ -112,7 +112,7 @@ class Events_Admin extends Abstract_Settings {
 					'subpage_player' => array(
 						'label'       => __( 'Player profile: Events tab', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'Show the Events tab and /{players slug}/{user}/events/. When off, that URL redirects to the profile root.', 'clanbite' ),
+						'description' => __( 'Adds an Events tab to player profiles. When off, the events page address goes to the player’s profile instead.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 						'depends_on'  => array(
@@ -123,7 +123,7 @@ class Events_Admin extends Abstract_Settings {
 					'subpage_team'   => array(
 						'label'       => __( 'Team profile: Events tab', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'Show the Events tab and /teams/{team}/events/ when teams use directory URLs. When off, those URLs are not available.', 'clanbite' ),
+						'description' => __( 'Adds an Events tab to team pages, if teams have their own pages.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 						'depends_on'  => array(
@@ -135,7 +135,7 @@ class Events_Admin extends Abstract_Settings {
 						'hidden'      => ! \clanbite_groups_available(),
 						'label'       => __( 'Group profile: Events tab', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'Show the Events tab on group profiles. When off, the group events page is not registered.', 'clanbite' ),
+						'description' => __( 'Adds an Events tab to group pages.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 						'depends_on'  => array(

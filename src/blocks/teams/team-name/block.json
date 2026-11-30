@@ -6,7 +6,7 @@
 	"title": "Team name",
 	"category": "clanbite-teams",
 	"icon": "heading",
-	"description": "Displays the team name (post title) on single team templates.",
+	"description": "The team’s name.",
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

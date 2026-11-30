@@ -27,6 +27,8 @@ function clanbite_render_block_markup_file( string $markup_file ): void {
 		return;
 	}
 
+	$markup = clanbite_apply_template_names( $markup );
+
 	/**
 	 * Filter serialized block markup before {@see do_blocks()} runs for a Clanbite template file.
 	 *

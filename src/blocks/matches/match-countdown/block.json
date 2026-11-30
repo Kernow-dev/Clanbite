@@ -1,0 +1,112 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/match-countdown",
+	"version": "1.0.0",
+	"title": "Match countdown",
+	"category": "clanbite-matches",
+	"icon": "clock",
+	"description": "A live countdown to the next match, for the whole site, one team or one match.",
+	"keywords": [
+		"next match",
+		"timer",
+		"fixture"
+	],
+	"textdomain": "clanbite",
+	"usesContext": [
+		"postId",
+		"postType",
+		"clanbite/teamId"
+	],
+	"attributes": {
+		"teamId": {
+			"type": "number",
+			"default": 0
+		},
+		"matchId": {
+			"type": "number",
+			"default": 0
+		},
+		"showTeams": {
+			"type": "boolean",
+			"default": true
+		},
+		"showAvatars": {
+			"type": "boolean",
+			"default": true
+		},
+		"showDate": {
+			"type": "boolean",
+			"default": true
+		},
+		"showVenue": {
+			"type": "boolean",
+			"default": false
+		},
+		"showSeconds": {
+			"type": "boolean",
+			"default": true
+		},
+		"showButton": {
+			"type": "boolean",
+			"default": true
+		},
+		"buttonText": {
+			"type": "string",
+			"default": ""
+		},
+		"startedText": {
+			"type": "string",
+			"default": ""
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
+		},
+		"hideWhenEmpty": {
+			"type": "boolean",
+			"default": false
+		},
+		"textAlign": {
+			"type": "string",
+			"default": "center"
+		}
+	},
+	"supports": {
+		"html": false,
+		"interactivity": true,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true,
+			"gradients": true
+		},
+		"typography": {
+			"fontSize": true,
+			"lineHeight": true,
+			"__experimentalFontFamily": true,
+			"__experimentalFontWeight": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"shadow": true
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-buttons",
+		"clanbite-avatars"
+	],
+	"viewScriptModule": "file:./view.js",
+	"render": "file:./render.php"
+}

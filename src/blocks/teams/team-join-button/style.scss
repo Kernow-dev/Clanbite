@@ -1,0 +1,11 @@
+.clanbite-team-join [hidden] {
+	display: none !important;
+}
+
+.clanbite-team-join p {
+	margin: 0.5em 0 0;
+}
+
+.clanbite-team-join__error {
+	color: var(--clanbite-danger, #b32d2e);
+}

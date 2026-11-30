@@ -6,12 +6,32 @@
 	"title": "Player tagline",
 	"category": "clanbite-players",
 	"icon": "editor-textcolor",
-	"description": "Displays the player tagline when set (profile and player loops).",
+	"description": "The player’s tagline.",
 	"textdomain": "clanbite",
-	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
+	"usesContext": [
+		"postId",
+		"postType",
+		"clanbite/playerId"
+	],
 	"attributes": {
 		"textAlign": {
 			"type": "string"
+		},
+		"prefix": {
+			"type": "string",
+			"default": ""
+		},
+		"postfix": {
+			"type": "string",
+			"default": ""
+		},
+		"affixSpacing": {
+			"type": "boolean",
+			"default": true
+		},
+		"emptyText": {
+			"type": "string",
+			"default": ""
 		}
 	},
 	"supports": {

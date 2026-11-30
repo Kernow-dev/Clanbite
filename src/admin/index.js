@@ -974,7 +974,10 @@ function PostIdListControl( { field, value, onChange } ) {
 					label={ __( 'Add item', 'clanbite' ) }
 					value={ query }
 					onChange={ setQuery }
-					placeholder={ __( 'Search by title or slug…', 'clanbite' ) }
+					placeholder={ __(
+						'Search by name or web address…',
+						'clanbite'
+					) }
 					__next40pxDefaultSize
 					__nextHasNoMarginBottom
 					autoComplete="off"
@@ -1882,7 +1885,7 @@ function getExtensionToggleDisabledMessage(
 	}
 	if ( ext.requires?.length ) {
 		return __(
-			'Turn on all required extensions first (you can save everything in one step).',
+			'Turn on the extensions this one needs too. You can save them all at once.',
 			'clanbite'
 		);
 	}
@@ -2384,7 +2387,7 @@ function App() {
 									<div className="clanbite-admin-section-inner">
 										<p className="description">
 											{ __(
-												'Enable or disable extensions. You can turn on dependencies and dependents in any order; save once when ready. Saving reloads this screen.',
+												'Turn extensions on or off in any order, including ones that depend on each other, then save once. The page reloads after saving.',
 												'clanbite'
 											) }
 										</p>
@@ -2660,7 +2663,7 @@ function App() {
 										<div className="clanbite-admin-section-inner">
 											<p className="description">
 												{ __(
-													'This integration tab is misconfigured (missing slot identifier).',
+													'These settings couldn’t be loaded because the add-on isn’t set up correctly.',
 													'clanbite'
 												) }
 											</p>

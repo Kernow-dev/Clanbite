@@ -75,7 +75,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					{ scopeType === 'player' && (
 						<TextControl
 							help={ __(
-								'0 uses the profile user from the URL; only shown to that logged-in user.',
+								'Enter 0 to use the player whose profile is being viewed. Only that player can see the calendar.',
 								'clanbite'
 							) }
 							label={ __( 'User ID override', 'clanbite' ) }

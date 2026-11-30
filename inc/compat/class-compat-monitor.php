@@ -659,7 +659,7 @@ final class Compat_Monitor {
 		if ( ! self::enabled() ) {
 			$result['status']      = 'recommended';
 			$result['label']       = __( 'Clanbite add-on protection is switched off', 'clanbite' );
-			$result['description'] = '<p>' . esc_html__( 'An add-on that is not compatible with this Clanbite version can crash the site. Remove CLANBITE_DISABLE_ADDON_GUARD (or the clanbite_addon_guard_enabled filter) to turn the protection back on.', 'clanbite' ) . '</p>';
+			$result['description'] = '<p>' . esc_html__( 'An incompatible add-on can crash your site. To turn protection back on, remove CLANBITE_DISABLE_ADDON_GUARD from wp-config.php, or any code that uses the clanbite_addon_guard_enabled filter.', 'clanbite' ) . '</p>';
 		}
 
 		return $result;
