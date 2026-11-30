@@ -2993,6 +2993,7 @@ class Teams extends Skeleton {
 		 */
 		do_action( 'clanbite_team_manage_form_before', $team_id, $this );
 		?>
+		<?php \clanbite_enqueue_image_upload(); ?>
 		<?php if ( 'saved' === $manage_status ) : ?>
 			<p id="clanbite-team-manage-notice" class="clanbite-team-manage-form__notice is-success" role="status" tabindex="-1"><?php esc_html_e( 'Changes saved.', 'clanbite' ); ?></p>
 		<?php elseif ( 'missing_name' === $manage_status ) : ?>
@@ -3011,7 +3012,7 @@ class Teams extends Skeleton {
 			data-wp-context="<?php echo esc_attr( $context ); ?>"
 			data-wp-init="callbacks.init"
 		>
-		<form class="clanbite-team-create-form__form clanbite-team-manage-form__form" method="post" enctype="multipart/form-data" action="<?php echo esc_url( $action_url ); ?>" data-active-step="1">
+		<form class="clanbite-team-create-form__form clanbite-team-manage-form__form" method="post" enctype="multipart/form-data" data-clanbite-image-upload action="<?php echo esc_url( $action_url ); ?>" data-active-step="1">
 			<?php wp_nonce_field( 'clanbite_team_manage_' . $team_id, '_clanbite_team_manage_nonce' ); ?>
 			<input type="hidden" name="_clanbite_team_media_nonce" value="<?php echo esc_attr( wp_create_nonce( 'clanbite_team_media' ) ); ?>" />
 			<input type="hidden" name="action" value="clanbite_save_team_manage" />
