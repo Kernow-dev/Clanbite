@@ -230,9 +230,9 @@ class General_Settings extends Abstract_Settings {
 						'sanitize'    => 'sanitize_textarea_field',
 					),
 					'hide_wp_admin_bar_for_non_admins' => array(
-						'label'       => __( 'Hide WordPress toolbar on the front end for non-administrators', 'clanbite' ),
+						'label'       => __( 'Hide the WordPress admin bar on your site from everyone except administrators', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'When on, only users who can manage options (and super admins on multisite) see the admin bar while viewing the site. The dashboard and block editor are unchanged.', 'clanbite' ),
+						'description' => __( 'Only administrators will see the admin bar when viewing your site. The dashboard and editor stay the same.', 'clanbite' ),
 						'default'     => false,
 					),
 				),
@@ -271,7 +271,7 @@ class General_Settings extends Abstract_Settings {
 					'connect_clanbite_sites' => array(
 						'label'       => __( 'Connect with other Clanbite sites', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'Off by default. When on, team challenges can work between websites. Your server contacts the address a challenger asks it to look up, which tells that site your site address. When you accept their challenge, it sends them the match details, team names, time, links and logo address, and your site address. Other sites can also ask yours whether it runs Clanbite (including the version), for a published team’s public details and for your public signing key, and can send you a signed match. Those sites are run by other people under their own terms.', 'clanbite' ),
+						'description' => __( 'Off by default. Lets teams challenge teams on other Clanbite sites. To look up a challenger’s team, your site contacts the address they give, which shows that site your address. When you accept a challenge, your site sends them the match details, team names, time, links, logo address and your site address. While this is on, other sites can also check whether yours runs Clanbite (and which version), view a published team’s public details, get your public security key and send you signed matches. Other sites have their own owners and terms.', 'clanbite' ),
 						'default'     => false,
 					),
 				),
@@ -282,13 +282,13 @@ class General_Settings extends Abstract_Settings {
 					'wordban_enabled'     => array(
 						'label'       => __( 'Enable word filter', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'When on, blocked words cannot be used in team names, group names, usernames, and similar short fields. The same list is masked in longer user-written content (for example social posts, comments, and forums): the first character stays visible and the rest is replaced with asterisks. A built-in list applies; you can add more below.', 'clanbite' ),
+						'description' => __( 'Stops blocked words being used in team names, group names, usernames and other short text. In longer text, such as posts, comments and forums, only the first letter shows and the rest becomes asterisks. There’s a built-in list, and you can add your own words below.', 'clanbite' ),
 						'default'     => false,
 					),
 					'wordban_custom_list' => array(
 						'label'       => __( 'Additional banned words', 'clanbite' ),
 						'type'        => 'textarea',
-						'description' => __( 'Comma- or line-separated. Multi-word phrases use each word only when it appears as a whole word. Common number or symbol substitutions (such as 1 for i or 3 for e) are treated like letters for matching.', 'clanbite' ),
+						'description' => __( 'Separate words with commas or new lines. For a phrase, each word is matched as a whole word. Common swaps, such as 1 for i or 3 for e, are caught too.', 'clanbite' ),
 						'default'     => '',
 						'sanitize'    => 'sanitize_textarea_field',
 						'depends_on'  => array(

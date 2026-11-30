@@ -2710,7 +2710,7 @@ class Teams extends Skeleton {
 					<?php esc_html_e( 'Allow other teams to challenge this team', 'clanbite' ); ?>
 				</label>
 			</p>
-			<p class="description"><?php esc_html_e( 'When disabled, other teams should not be able to schedule matches against you (requires the Matches extension).', 'clanbite' ); ?></p>
+			<p class="description"><?php esc_html_e( 'When off, other teams can’t arrange matches with yours. Needs Matches.', 'clanbite' ); ?></p>
 		</div>
 		<?php
 	}
@@ -2767,7 +2767,7 @@ class Teams extends Skeleton {
 					<?php endforeach; ?>
 				</tbody>
 			</table>
-			<p class="description"><?php esc_html_e( 'Banned members cannot view this team. At least one admin is required.', 'clanbite' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Banned members can’t view this team. A team needs at least one admin.', 'clanbite' ); ?></p>
 			<?php $this->render_team_manage_invite_box( $team_id ); ?>
 		</div>
 		<?php
@@ -3768,7 +3768,7 @@ class Teams extends Skeleton {
 			</label>
 		</p>
 		<p class="description">
-			<?php esc_html_e( 'Uncheck to hide team event routes, listings, and creation for this team.', 'clanbite' ); ?>
+			<?php esc_html_e( 'Untick to hide this team’s events and stop new ones being added.', 'clanbite' ); ?>
 		</p>
 		<?php
 	}
@@ -5026,7 +5026,7 @@ class Teams extends Skeleton {
 		$templates = array(
 			'single-clanbite_team' => array(
 				'title'       => __( 'Single Team', 'clanbite' ),
-				'description' => __( 'Team profile with cover, avatar, record, motto, and description.', 'clanbite' ),
+				'description' => __( 'A team’s page, with its cover, avatar, record, motto and description.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/single-clanbite_team.html',
 				// WP 6.7+: tie the plugin template to this CPT so singular views use it in the Site Editor hierarchy.
 				'post_types'  => array( 'clanbite_team' ),
@@ -5034,33 +5034,33 @@ class Teams extends Skeleton {
 			// Virtual routes (create / manage / events) stay gated by `is_team_directories_mode()` in rewrites
 			// and template loaders; templates are always registered so they remain editable in the Site Editor.
 			'teams-create'         => array(
-				'title'       => __( 'Teams — Create', 'clanbite' ),
-				'description' => __( 'Create team screen at /teams/create/ when team directory mode is enabled.', 'clanbite' ),
+				'title'       => __( 'Create a team', 'clanbite' ),
+				'description' => __( 'The page for creating a team, when teams have their own pages.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-create.html',
 			),
 			'teams-manage'         => array(
-				'title'       => __( 'Teams — Manage', 'clanbite' ),
-				'description' => __( 'Team management and settings at /teams/{slug}/manage/ when directory mode is enabled.', 'clanbite' ),
+				'title'       => __( 'Manage a team', 'clanbite' ),
+				'description' => __( 'The page for managing a team, when teams have their own pages.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-manage.html',
 			),
 			'teams-events'         => array(
-				'title'       => __( 'Teams — Events', 'clanbite' ),
-				'description' => __( 'Team events list at /teams/{slug}/events/ (block theme).', 'clanbite' ),
+				'title'       => __( 'Team events', 'clanbite' ),
+				'description' => __( 'A team’s list of events.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-events.html',
 			),
 			'teams-events-single'  => array(
-				'title'       => __( 'Teams — Event', 'clanbite' ),
-				'description' => __( 'Single team event at /teams/{slug}/events/{id}/ (block theme).', 'clanbite' ),
+				'title'       => __( 'Team event', 'clanbite' ),
+				'description' => __( 'One of a team’s events.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-events-single.html',
 			),
 			'teams-events-create'  => array(
-				'title'       => __( 'Teams — Create event', 'clanbite' ),
-				'description' => __( 'Create team event at /teams/{slug}/events/create/ (managers only).', 'clanbite' ),
+				'title'       => __( 'Create a team event', 'clanbite' ),
+				'description' => __( 'The page where team managers create an event.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-events-create.html',
 			),
 			'teams-matches'        => array(
-				'title'       => __( 'Teams — Matches', 'clanbite' ),
-				'description' => __( 'Team match list at /teams/{slug}/matches/ when the Matches extension team subpage is enabled.', 'clanbite' ),
+				'title'       => __( 'Team matches', 'clanbite' ),
+				'description' => __( 'A team’s matches, when team match pages are turned on.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-matches.html',
 			),
 		);
@@ -5179,7 +5179,7 @@ class Teams extends Skeleton {
 		$template->slug           = $slug;
 		$template->type           = 'wp_template_part';
 		$template->title          = __( 'Team profile header', 'clanbite' );
-		$template->description    = __( 'Shared cover, stats row, and profile navigation for Clanbite team templates.', 'clanbite' );
+		$template->description    = __( 'The cover, record and menu at the top of team pages.', 'clanbite' );
 		$template->content        = $raw;
 		$template->source         = 'plugin';
 		$template->origin         = 'plugin';

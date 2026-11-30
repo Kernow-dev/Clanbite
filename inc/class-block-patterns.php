@@ -35,14 +35,14 @@ final class Block_Patterns {
 		$defs = array(
 			'clanbite/team-profile-header-nav'   => array(
 				'title'       => __( 'Team profile shell & navigation', 'clanbite' ),
-				'description' => __( 'Team cover, avatar, name blocks, and horizontal section tabs. Insert into templates or pages, then edit blocks or detach from the pattern wrapper in the site editor.', 'clanbite' ),
+				'description' => __( 'A team’s cover, avatar, name and menu. Add it to a page or template, then edit the blocks or detach the pattern.', 'clanbite' ),
 				'categories'  => array( 'clanbite-teams' ),
 				'file'        => 'team-profile-header-nav.html',
 				'keywords'    => array( 'team', 'clanbite', 'cover', 'navigation' ),
 			),
 			'clanbite/player-profile-header-nav' => array(
 				'title'       => __( 'Player profile navigation', 'clanbite' ),
-				'description' => __( 'Horizontal profile section tabs. Insert into templates or pages, then edit blocks or detach from the pattern wrapper.', 'clanbite' ),
+				'description' => __( 'The menu for a profile’s pages. Add it to a page or template, then edit the blocks or detach the pattern.', 'clanbite' ),
 				'categories'  => array( 'clanbite-players' ),
 				'file'        => 'player-profile-header-nav.html',
 				'keywords'    => array( 'player', 'clanbite', 'navigation' ),

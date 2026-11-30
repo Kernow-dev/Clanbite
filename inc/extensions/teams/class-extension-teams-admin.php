@@ -99,7 +99,7 @@ class Admin extends Abstract_Settings {
 						'team_mode'                     => array(
 							'label'       => __( 'Team mode', 'clanbite' ),
 							'type'        => 'select',
-							'description' => __( 'Choose how teams should behave for your community.', 'clanbite' ),
+							'description' => __( 'Choose how teams work on your site.', 'clanbite' ),
 							'default'     => 'single_team',
 							'options'     => $this->get_team_mode_options(),
 							'sanitize'    => array( $this, 'sanitize_team_mode' ),
@@ -108,7 +108,7 @@ class Admin extends Abstract_Settings {
 							'label'       => __( 'Name for one team', 'clanbite' ),
 							'type'        => 'text',
 							'placeholder' => 'Team',
-							'description' => __( 'What your community calls a team, for example “Clan”. Replaces the word in everything members see, across all Clanbite plugins; the admin keeps the standard word. Leave empty for “Team”. Addresses are set separately below.', 'clanbite' ),
+							'description' => __( 'What your community calls a team, such as “Clan”. Your word replaces “Team” in what members see in all Clanbite plugins. The admin area still says “Team”. Leave empty to keep it. This doesn’t change web addresses.', 'clanbite' ),
 							'default'     => '',
 							'sanitize'    => 'clanbite_sanitize_custom_name',
 						),
@@ -121,17 +121,17 @@ class Admin extends Abstract_Settings {
 							'sanitize'    => 'clanbite_sanitize_custom_name',
 						),
 						'team_url_slug'                 => array(
-							'label'       => __( 'Team address slug', 'clanbite' ),
+							'label'       => __( 'Word in team web addresses', 'clanbite' ),
 							'type'        => 'text',
 							'placeholder' => \CLANBITE_TEAMS_DEFAULT_SLUG,
-							'description' => __( 'The word in team addresses, for example “clans” for /clans/alpha/. Leave empty for “teams”. Old addresses are sent to the new ones. This changes addresses only; the names above change the wording.', 'clanbite' ),
+							'description' => __( 'The word used in team web addresses, such as “clans” in /clans/alpha/. Leave empty to use “teams”. Old links still work. This only changes addresses.', 'clanbite' ),
 							'default'     => '',
 							'sanitize'    => array( $this, 'sanitize_team_url_slug' ),
 						),
 						'player_team_membership'        => array(
 							'label'       => __( 'Player team membership', 'clanbite' ),
 							'type'        => 'select',
-							'description' => __( 'Single: a player may only belong to one team (invite search hides anyone who already leads a team). Multiple: no limit from this setting.', 'clanbite' ),
+							'description' => __( 'Single: each player can be in one team, and team leaders can’t be invited to another. Multiple: players can join as many as they like.', 'clanbite' ),
 							'default'     => 'multiple',
 							'options'     => $this->get_player_team_membership_options(),
 							'sanitize'    => array( $this, 'sanitize_player_team_membership' ),
@@ -139,7 +139,7 @@ class Admin extends Abstract_Settings {
 						'allow_self_join'               => array(
 							'label'       => __( 'Let players join open teams', 'clanbite' ),
 							'type'        => 'checkbox',
-							'description' => __( 'Adds a “Join team” button for teams that have saved “Open join” as their join mode. Teams that never chose a join mode stay closed. Off by default.', 'clanbite' ),
+							'description' => __( 'Adds a “Join team” button to teams set to “Open join”. Teams that haven’t chosen how people join stay closed.', 'clanbite' ),
 							'default'     => false,
 							'sanitize'    => 'rest_sanitize_boolean',
 						),
@@ -147,7 +147,7 @@ class Admin extends Abstract_Settings {
 							'label'            => __( 'Default team joins', 'clanbite' ),
 							'type'             => 'post_id_list',
 							'post_search_path' => 'wp/v2/clanbite_team',
-							'description'      => __( 'Every player is added to these team rosters as a member when they register or log in.', 'clanbite' ),
+							'description'      => __( 'Adds every player to these teams when they register or sign in.', 'clanbite' ),
 							'default'          => array(),
 							'sanitize'         => static function ( $value ): array {
 								if ( ! is_array( $value ) ) {
@@ -159,7 +159,7 @@ class Admin extends Abstract_Settings {
 						'team_name_wordban_custom_list' => array(
 							'label'       => __( 'Additional banned words for team names', 'clanbite' ),
 							'type'        => 'textarea',
-							'description' => __( 'Comma- or line-separated. These are enforced only for team names. When the global word filter is enabled, this list is added on top of it; when global is off, this list still applies to team names.', 'clanbite' ),
+							'description' => __( 'Extra words that can’t be used in team names. Separate them with commas or new lines. These apply even if the site-wide word filter is off.', 'clanbite' ),
 							'default'     => '',
 							'sanitize'    => 'sanitize_textarea_field',
 						),
@@ -171,7 +171,7 @@ class Admin extends Abstract_Settings {
 						'team_avatar_shape' => array(
 							'label'       => __( 'Avatar shape', 'clanbite' ),
 							'type'        => 'avatar_shape_radio',
-							'description' => __( 'Controls the shape of team avatars site-wide. The progress bar and rank icon will adapt to the selected shape.', 'clanbite' ),
+							'description' => __( 'The shape of all team avatars. Progress rings and rank icons change to match.', 'clanbite' ),
 							'default'     => 'circle',
 							'options'     => array(
 								array(
@@ -195,25 +195,25 @@ class Admin extends Abstract_Settings {
 					'title'  => __( 'Team avatar image sizes', 'clanbite' ),
 					'fields' => array(
 						'team_avatar_image_size_large'  => array(
-							'label'       => __( 'Large — team profiles', 'clanbite' ),
+							'label'       => __( 'Large: team pages', 'clanbite' ),
 							'type'        => 'select',
-							'description' => __( 'Team profile pages and the team avatar block. Preset “large” in code.', 'clanbite' ),
+							'description' => __( 'For team pages and the Team avatar block.', 'clanbite' ),
 							'default'     => 'clanbite-team-avatar-large',
 							'options'     => $this->get_team_avatar_image_size_options(),
 							'sanitize'    => array( $this, 'sanitize_team_avatar_size_large' ),
 						),
 						'team_avatar_image_size_medium' => array(
-							'label'       => __( 'Medium — forums and social-style feeds', 'clanbite' ),
+							'label'       => __( 'Medium: forums and activity feeds', 'clanbite' ),
 							'type'        => 'select',
-							'description' => __( 'Lists, cards, and feed-style team logos. Preset “medium”.', 'clanbite' ),
+							'description' => __( 'For team lists, cards and posts.', 'clanbite' ),
 							'default'     => 'clanbite-team-avatar-medium',
 							'options'     => $this->get_team_avatar_image_size_options(),
 							'sanitize'    => array( $this, 'sanitize_team_avatar_size_medium' ),
 						),
 						'team_avatar_image_size_small'  => array(
-							'label'       => __( 'Small — compact UI', 'clanbite' ),
+							'label'       => __( 'Small: tight spaces', 'clanbite' ),
 							'type'        => 'select',
-							'description' => __( 'Small team marks in tight layouts. Preset “small”.', 'clanbite' ),
+							'description' => __( 'For small spaces.', 'clanbite' ),
 							'default'     => 'clanbite-team-avatar-small',
 							'options'     => $this->get_team_avatar_image_size_options(),
 							'sanitize'    => array( $this, 'sanitize_team_avatar_size_small' ),
@@ -226,7 +226,7 @@ class Admin extends Abstract_Settings {
 						'default_team_avatar' => array(
 							'label'        => __( 'Default team avatar image', 'clanbite' ),
 							'type'         => 'image',
-							'description'  => __( 'Shown when a team has no avatar set. Leave empty to use the plugin bundled image.', 'clanbite' ),
+							'description'  => __( 'Used when a team has no avatar. Leave empty to use the standard one.', 'clanbite' ),
 							'default'      => '',
 							'fallback_url' => \clanbite_teams_get_default_avatar_url( 0 ),
 							'sanitize'     => 'esc_url_raw',
@@ -234,7 +234,7 @@ class Admin extends Abstract_Settings {
 						'default_team_cover'  => array(
 							'label'        => __( 'Default team cover image', 'clanbite' ),
 							'type'         => 'image',
-							'description'  => __( 'Shown when a team has no cover image set. Leave empty to use the plugin bundled image.', 'clanbite' ),
+							'description'  => __( 'Used when a team has no cover image. Leave empty to use the standard one.', 'clanbite' ),
 							'default'      => '',
 							'fallback_url' => \clanbite_teams_get_default_cover_url( 0 ),
 							'sanitize'     => 'esc_url_raw',

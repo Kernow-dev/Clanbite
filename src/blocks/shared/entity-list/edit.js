@@ -502,7 +502,7 @@ export function createListEdit( blockName, type ) {
 									'showActions',
 									__( 'Action buttons', 'clanbite' ),
 									__(
-										'Buttons such as “Add friend” or “Accept”, shown to signed-in visitors when a plugin offers them.',
+										'Buttons such as “Add friend” or “Accept”, when a plugin provides them.',
 										'clanbite'
 									)
 								) }

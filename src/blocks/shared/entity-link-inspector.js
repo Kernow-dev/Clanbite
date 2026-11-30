@@ -93,7 +93,7 @@ export function EntityLinkInspector( {
 									setAttributes( { rel: v ?? '' } )
 								}
 								help={ __(
-									'Optional rel value. noopener and noreferrer are added automatically for new tabs.',
+									'Optional link settings. Links that open in a new tab are made safe automatically.',
 									'clanbite'
 								) }
 								__next40pxDefaultSize

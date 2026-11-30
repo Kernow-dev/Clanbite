@@ -6,7 +6,7 @@
 	"title": "Event RSVP",
 	"category": "clanbite",
 	"icon": "yes",
-	"description": "Let members respond to an event (match, group event, etc.) and optionally show who is attending.",
+	"description": "Lets members reply to an event, and can show who’s going.",
 	"textdomain": "clanbite",
 	"attributes": {
 		"eventType": {

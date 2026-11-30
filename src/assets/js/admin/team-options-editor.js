@@ -385,7 +385,7 @@
 					},
 					id
 						? __(
-								'Custom image — replace or restore the site default above.',
+								'You’re using a custom image. You can replace it or go back to the site’s default above.',
 								'clanbite'
 							)
 						: __(
@@ -580,7 +580,7 @@
 				PluginDocumentSettingPanel,
 				{
 					name: 'clanbite-team-basic',
-					title: __( 'Team — Basic', 'clanbite' ),
+					title: __( 'Team: basics', 'clanbite' ),
 					className: 'clanbite-team-panel-basic',
 				},
 				el( TeamBasicFields, null )
@@ -589,7 +589,7 @@
 				PluginDocumentSettingPanel,
 				{
 					name: 'clanbite-team-branding',
-					title: __( 'Team — Branding', 'clanbite' ),
+					title: __( 'Team: branding', 'clanbite' ),
 					className: 'clanbite-team-panel-branding',
 				},
 				el( TeamBrandingFields, null )
@@ -598,7 +598,7 @@
 				PluginDocumentSettingPanel,
 				{
 					name: 'clanbite-team-membership',
-					title: __( 'Team — Membership & rules', 'clanbite' ),
+					title: __( 'Team: members and rules', 'clanbite' ),
 					className: 'clanbite-team-panel-membership',
 				},
 				el( TeamMembershipFields, null )

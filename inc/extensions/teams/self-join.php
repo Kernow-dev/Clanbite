@@ -201,7 +201,7 @@ function clanbite_register_recruiting_source(): void {
 		array(
 			'type'            => 'team',
 			'label'           => __( 'Teams looking for members', 'clanbite' ),
-			'description'     => __( 'Teams that have saved “Open join” or “Join with permission” as their join mode.', 'clanbite' ),
+			'description'     => __( 'Teams set to “Open join” or “Join with permission”.', 'clanbite' ),
 			'ids'             => static fn(): array => array_map(
 				'intval',
 				get_posts(
@@ -234,7 +234,7 @@ function clanbite_register_recruiting_source(): void {
 			'variation'       => array(
 				'name'        => 'recruiting-teams',
 				'title'       => __( 'Recruiting teams', 'clanbite' ),
-				'description' => __( 'Teams looking for members, with a join button where joining is allowed.', 'clanbite' ),
+				'description' => __( 'Teams looking for members, with a Join button where anyone can join.', 'clanbite' ),
 				'attributes'  => array(
 					'source'          => 'recruiting-teams',
 					'layout'          => 'cards',

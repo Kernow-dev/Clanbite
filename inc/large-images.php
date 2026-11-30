@@ -182,7 +182,7 @@ function clanbite_image_too_large_error( array $original ): \WP_Error {
 		'clanbite_image_too_large',
 		sprintf(
 			/* translators: 1: image width, 2: image height, 3: pixels along the longest side. */
-			__( 'This image (%1$s × %2$s pixels) is too large to resize here. Please try again in an up to date browser, or choose a version no more than %3$s pixels on its longest side.', 'clanbite' ),
+			__( 'This image (%1$s × %2$s pixels) is too large to resize. Try again in an up-to-date browser, or choose an image no bigger than %3$s pixels on its longest side.', 'clanbite' ),
 			number_format_i18n( $original['width'] ),
 			number_format_i18n( $original['height'] ),
 			number_format_i18n( clanbite_image_display_max_edge() )

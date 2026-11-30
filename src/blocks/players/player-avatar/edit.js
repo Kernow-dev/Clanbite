@@ -10,15 +10,15 @@ import './editor.scss';
 
 const AVATAR_PRESET_OPTIONS = [
 	{
-		label: __( 'Large — profiles', 'clanbite' ),
+		label: __( 'Large: profiles', 'clanbite' ),
 		value: 'large',
 	},
 	{
-		label: __( 'Medium — feeds & lists', 'clanbite' ),
+		label: __( 'Medium: feeds and lists', 'clanbite' ),
 		value: 'medium',
 	},
 	{
-		label: __( 'Small — compact UI', 'clanbite' ),
+		label: __( 'Small: tight spaces', 'clanbite' ),
 		value: 'small',
 	},
 ];
@@ -29,9 +29,9 @@ export default function Edit( { attributes, setAttributes } ) {
 	return (
 		<>
 			<InspectorControls>
-				<PanelBody title={ __( 'Avatar output', 'clanbite' ) }>
+				<PanelBody title={ __( 'Avatar', 'clanbite' ) }>
 					<SelectControl
-						label={ __( 'Image size preset', 'clanbite' ) }
+						label={ __( 'Image size', 'clanbite' ) }
 						help={ __(
 							'Uses the matching size from Clanbite → Players → Player avatar image sizes.',
 							'clanbite'

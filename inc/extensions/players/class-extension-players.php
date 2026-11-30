@@ -49,7 +49,7 @@ class Players extends Skeleton {
 			'Players',
 			'clanbite_players',
 			__(
-				'Extends user functionality to add support for players.',
+				'Player profiles, avatars, cover images and account settings.',
 				'clanbite'
 			),
 			'',
@@ -2535,7 +2535,7 @@ class Players extends Skeleton {
 		?>
 		<div class="settings-section">
 			<h2 class="settings-section-title"><?php esc_html_e( 'Social profiles', 'clanbite' ); ?></h2>
-			<p class="description"><?php esc_html_e( 'These may be shown on your public player profile. Use a full URL, @handle, or username depending on the network.', 'clanbite' ); ?></p>
+			<p class="description"><?php esc_html_e( 'These may appear on your public profile. Enter a full web address, @handle or username, depending on the network.', 'clanbite' ); ?></p>
 			<?php
 			$row_open = false;
 			$index    = 0;
@@ -3203,7 +3203,7 @@ class Players extends Skeleton {
 		$template->slug           = $slug;
 		$template->type           = 'wp_template_part';
 		$template->title          = __( 'Player profile header', 'clanbite' );
-		$template->description    = __( 'Shared cover, identity row, and profile navigation for Clanbite player templates.', 'clanbite' );
+		$template->description    = __( 'The cover, name and menu at the top of player profiles.', 'clanbite' );
 		$template->content        = $raw;
 		$template->source         = 'plugin';
 		$template->origin         = 'plugin';

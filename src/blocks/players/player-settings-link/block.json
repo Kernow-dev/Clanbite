@@ -6,7 +6,7 @@
 	"title": "Player settings link",
 	"category": "clanbite-players",
 	"icon": "admin-settings",
-	"description": "Link to player account settings. Only shown when the viewer is the profile owner.",
+	"description": "A link to account settings, shown to players on their own profile.",
 	"textdomain": "clanbite",
 	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
 	"attributes": {

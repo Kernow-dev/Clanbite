@@ -81,7 +81,7 @@ function clanbite_url_slug_problem( string $slug, string $area ): string {
 	foreach ( $areas as $key => $other ) {
 		if ( $key !== $area && is_callable( $other['current'] ) && call_user_func( $other['current'] ) === $slug ) {
 			/* translators: %s: area, for example "teams". */
-			return sprintf( __( 'The %s addresses already use that slug.', 'clanbite' ), $key );
+			return sprintf( __( 'The %s pages already use that word.', 'clanbite' ), $key );
 		}
 	}
 
@@ -107,7 +107,7 @@ function clanbite_url_slug_problem( string $slug, string $area ): string {
 		}
 	}
 	if ( get_page_by_path( $slug, OBJECT, array( 'page', 'post' ) ) ) {
-		return __( 'A page or post already has that address. Rename it first, or choose another slug.', 'clanbite' );
+		return __( 'A page or post already uses that address. Rename it first, or choose a different word.', 'clanbite' );
 	}
 
 	return '';
@@ -144,7 +144,7 @@ function clanbite_url_slug_submitted( $value, string $saved, string $area ): arr
 		return array(
 			'value'   => $saved,
 			/* translators: 1: rejected slug, 2: reason. */
-			'problem' => sprintf( __( 'The address slug “%1$s” was not saved. %2$s', 'clanbite' ), '' === $slug ? $default : $slug, $problem ),
+			'problem' => sprintf( __( 'The address “%1$s” wasn’t saved. %2$s', 'clanbite' ), '' === $slug ? $default : $slug, $problem ),
 		);
 	}
 

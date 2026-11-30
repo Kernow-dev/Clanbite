@@ -6,7 +6,7 @@
 	"title": "Event detail",
 	"category": "clanbite",
 	"icon": "info",
-	"description": "Show a single scheduled event (title, schedule, venue or link, RSVP).",
+	"description": "One event, with its time, place or link, and RSVP.",
 	"textdomain": "clanbite",
 	"attributes": {
 		"eventId": {

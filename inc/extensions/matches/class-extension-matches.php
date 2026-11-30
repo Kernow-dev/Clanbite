@@ -66,7 +66,7 @@ class Matches extends Skeleton {
 		parent::__construct(
 			__( 'Matches', 'clanbite' ),
 			'clanbite_matches',
-			__( 'Register matches between teams, track status and scores, and display them with blocks or REST.', 'clanbite' ),
+			__( 'Record matches between teams, keep track of results and scores, and show them with blocks.', 'clanbite' ),
 			'',
 			'1.0.0',
 			array( 'clanbite_teams' )
@@ -899,7 +899,7 @@ class Matches extends Skeleton {
 		printf(
 			'<div class="notice notice-warning"><p>%s</p></div>',
 			esc_html__(
-				'Clanbite Matches: block assets are missing. From the plugin directory, run npm ci and npm run build:production (or npm run plugin-zip).',
+				'Some match blocks are missing from this copy of Clanbite. Delete Clanbite, then install it again from a fresh download.',
 				'clanbite'
 			)
 		);

@@ -94,7 +94,7 @@ class Groups_Settings extends Abstract_Settings {
 						'label'       => __( 'Name for one group', 'clanbite' ),
 						'type'        => 'text',
 						'placeholder' => 'Group',
-						'description' => __( 'What your community calls a group, for example “Guild”. Replaces the word in everything members see, across all Clanbite plugins; the admin keeps the standard word. Leave empty for “Group”.', 'clanbite' ),
+						'description' => __( 'What your community calls a group, such as “Guild”. Your word replaces “Group” in what members see in all Clanbite plugins. The admin area still says “Group”. Leave empty to keep it.', 'clanbite' ),
 						'default'     => '',
 						'sanitize'    => 'clanbite_sanitize_custom_name',
 					),
@@ -114,7 +114,7 @@ class Groups_Settings extends Abstract_Settings {
 					'group_avatar_shape' => array(
 						'label'       => __( 'Avatar shape', 'clanbite' ),
 						'type'        => 'avatar_shape_radio',
-						'description' => __( 'Controls the shape of group avatars site-wide. The progress bar and rank icon will adapt to the selected shape.', 'clanbite' ),
+						'description' => __( 'The shape of all group avatars. Progress rings and rank icons change to match.', 'clanbite' ),
 						'default'     => 'circle',
 						'options'     => array(
 							array(
@@ -140,7 +140,7 @@ class Groups_Settings extends Abstract_Settings {
 					'group_name_wordban_custom_list' => array(
 						'label'       => __( 'Additional banned words for group names', 'clanbite' ),
 						'type'        => 'textarea',
-						'description' => __( 'Comma- or line-separated. These are enforced only for group names. When the global word filter is enabled, this list is added on top of it; when global is off, this list still applies to group names.', 'clanbite' ),
+						'description' => __( 'Extra words that can’t be used in group names. Separate them with commas or new lines. These apply even if the site-wide word filter is off.', 'clanbite' ),
 						'default'     => '',
 						'sanitize'    => 'sanitize_textarea_field',
 					),

@@ -421,7 +421,7 @@ function clanbite_core_message_definitions( $definitions ): array {
 			'notification_bell.action_failed' => array(
 				'group'       => 'notifications',
 				'label'       => __( 'Notification button failed: popup', 'clanbite' ),
-				'description' => __( 'Popup shown when a button on a notification (Accept, Decline, ...) fails and the server gave no reason.', 'clanbite' ),
+				'description' => __( 'Shown when a notification button, such as Accept or Decline, doesn’t work and no reason is given.', 'clanbite' ),
 				'default'     => __( 'That did not work. Please try again.', 'clanbite' ),
 			),
 			'player_settings.saved'           => array(
@@ -445,8 +445,8 @@ function clanbite_core_message_definitions( $definitions ): array {
 			'player_settings.bad_url'         => array(
 				'group'       => 'players',
 				'label'       => __( 'Profile settings: reload needed popup', 'clanbite' ),
-				'description' => __( 'Popup shown when the page cannot work out where to save.', 'clanbite' ),
-				'default'     => __( 'Could not resolve a valid save URL. Try reloading the page.', 'clanbite' ),
+				'description' => __( 'Shown when the page can’t work out where to save.', 'clanbite' ),
+				'default'     => __( 'Your changes couldn’t be saved. Reload the page and try again.', 'clanbite' ),
 			),
 		)
 	);

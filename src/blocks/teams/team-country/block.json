@@ -6,7 +6,7 @@
 	"title": "Team country",
 	"category": "clanbite-teams",
 	"icon": "admin-site-alt3",
-	"description": "Displays the team country on single team templates.",
+	"description": "The team’s country.",
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

@@ -35,7 +35,7 @@ class Notifications extends Skeleton {
 			'Notifications',
 			'clanbite_notifications',
 			__(
-				'In-site notifications, REST API, and the notification bell block.',
+				'Notifications for members, with the notification bell block.',
 				'clanbite'
 			),
 			'',

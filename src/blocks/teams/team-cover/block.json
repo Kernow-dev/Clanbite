@@ -6,7 +6,7 @@
 	"title": "Team cover",
 	"category": "clanbite-teams",
 	"icon": "format-image",
-	"description": "Displays the team cover image on single team templates.",
+	"description": "The team’s cover image.",
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

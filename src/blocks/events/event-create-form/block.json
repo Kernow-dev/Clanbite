@@ -6,7 +6,7 @@
 	"title": "Create event",
 	"category": "clanbite",
 	"icon": "plus-alt2",
-	"description": "Create a team or group event (in-person or virtual) via the REST API.",
+	"description": "Lets people create a team or group event, in person or online.",
 	"textdomain": "clanbite",
 	"attributes": {
 		"scopeType": {

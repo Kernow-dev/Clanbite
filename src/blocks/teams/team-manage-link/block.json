@@ -6,7 +6,7 @@
 	"title": "Manage team link",
 	"category": "clanbite-teams",
 	"icon": "admin-tools",
-	"description": "Link to the team manage screen. Only shown to users who can edit the team.",
+	"description": "A link to manage the team, shown to people who can edit it.",
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

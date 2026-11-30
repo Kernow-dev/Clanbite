@@ -203,7 +203,7 @@ class Settings {
 				static function (): void {
 					printf(
 						'<div class="notice notice-warning"><p>%s</p></div>',
-						esc_html__( 'Clanbite admin UI assets are missing. Run `npm run build:admin` from the plugin directory.', 'clanbite' )
+						esc_html__( 'Part of the Clanbite settings screen is missing. Delete Clanbite, then install it again from a fresh download.', 'clanbite' )
 					);
 				}
 			);

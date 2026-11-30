@@ -16,7 +16,7 @@ const panels = [
 				label: __( 'Matches of', 'clanbite' ),
 				type: 'select',
 				help: __(
-					'A player’s history is the history of the teams they are in now: matches do not record who played.',
+					'A player’s results are those of their current teams, because matches don’t record who played.',
 					'clanbite'
 				),
 				options: [

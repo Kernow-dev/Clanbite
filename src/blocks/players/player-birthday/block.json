@@ -6,7 +6,7 @@
 	"title": "Player birthday",
 	"category": "clanbite-players",
 	"icon": "calendar-alt",
-	"description": "Displays the player’s birth date, age or birthday countdown, following their privacy settings.",
+	"description": "The player’s birthday, age or countdown, following their privacy settings.",
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

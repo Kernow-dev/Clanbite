@@ -6,7 +6,7 @@
 	"title": "Team members count",
 	"category": "clanbite-teams",
 	"icon": "groups",
-	"description": "Displays the number of roster members (excluding banned).",
+	"description": "How many members the team has, not counting banned members.",
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

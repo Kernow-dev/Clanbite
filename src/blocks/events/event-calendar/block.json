@@ -6,7 +6,7 @@
 	"title": "Event calendar",
 	"category": "clanbite",
 	"icon": "calendar-alt",
-	"description": "Month, week, day, and list views of scheduled events for the current team, group, or (own) player profile.",
+	"description": "A month, week, day or list calendar of events for a team, a group or your own profile.",
 	"textdomain": "clanbite",
 	"attributes": {
 		"scopeType": {

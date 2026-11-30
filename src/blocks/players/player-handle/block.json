@@ -6,7 +6,7 @@
 	"title": "Player @ handle",
 	"category": "clanbite-players",
 	"icon": "nametag",
-	"description": "Displays the player’s @ handle (WordPress nicename) on profiles and in player loops — the taggable username form.",
+	"description": "The player’s @username, which people can use to mention them.",
 	"textdomain": "clanbite",
 	"keywords": [
 		"@",

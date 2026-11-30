@@ -707,12 +707,12 @@ function clanbite_players_get_image_size_choices_for_settings(): array {
 		'medium'                      => __( 'Medium', 'clanbite' ),
 		'medium_large'                => __( 'Medium large', 'clanbite' ),
 		'large'                       => __( 'Large (WordPress)', 'clanbite' ),
-		'clanbite-avatar-large'       => __( 'Clanbite player avatar — large (default preset)', 'clanbite' ),
-		'clanbite-avatar-medium'      => __( 'Clanbite player avatar — medium (default preset)', 'clanbite' ),
-		'clanbite-avatar-small'       => __( 'Clanbite player avatar — small (default preset)', 'clanbite' ),
-		'clanbite-team-avatar-large'  => __( 'Clanbite team avatar — large (default preset)', 'clanbite' ),
-		'clanbite-team-avatar-medium' => __( 'Clanbite team avatar — medium (default preset)', 'clanbite' ),
-		'clanbite-team-avatar-small'  => __( 'Clanbite team avatar — small (default preset)', 'clanbite' ),
+		'clanbite-avatar-large'       => __( 'Clanbite player avatar: large', 'clanbite' ),
+		'clanbite-avatar-medium'      => __( 'Clanbite player avatar: medium', 'clanbite' ),
+		'clanbite-avatar-small'       => __( 'Clanbite player avatar: small', 'clanbite' ),
+		'clanbite-team-avatar-large'  => __( 'Clanbite team avatar: large', 'clanbite' ),
+		'clanbite-team-avatar-medium' => __( 'Clanbite team avatar: medium', 'clanbite' ),
+		'clanbite-team-avatar-small'  => __( 'Clanbite team avatar: small', 'clanbite' ),
 	);
 
 	$out = array();

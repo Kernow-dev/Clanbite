@@ -92,7 +92,7 @@ class Admin extends Abstract_Settings {
 					'subpage_player' => array(
 						'label'       => __( 'Player profile: Notifications tab', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'When off, the notifications template and tab are omitted and that URL redirects to the profile root.', 'clanbite' ),
+						'description' => __( 'When off, players have no Notifications tab, and its old address goes to their profile.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 					),
@@ -104,7 +104,7 @@ class Admin extends Abstract_Settings {
 					'poll_long_polling' => array(
 						'label'       => __( 'Use long-polling', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'When enabled, poll requests may stay open until new notifications arrive or a timeout is reached (fewer HTTP round-trips). When off, each poll checks once and returns immediately (better for busy sites and limited PHP workers). Developers can still override behavior with the clanbite_notification_poll_blocking_wait filter.', 'clanbite' ),
+						'description' => __( 'Waits for new notifications before replying, so the site gets fewer requests. Turn this off on busy sites or hosts that limit how many requests can run at once.', 'clanbite' ),
 						'default'     => false,
 						'sanitize'    => 'rest_sanitize_boolean',
 					),
@@ -116,7 +116,7 @@ class Admin extends Abstract_Settings {
 					'toasts_enabled'        => array(
 						'label'       => __( 'Show popups', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'Short notices that appear on the screen, such as a rank-up, points earned, a confirmation or an error. Every Clanbite extension uses the same popups, so these settings apply to all of them. When off, no popups are shown.', 'clanbite' ),
+						'description' => __( 'Short messages that pop up on screen, such as a new rank, points earned or an error. All Clanbite plugins use these settings. Turn this off to hide them all.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 					),
@@ -135,7 +135,7 @@ class Admin extends Abstract_Settings {
 					'toast_duration'        => array(
 						'label'       => __( 'Show popups for', 'clanbite' ),
 						'type'        => 'select',
-						'description' => __( 'How long a popup stays before it disappears. Choose Custom to type your own length. Visitors can always close it sooner.', 'clanbite' ),
+						'description' => __( 'How long each popup stays on screen. Choose Custom to set your own time. Visitors can close it sooner.', 'clanbite' ),
 						'default'     => '5',
 						'options'     => clanbite_toast_durations(),
 						'sanitize'    => array( $this, 'sanitize_toast_duration' ),
@@ -170,7 +170,7 @@ class Admin extends Abstract_Settings {
 					'toast_pause_on_hover'  => array(
 						'label'       => __( 'Pause when hovered', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'Hovering over a popup pauses its countdown so it can be read; moving away resumes it. Popups always pause while they have keyboard focus.', 'clanbite' ),
+						'description' => __( 'Stops the timer while someone’s pointer is over a popup. It also stops while the popup is selected with the keyboard.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 						'depends_on'  => array(
@@ -181,7 +181,7 @@ class Admin extends Abstract_Settings {
 					'toast_show_timer'      => array(
 						'label'       => __( 'Show a countdown bar', 'clanbite' ),
 						'type'        => 'checkbox',
-						'description' => __( 'A thin bar along the bottom of each popup fills up as it gets close to disappearing. Popups that stay until closed have no bar.', 'clanbite' ),
+						'description' => __( 'Shows a bar along the bottom of each popup that counts down until it closes. Popups that stay open don’t have one.', 'clanbite' ),
 						'default'     => true,
 						'sanitize'    => 'rest_sanitize_boolean',
 						'depends_on'  => array(

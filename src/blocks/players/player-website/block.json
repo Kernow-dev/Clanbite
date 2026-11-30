@@ -6,7 +6,7 @@
 	"title": "Player website",
 	"category": "clanbite-players",
 	"icon": "admin-links",
-	"description": "Displays the player public website when set. Optional link to the URL.",
+	"description": "The player’s website, with an optional link.",
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

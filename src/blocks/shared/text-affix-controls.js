@@ -36,7 +36,7 @@ export function TextAffixPanel( {
 			<ToggleControl
 				label={ __( 'Space around the value', 'clanbite' ) }
 				help={ __(
-					'Turn off to join the text to the value, for example a “#” before it.',
+					'Turn off to remove the space, for example to put “#” right before the value.',
 					'clanbite'
 				) }
 				checked={ affixSpacing !== false }

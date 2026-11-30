@@ -6,7 +6,7 @@
 	"title": "Player city",
 	"category": "clanbite-players",
 	"icon": "location",
-	"description": "Displays the player city when set (profile and player loops).",
+	"description": "The player’s town or city.",
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

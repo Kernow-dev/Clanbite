@@ -168,7 +168,7 @@ clanbite_enqueue_image_upload();
 					<div class="clanbite-team-challenge__field">
 						<label for="clanbite-ch-team-<?php echo esc_attr( (string) $team_id ); ?>"><?php esc_html_e( 'Your team', 'clanbite' ); ?></label>
 						<select id="clanbite-ch-team-<?php echo esc_attr( (string) $team_id ); ?>" name="challenger_team_id">
-							<option value="0"><?php esc_html_e( '— External / guest style —', 'clanbite' ); ?></option>
+							<option value="0"><?php esc_html_e( 'Another team (not on this site)', 'clanbite' ); ?></option>
 							<?php foreach ( $managed as $row ) : ?>
 								<option value="<?php echo esc_attr( (string) (int) $row['id'] ); ?>"><?php echo esc_html( (string) $row['title'] ); ?></option>
 							<?php endforeach; ?>
@@ -180,7 +180,7 @@ clanbite_enqueue_image_upload();
 				<div class="clanbite-team-challenge__field">
 					<label for="clanbite-ch-url-<?php echo esc_attr( (string) $team_id ); ?>"><?php esc_html_e( 'Opponent team URL (optional)', 'clanbite' ); ?></label>
 					<input id="clanbite-ch-url-<?php echo esc_attr( (string) $team_id ); ?>" name="opponent_team_url" type="url" inputmode="url" placeholder="https://example.com/teams/their-slug/" />
-					<p class="description" id="clanbite-ch-url-help-<?php echo esc_attr( (string) $team_id ); ?>"><?php esc_html_e( 'If your team is on a Clanbite site: choosing "Look up team" or sending the challenge makes this website contact that address to read your team’s public details. That tells it this website’s address. If your challenge is accepted, the match details are sent to it too.', 'clanbite' ); ?></p>
+					<p class="description" id="clanbite-ch-url-help-<?php echo esc_attr( (string) $team_id ); ?>"><?php esc_html_e( 'If your team is on a Clanbite site, choosing “Look up team” or sending the challenge makes this website contact that address to get your team’s public details. Your site will see this website’s address. If your challenge is accepted, we’ll send your site the match details too.', 'clanbite' ); ?></p>
 					<button type="button" class="wp-element-button clanbite-button clanbite-button--ghost" data-wp-on--click="actions.lookupRemote" data-wp-bind--disabled="context.lookupLoading" aria-describedby="clanbite-ch-url-help-<?php echo esc_attr( (string) $team_id ); ?>"><?php esc_html_e( 'Look up team', 'clanbite' ); ?></button>
 				</div>
 
@@ -199,7 +199,7 @@ clanbite_enqueue_image_upload();
 
 				<div class="clanbite-team-challenge__field clanbite-team-challenge__manual-brand">
 					<p class="description">
-						<?php esc_html_e( 'Add how your team should appear on the match (optional).', 'clanbite' ); ?>
+						<?php esc_html_e( 'Choose how your team should appear in the match (optional).', 'clanbite' ); ?>
 					</p>
 					<label for="clanbite-ch-brand-<?php echo esc_attr( (string) $team_id ); ?>"><?php esc_html_e( 'Your team or org name (optional)', 'clanbite' ); ?></label>
 					<input id="clanbite-ch-brand-<?php echo esc_attr( (string) $team_id ); ?>" name="challenger_team_name" type="text" autocomplete="organization" />

@@ -6,7 +6,7 @@
 	"title": "Player country",
 	"category": "clanbite-players",
 	"icon": "admin-site-alt3",
-	"description": "Displays the player country on player profile and roster templates.",
+	"description": "The player’s country.",
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

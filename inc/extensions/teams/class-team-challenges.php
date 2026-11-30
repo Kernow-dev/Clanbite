@@ -1217,7 +1217,7 @@ final class Team_Challenges {
 		if ( $user_id > 0 && (int) get_current_user_id() !== $user_id ) {
 			return new WP_Error(
 				'clanbite_insert_post_user_context',
-				__( 'Your session does not match the user required to create this content.', 'clanbite' ),
+				__( 'You need to sign in as the right user to create this.', 'clanbite' ),
 				array( 'status' => 403 )
 			);
 		}

@@ -6,7 +6,7 @@
 	"title": "Notification Bell",
 	"category": "clanbite",
 	"icon": "bell",
-	"description": "Displays a notification bell with unread count and dropdown.",
+	"description": "A bell showing how many unread notifications you have, with a list to open them.",
 	"supports": {
 		"spacing": {
 			"margin": true,

@@ -6,7 +6,7 @@
 	"title": "Player display name",
 	"category": "clanbite-players",
 	"icon": "heading",
-	"description": "Displays the player display name on player profile templates.",
+	"description": "The player’s display name.",
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

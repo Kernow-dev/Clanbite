@@ -16,7 +16,7 @@ const panels = [
 				label: __( 'Team ID', 'clanbite' ),
 				type: 'id',
 				help: __(
-					'Leave empty for the team on the page. The button only appears where Teams settings allow joining and the team has saved “Open join”.',
+					'Leave empty to use the team on this page. The button only appears if joining is allowed and the team is set to “Open join”.',
 					'clanbite'
 				),
 			},

@@ -6,7 +6,7 @@
 	"title": "Player Settings",
 	"category": "clanbite",
 	"icon": "smiley",
-	"description": "Block for outputting player settings for their profile.",
+	"description": "The form where players change their profile and account settings.",
 	"example": {},
 	"supports": {
 		"spacing": {

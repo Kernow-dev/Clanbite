@@ -35,7 +35,7 @@ class Events extends Skeleton {
 			__( 'Events', 'clanbite' ),
 			'clanbite_events',
 			__(
-				'Team and group scheduled events, RSVP storage, REST API, and front-end blocks.',
+				'Events for teams and groups, with RSVPs and calendars.',
 				'clanbite'
 			),
 			'',

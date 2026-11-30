@@ -60,7 +60,7 @@ addFilter(
 							createElement( TextControl, {
 								label: __( 'Title', 'clanbite' ),
 								help: __(
-									'Shown above the block only when it has something to show. Leave empty for no title, or add your own Heading block.',
+									'Only shown when the block has something to show. Leave empty for no title, or use a Heading block instead.',
 									'clanbite'
 								),
 								value: heading,

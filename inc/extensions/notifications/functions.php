@@ -541,7 +541,7 @@ function clanbite_register_player_notifications_page_assets(): void {
 		'clanbite-player-notifications-page',
 		'clanbitePlayerNotificationsPageI18n',
 		array(
-			'markReadError' => __( 'Could not mark this notification as read. Opening the link anyway — see the browser console for details.', 'clanbite' ),
+			'markReadError' => __( 'We couldn’t mark this notification as read, but we’ll still open it.', 'clanbite' ),
 			'actionDone'    => __( 'Done.', 'clanbite' ),
 			'actionFailed'  => __( 'That did not work. Please try again.', 'clanbite' ),
 		)

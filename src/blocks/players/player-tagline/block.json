@@ -6,7 +6,7 @@
 	"title": "Player tagline",
 	"category": "clanbite-players",
 	"icon": "editor-textcolor",
-	"description": "Displays the player tagline when set (profile and player loops).",
+	"description": "The player’s tagline.",
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

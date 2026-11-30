@@ -303,7 +303,7 @@ function clanbite_register_core_skeletons(): void {
 		'avatar',
 		array(
 			'label'       => __( 'Avatar', 'clanbite' ),
-			'description' => __( 'The loading placeholder of an avatar: the same size and shape as the real one, so nothing moves when it arrives.', 'clanbite' ),
+			'description' => __( 'Shown in place of an avatar while it loads.', 'clanbite' ),
 			'args'        => array(
 				'avatar_type' => 'player (default), team or group: the shape follows that type\'s avatar setting.',
 				'size'        => 'large, medium, small or a size slug, as for clanbite_render_avatar().',
