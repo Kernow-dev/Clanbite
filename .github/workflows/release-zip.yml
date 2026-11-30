@@ -82,6 +82,26 @@ jobs:
             - name: Unpack release zip for WordPress.org
               run: unzip -q clanbite.zip -d wporg-build
 
+            # The deploy action installs SVN itself only when it is missing, with a single attempt, so one unreachable
+            # Ubuntu mirror fails the release. Install it first, trying again with a fresh package list.
+            - name: Install SVN
+              run: |
+                  set -uo pipefail
+                  for attempt in 1 2 3 4 5; do
+                      if command -v svn > /dev/null; then
+                          break
+                      fi
+                      sudo apt-get update -o Acquire::Retries=3 -o Acquire::http::Timeout=30 &&
+                          sudo apt-get install -y --fix-missing -o Acquire::Retries=3 -o Acquire::http::Timeout=30 subversion &&
+                          break
+                      echo "::warning::SVN did not install (attempt $attempt of 5)."
+                      sleep $((attempt * 20))
+                  done
+                  if ! command -v svn > /dev/null; then
+                      echo "::error::SVN could not be installed, so nothing was deployed. Re-run this job."
+                      exit 1
+                  fi
+
             # Approval can come long after the release, so this runs just before deploying. The deploy action only skips a
             # version that is already published: an older one that is not would overwrite trunk, and its Stable tag, with
             # older code. Stops the deployment when the directory cannot be read.
