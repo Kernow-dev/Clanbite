@@ -204,7 +204,7 @@ final class Notification_Data_Access {
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Full statement from $wpdb->prepare() above.
 		$rows = $wpdb->get_results( $sql );
 
-		$notifications = array_map( array( self::class, 'hydrate_row' ), $rows ?: array() );
+		$notifications = array_map( array( self::class, 'hydrate_row' ), $rows ? $rows : array() );
 
 		return array(
 			'notifications' => $notifications,

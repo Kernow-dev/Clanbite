@@ -7,6 +7,10 @@
 	"category": "clanbite-teams",
 	"icon": "admin-users",
 	"description": "The team’s avatar.",
+	"keywords": ["logo", "badge", "clan"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

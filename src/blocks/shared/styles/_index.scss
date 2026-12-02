@@ -48,12 +48,12 @@
 
 .clanbite-error {
 	color: var(--clanbite-danger, #b32d2e);
-	border-color: #fcc;
+	border-color: color-mix(in srgb, var(--clanbite-danger, #d63638) 35%, transparent);
 }
 
 .clanbite-success {
-	color: #007017;
-	border-color: #cfc;
+	color: var(--clanbite-success, #00a32a);
+	border-color: color-mix(in srgb, var(--clanbite-success, #00a32a) 35%, transparent);
 }
 
 .clanbite-placeholder {

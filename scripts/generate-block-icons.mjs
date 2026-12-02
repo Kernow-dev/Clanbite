@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- A command line script: console is its output. */
 /**
  * Generates per-block icon modules (Heroicons solid 24) and patches block index.js imports.
  */

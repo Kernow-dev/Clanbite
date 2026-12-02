@@ -18,21 +18,29 @@ use Kernowdev\Clanbite\Admin\General_Settings;
 final class Wordban {
 
 	/**
+	 * Hooks registered.
+	 *
 	 * @var bool
 	 */
 	private static bool $hooks_registered = false;
 
 	/**
+	 * Single token cache.
+	 *
 	 * @var array<string, true>|null
 	 */
 	private static ?array $single_token_cache = null;
 
 	/**
+	 * Phrase cache.
+	 *
 	 * @var array<int, array<int, string>>|null
 	 */
 	private static ?array $phrase_cache = null;
 
 	/**
+	 * Canonical words cache.
+	 *
 	 * @var array<int, string>|null
 	 */
 	private static ?array $canonical_words_cache = null;
@@ -166,6 +174,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Validate user payload fields.
+	 *
 	 * @param array<int, string> $parts Strings to validate.
 	 * @return \WP_Error|null
 	 */
@@ -266,6 +276,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Validate strict text with wordset.
+	 *
 	 * @param string             $text    Text to validate.
 	 * @param array<int, string> $wordset         Canonical banned words/phrases.
 	 * @param bool               $use_cached_maps Reuse the cached single-token map instead of rebuilding it from $wordset.
@@ -420,6 +432,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Blocked error.
+	 *
 	 * @return \WP_Error
 	 */
 	private static function blocked_error(): WP_Error {
@@ -431,6 +445,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Asterisk mask match.
+	 *
 	 * @param string $matched Full regex match.
 	 * @return string
 	 */
@@ -450,6 +466,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Tokenize for strict.
+	 *
 	 * @param string $text Raw text.
 	 * @return array<int, string> Normalized tokens.
 	 */
@@ -471,6 +489,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Canonicalize alnum token.
+	 *
 	 * @param string $token Letters/digits only chunk.
 	 * @return string
 	 */
@@ -492,6 +512,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Map leet char.
+	 *
 	 * @param string $ch Single byte (ASCII) or multibyte — we only map ASCII leet.
 	 * @return string
 	 */
@@ -515,6 +537,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Tokens contain phrase.
+	 *
 	 * @param array<int, string> $tokens Normalized tokens.
 	 * @param array<int, string> $phrase Phrase tokens.
 	 * @return bool
@@ -535,6 +559,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Get single token map.
+	 *
 	 * @return array<string, true>
 	 */
 	private static function get_single_token_map(): array {
@@ -546,6 +572,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Build single token map.
+	 *
 	 * @param array<int, string> $words Canonical words/phrases list.
 	 * @return array<string, true>
 	 */
@@ -564,6 +592,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Get phrases.
+	 *
 	 * @return array<int, array<int, string>>
 	 */
 	private static function get_phrases(): array {
@@ -575,6 +605,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Build phrases.
+	 *
 	 * @param array<int, string> $words Canonical words/phrases list.
 	 * @return array<int, array<int, string>>
 	 */
@@ -710,6 +742,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Parse custom list.
+	 *
 	 * @return array<int, string>
 	 */
 	private static function parse_custom_list(): array {
@@ -719,6 +753,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Get team name extra canonical words.
+	 *
 	 * @return array<int, string>
 	 */
 	private static function get_team_name_extra_canonical_words(): array {
@@ -728,6 +764,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Get group name extra canonical words.
+	 *
 	 * @return array<int, string>
 	 */
 	private static function get_group_name_extra_canonical_words(): array {
@@ -782,6 +820,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Get embedded root tokens.
+	 *
 	 * @param array<string, true> $banned Single-token banned map.
 	 * @return array<int, string>
 	 */
@@ -797,6 +837,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Token contains banned root.
+	 *
 	 * @param string             $token Canonical token to test.
 	 * @param array<int, string> $roots Banned root tokens (length >= 4).
 	 * @return bool
@@ -814,6 +856,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Build flexible word pattern.
+	 *
 	 * @param string $canonical       Lowercase letters only.
 	 * @param bool   $with_boundaries Require the match not to be adjacent to letters or digits.
 	 * @return string Regex with `u` modifier recommended.
@@ -845,6 +889,8 @@ final class Wordban {
 	}
 
 	/**
+	 * Leet class alternatives.
+	 *
 	 * @param string $letter Single character a-z.
 	 * @return array<int, string>
 	 */

@@ -219,7 +219,7 @@ class General_Settings extends Abstract_Settings {
 	protected function get_sections(): array {
 		// Filters run once in {@see Abstract_Settings::register_settings()} as `clanbite_general_settings_clanbite_settings_ui_section_registry`.
 		return array(
-			'overview'   => array(
+			'overview'    => array(
 				'title'  => __( 'Overview', 'clanbite' ),
 				'fields' => array(
 					'admin_notes'                      => array(
@@ -237,7 +237,7 @@ class General_Settings extends Abstract_Settings {
 					),
 				),
 			),
-			'login'      => array(
+			'login'       => array(
 				'title'  => __( 'Login', 'clanbite' ),
 				'fields' => array(
 					'login_redirect'     => array(
@@ -276,7 +276,7 @@ class General_Settings extends Abstract_Settings {
 					),
 				),
 			),
-			'moderation' => array(
+			'moderation'  => array(
 				'title'  => __( 'Moderation', 'clanbite' ),
 				'fields' => array(
 					'wordban_enabled'     => array(

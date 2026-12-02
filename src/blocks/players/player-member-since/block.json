@@ -7,6 +7,9 @@
 	"category": "clanbite-players",
 	"icon": "clock",
 	"description": "The date the player joined the community, with your own text before and after it.",
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

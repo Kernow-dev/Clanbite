@@ -11,6 +11,9 @@
 		"directory",
 		"clans"
 	],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"clanbite/playerId",

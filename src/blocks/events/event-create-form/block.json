@@ -7,6 +7,10 @@
 	"category": "clanbite",
 	"icon": "plus-alt2",
 	"description": "Lets people create a team or group event, in person or online.",
+	"keywords": ["new event", "schedule", "organise"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"attributes": {
 		"scopeType": {

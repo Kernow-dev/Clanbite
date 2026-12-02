@@ -103,8 +103,7 @@ ob_start();
 			style="<?php echo esc_attr( $cover_style ); ?>"
 			src="<?php echo esc_url( $cover_image ); ?>"
 			alt="<?php echo esc_attr( $cover_alt ); ?>"
-			loading="lazy"
-			decoding="async"
+			<?php echo function_exists( 'clanbite_cover_image_attributes' ) ? clanbite_cover_image_attributes( (int) clanbite_players_get_display_cover_id( $user_id ), (string) $cover_image, (float) $cover_zoom ) : 'loading="lazy" decoding="async"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside the helper. ?>
 		/>
 	</div>
 	<div class="clanbite-cover__content">

@@ -37,7 +37,7 @@ final class Player_Media {
 	/**
 	 * Edge length in pixels of the avatar square that is cut from the original.
 	 */
-	public const AVATAR_SIZE = 512;
+	public const AVATAR_SIZE = 1024;
 
 	/**
 	 * Register hooks.
@@ -144,7 +144,64 @@ final class Player_Media {
 	 * @return int|\WP_Error Attachment ID of the new avatar.
 	 */
 	public static function bake_avatar( int $user_id, int $source_id, float $x, float $y, float $zoom ) {
-		$path = get_attached_file( $source_id );
+		// Every file written while cutting the avatar, its smaller sizes included, is saved at avatar quality.
+		return \clanbite_with_avatar_quality( static fn() => self::cut_avatar( $user_id, $source_id, $x, $y, $zoom ) );
+	}
+
+	/**
+	 * The file an avatar is cut from: the untouched original when it can be used, otherwise the sized copy.
+	 *
+	 * The original gives the most detail and has been compressed least. It is not used when the server cannot safely open it,
+	 * or when the camera stored it rotated (the sized copy is already upright, which is what the player positioned).
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param int $source_id The player's uploaded picture.
+	 * @return string Path, or empty.
+	 */
+	private static function avatar_source_path( int $source_id ): string {
+		$attached = (string) get_attached_file( $source_id );
+		$original = (string) wp_get_original_image_path( $source_id );
+		if ( '' === $original || $original === $attached || ! is_readable( $original ) ) {
+			return $attached;
+		}
+		$info = \clanbite_image_file_info( $original );
+		if ( null === $info || $info['width'] * $info['height'] > \clanbite_image_server_max_pixels() ) {
+			return $attached;
+		}
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$camera = wp_read_image_metadata( $original );
+
+		return is_array( $camera ) && (int) ( $camera['orientation'] ?? 0 ) > 1 ? $attached : $original;
+	}
+
+	/**
+	 * Whether the server can safely cut an avatar from a picture.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param int $source_id The player's uploaded picture.
+	 * @return bool
+	 */
+	public static function source_can_be_cut( int $source_id ): bool {
+		$path = self::avatar_source_path( $source_id );
+		$info = '' !== $path ? \clanbite_image_file_info( $path ) : null;
+
+		return null !== $info && $info['width'] * $info['height'] <= \clanbite_image_server_max_pixels();
+	}
+
+	/**
+	 * Cut the avatar; see {@see bake_avatar()}.
+	 *
+	 * @param int   $user_id   Player.
+	 * @param int   $source_id Attachment ID of the original image.
+	 * @param float $x         Focal point, 0 to 1.
+	 * @param float $y         Focal point, 0 to 1.
+	 * @param float $zoom      Zoom, 1 to MAX_ZOOM.
+	 * @return int|\WP_Error Attachment ID of the new avatar.
+	 */
+	private static function cut_avatar( int $user_id, int $source_id, float $x, float $y, float $zoom ) {
+		$path = self::avatar_source_path( $source_id );
 		if ( ! is_string( $path ) || '' === $path || ! is_readable( $path ) ) {
 			return new \WP_Error( 'clanbite_avatar_source', __( 'The original avatar image could not be found.', 'clanbite' ) );
 		}
@@ -155,7 +212,9 @@ final class Player_Media {
 		$size         = $editor->get_size();
 		$crop         = self::crop_square( (int) $size['width'], (int) $size['height'], $x, $y, $zoom );
 		$crop['side'] = min( $crop['side'], (int) $size['width'] - $crop['left'], (int) $size['height'] - $crop['top'] );
-		$result       = $editor->crop( $crop['left'], $crop['top'], $crop['side'], $crop['side'], self::AVATAR_SIZE, self::AVATAR_SIZE );
+		// Never enlarged: a small selection keeps its own pixels.
+		$edge   = min( self::AVATAR_SIZE, $crop['side'] );
+		$result = $editor->crop( $crop['left'], $crop['top'], $crop['side'], $crop['side'], $edge, $edge );
 		if ( is_wp_error( $result ) ) {
 			return $result;
 		}

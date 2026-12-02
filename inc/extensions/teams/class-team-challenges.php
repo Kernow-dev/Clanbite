@@ -516,7 +516,7 @@ final class Team_Challenges {
 		} elseif ( $challenger_team_id > 0 ) {
 			$snapshot['source']     = 'local_team';
 			$snapshot['title']      = get_the_title( $challenger_team_id );
-			$snapshot['profileUrl'] = get_permalink( $challenger_team_id ) ?: '';
+			$snapshot['profileUrl'] = (string) get_permalink( $challenger_team_id );
 			if ( function_exists( 'clanbite_teams_get_display_team_avatar' ) ) {
 				$snapshot['logoUrl'] = clanbite_teams_get_display_team_avatar( $challenger_team_id, false, '', 'team_challenge', 'medium' );
 			} else {
@@ -732,6 +732,8 @@ final class Team_Challenges {
 	}
 
 	/**
+	 * Process accept.
+	 *
 	 * @param object $notification Notification row.
 	 * @param int    $user_id      User ID.
 	 * @return array{success: bool, message: string, redirect?: string|null}
@@ -888,6 +890,8 @@ final class Team_Challenges {
 	}
 
 	/**
+	 * Process decline.
+	 *
 	 * @param object $notification Notification row.
 	 * @param int    $user_id      User ID.
 	 * @return array{success: bool, message: string}
@@ -1206,6 +1210,8 @@ final class Team_Challenges {
 	}
 
 	/**
+	 * Insert post with grant.
+	 *
 	 * @param array<string, mixed> $postarr  Post array for {@see wp_insert_post()}.
 	 * @param int                  $user_id  User to impersonate for caps (0 = current / guest).
 	 * @return int|WP_Error

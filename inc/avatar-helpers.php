@@ -215,6 +215,7 @@ function clanbite_render_avatar( array $args ): string {
 		'extra_classes' => array(),
 		'show_rank'     => null,
 		'show_progress' => null,
+		'show_online'   => null,
 		'viewer_id'     => null,
 		'object_type'   => '',
 		'object_id'     => 0,
@@ -277,6 +278,11 @@ function clanbite_render_avatar( array $args ): string {
 	if ( $has_badge ) {
 		$classes[] = 'clanbite-avatar--has-badge';
 	}
+	$is_online = function_exists( 'clanbite_avatar_shows_online' ) && clanbite_avatar_shows_online( $args, $id );
+	if ( $is_online ) {
+		$classes[] = 'clanbite-avatar--is-online';
+		$classes[] = 'clanbite-avatar--online-' . clanbite_players_online_indicator_style();
+	}
 
 	if ( ! empty( $args['extra_classes'] ) ) {
 		$classes = array_merge( $classes, (array) $args['extra_classes'] );
@@ -336,7 +342,11 @@ function clanbite_render_avatar( array $args ): string {
 		<div class="clanbite-avatar__media">
 			<?php
 			// Frame: border, XP ring track and progress arc, drawn in the avatar's shape (markup built from numbers and constants only).
-			echo clanbite_avatar_frame_svg( $shape, $has_ring ? array( 'progress' => $badge['progress'] ) : array( 'ring' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			$frame = $has_ring ? array( 'progress' => $badge['progress'] ) : array( 'ring' => false );
+			echo clanbite_avatar_frame_svg( $shape, $frame + array( 'online' => $is_online ? clanbite_players_online_indicator_style() : '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			if ( $is_online && 'ring' === clanbite_players_online_indicator_style() ) {
+				echo clanbite_avatar_online_glow_html( $shape ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Numbers and constants, escaped in the helper.
+			}
 			?>
 			<?php
 			// An avatar with nowhere to go (for example players without public profiles) is not made a link.
@@ -360,7 +370,7 @@ function clanbite_render_avatar( array $args ): string {
 				 */
 				$img_attrs = apply_filters(
 					'clanbite_avatar_img_attributes',
-					array(
+					( function_exists( 'clanbite_avatar_srcset_attributes' ) ? clanbite_avatar_srcset_attributes( (string) $args['type'], $id, (string) $avatar_url, (string) $args['size'] ) : array() ) + array(
 						'src'      => $avatar_url,
 						'class'    => 'clanbite-avatar__img',
 						'alt'      => clanbite_get_avatar_alt_text( $args['type'], $id ),
@@ -394,6 +404,9 @@ function clanbite_render_avatar( array $args ): string {
 			// Rank badge (level icon or number), in the avatar's shape.
 			if ( $has_badge ) {
 				echo clanbite_avatar_badge_html( $shape, $badge ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside clanbite_avatar_badge_html().
+			}
+			if ( $is_online ) {
+				echo clanbite_avatar_online_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside the helper.
 			}
 
 			/**
@@ -734,6 +747,7 @@ function clanbite_render_avatar_for_interactivity( array $args ): string {
 		'wrapper_tag'     => 'span',
 		'wrapper_attrs'   => array(),
 		'badge_path'      => '',
+		'show_online'     => null,
 		'show_rank_icons' => false,
 		'rank_icons_path' => '',
 		'rank_icons_hide' => '',
@@ -759,6 +773,10 @@ function clanbite_render_avatar_for_interactivity( array $args ): string {
 	);
 	$shape = (string) $data['shape'];
 
+	// The online state arrives per author with the badge data; here it is only decided whether this avatar can show it.
+	$online_style = function_exists( 'clanbite_players_online_indicator_style' ) ? clanbite_players_online_indicator_style() : 'off';
+	$can_online   = 'player' === $args['type'] && '' !== $args['badge_path'] && false !== $args['show_online'] && 'off' !== $online_style;
+
 	// Build CSS classes.
 	$classes = array(
 		'clanbite-avatar',
@@ -769,6 +787,9 @@ function clanbite_render_avatar_for_interactivity( array $args ): string {
 
 	if ( ! empty( $args['context'] ) ) {
 		$classes[] = 'is-' . sanitize_html_class( str_replace( '_', '-', (string) $args['context'] ) );
+	}
+	if ( $can_online ) {
+		$classes[] = 'clanbite-avatar--online-' . $online_style;
 	}
 
 	if ( ! empty( $args['extra_classes'] ) ) {
@@ -844,14 +865,18 @@ function clanbite_render_avatar_for_interactivity( array $args ): string {
 	ob_start();
 	?>
 	<<?php echo esc_attr( $args['wrapper_tag'] ); ?> <?php echo clanbite_build_html_attributes( $args['wrapper_attrs'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- clanbite_build_html_attributes() escapes every name and value. ?>>
-		<span class="<?php echo esc_attr( implode( ' ', array_map( 'sanitize_html_class', $classes ) ) ); ?>">
+		<span class="<?php echo esc_attr( implode( ' ', array_map( 'sanitize_html_class', $classes ) ) ); ?>"<?php echo $can_online ? ' data-wp-class--clanbite-avatar--is-online="' . esc_attr( $args['badge_path'] . '.is_online' ) . '"' : ''; ?>>
 			<span class="clanbite-avatar__media">
 				<?php
 				if ( $data['show_ring'] && '' !== $args['badge_path'] ) {
 					// Frame with the XP ring bound to the author's avatar_badge data (hidden when the ring is off).
-					echo clanbite_avatar_frame_svg( $shape, array( 'bind' => $args['badge_path'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					$frame = array( 'bind' => $args['badge_path'] );
 				} else {
-					echo clanbite_avatar_frame_svg( $shape, array( 'ring' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					$frame = array( 'ring' => false );
+				}
+				echo clanbite_avatar_frame_svg( $shape, $frame + array( 'online' => $can_online ? $online_style : '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				if ( $can_online && 'ring' === $online_style ) {
+					echo clanbite_avatar_online_glow_html( $shape ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Numbers and constants, escaped in the helper.
 				}
 				?>
 				<span class="clanbite-avatar__clip">
@@ -860,6 +885,9 @@ function clanbite_render_avatar_for_interactivity( array $args ): string {
 				<?php
 				if ( $data['show_badge'] && '' !== $args['badge_path'] ) {
 					echo clanbite_avatar_badge_html( $shape, array(), $args['badge_path'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				}
+				if ( $can_online ) {
+					echo clanbite_avatar_online_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside the helper.
 				}
 				?>
 			</span>
@@ -975,6 +1003,50 @@ function clanbite_get_avatar_badge( string $type, int $id ): array {
 	 * @param int                  $id   Entity ID.
 	 */
 	return (array) apply_filters( 'clanbite_avatar_badge', $data, $type, $id );
+}
+
+/**
+ * The soft glow of the inside ring: a blurred line on the frame's edge, cut off at that edge so it only fades inwards.
+ *
+ * Printed straight after the frame, so the photo and badge stay above it. The outer style needs no extra markup: the
+ * stylesheet makes the frame itself glow.
+ *
+ * @since 1.11.0
+ *
+ * @param string $shape `circle`, `square` or `hexagon`.
+ * @return string Markup built from numbers and constants only.
+ */
+function clanbite_avatar_online_glow_html( string $shape ): string {
+	if ( 'hexagon' === $shape ) {
+		// The frame is drawn in a 100 by 100 space, so its points are also percentages.
+		$points = array_map(
+			static fn( string $point ): string => str_replace( ',', '% ', $point ) . '%',
+			explode( ' ', clanbite_avatar_hexagon_points( 50 ) )
+		);
+		$clip   = 'polygon(' . implode( ',', $points ) . ')';
+	} elseif ( 'square' === $shape ) {
+		$clip = 'inset(0 round 16%)';
+	} else {
+		$clip = 'circle(50%)';
+	}
+
+	return '<span class="clanbite-avatar__glow" aria-hidden="true" style="clip-path:' . esc_attr( $clip ) . '">'
+		. '<svg viewBox="0 0 100 100" width="100" height="100" focusable="false">'
+		. clanbite_avatar_shape_element( $shape, 50, 'clanbite-avatar__glow-line' )
+		. '</svg></span>';
+}
+
+/**
+ * The online marker: the dot itself, and in every style the word "Online" for screen readers.
+ *
+ * CSS shows it only on an avatar with the `clanbite-avatar--is-online` class.
+ *
+ * @since 1.11.0
+ *
+ * @return string
+ */
+function clanbite_avatar_online_html(): string {
+	return '<span class="clanbite-avatar__online" role="img" aria-label="' . esc_attr__( 'Online', 'clanbite' ) . '"></span>';
 }
 
 /**
@@ -1098,6 +1170,13 @@ function clanbite_avatar_frame_svg( string $shape, array $opts = array() ): stri
 		$svg .= clanbite_avatar_shape_element( $shape, 43, 'clanbite-avatar__ring-track' );
 		$svg .= clanbite_avatar_shape_element( $shape, 43, 'clanbite-avatar__ring-progress', ' pathLength="100"' . $dash );
 		$svg .= '</g>';
+	}
+
+	// The online ring: `ring` sits between the border and the XP ring, so both show; `outer` goes around the whole avatar.
+	$online = (string) ( $opts['online'] ?? '' );
+	if ( 'ring' === $online || 'outer' === $online ) {
+		// A fine edge; the glow around it comes from the stylesheet (outer) or the glow layer (inside).
+		$svg .= clanbite_avatar_shape_element( $shape, 'outer' === $online ? 50 : 49.4, 'clanbite-avatar__online-ring' );
 	}
 
 	return $svg . '</svg>';

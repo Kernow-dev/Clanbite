@@ -12,6 +12,9 @@
 		"timer",
 		"fixture"
 	],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

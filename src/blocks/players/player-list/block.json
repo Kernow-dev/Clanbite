@@ -16,6 +16,9 @@
 		"leaderboard",
 		"player card"
 	],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"clanbite/playerId",

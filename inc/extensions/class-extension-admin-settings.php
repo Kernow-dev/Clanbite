@@ -462,7 +462,7 @@ abstract class Abstract_Settings {
 	 * @param mixed  $default Returned when the key is not set (after defaults are merged).
 	 * @return mixed
 	 */
-	public function get( string $key, $default = null ) {
+	public function get( string $key, $default = null ) { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames -- Public signature; renaming would break callers using named arguments.
 		$settings = $this->get_all();
 		return $settings[ $key ] ?? $default;
 	}
@@ -600,7 +600,7 @@ abstract class Abstract_Settings {
 		}
 
 		if ( 'avatar_shape_radio' === $row['type'] && ! empty( $field['options'] ) && is_array( $field['options'] ) ) {
-			// Options are already in the correct format: array of {label, value}
+			// Options are already in the correct format: array of {label, value}.
 			$row['options'] = $field['options'];
 		}
 

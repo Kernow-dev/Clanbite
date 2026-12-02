@@ -16,8 +16,8 @@ function wpBlockClass( blockName ) {
 
 /**
  * Second object wins (theme author / existing block.json overrides defaults).
- * @param base
- * @param over
+ * @param {Object} base Value.
+ * @param {Object} over Value.
  */
 function deepMergePreferSecond( base, over ) {
 	if ( ! over || typeof over !== 'object' || Array.isArray( over ) ) {
@@ -79,7 +79,7 @@ const COLOR_LINK = new Set( [
 
 /**
  * @param {string} name
- * @return {Record<string, unknown>}
+ * @return {Record<string, unknown>} The result.
  */
 function buildSelectors( name ) {
 	const wp = wpBlockClass( name );

@@ -18,7 +18,7 @@ const LONG_GUARD = "if ( ! defined( 'ABSPATH' ) ) {\n\texit;\n}\n\n";
  * Remove `<?php` and any known ABSPATH guard variants from the start of a file body.
  *
  * @param {string} raw
- * @return {string}
+ * @return {string} The result.
  */
 function stripPhpOpenAndGuards( raw ) {
 	let s = raw.replace( /^\ufeff?<\?php\s*/u, '' );
@@ -36,7 +36,7 @@ function stripPhpOpenAndGuards( raw ) {
 /**
  * @param {string}   dir
  * @param {string[]} acc
- * @return {string[]}
+ * @return {string[]} The result.
  */
 function collectAssetPhp( dir, acc = [] ) {
 	if ( ! fs.existsSync( dir ) ) {
@@ -57,7 +57,7 @@ function collectAssetPhp( dir, acc = [] ) {
 /**
  * @param {string}   dir
  * @param {string[]} acc
- * @return {string[]}
+ * @return {string[]} The result.
  */
 function collectBlocksManifests( dir, acc = [] ) {
 	if ( ! fs.existsSync( dir ) ) {

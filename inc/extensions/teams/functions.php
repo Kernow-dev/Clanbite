@@ -472,6 +472,8 @@ function clanbite_teams_user_manages_any_team( ?int $user_id = null ): bool {
  *
  * @param string $slug Unique slug (used in the URL).
  * @param array  $args {
+ *     Arguments.
+ *
  *     @type string $label          Human-readable label.
  *     @type string $template_id    FSE template identifier (defaults to "clanbite-team-{$slug}").
  *     @type string $default_blocks Optional default block markup.

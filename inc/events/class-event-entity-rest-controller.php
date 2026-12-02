@@ -801,6 +801,8 @@ final class Event_Entity_Rest_Controller extends WP_REST_Controller {
 	}
 
 	/**
+	 * Create permissions check.
+	 *
 	 * @return bool|WP_Error
 	 */
 	public function create_permissions_check() {
@@ -811,6 +813,8 @@ final class Event_Entity_Rest_Controller extends WP_REST_Controller {
 	}
 
 	/**
+	 * Update permissions check.
+	 *
 	 * @return bool|WP_Error
 	 */
 	public function update_permissions_check() {
@@ -821,6 +825,8 @@ final class Event_Entity_Rest_Controller extends WP_REST_Controller {
 	}
 
 	/**
+	 * Delete permissions check.
+	 *
 	 * @return bool|WP_Error
 	 */
 	public function delete_permissions_check() {

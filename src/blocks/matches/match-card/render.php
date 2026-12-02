@@ -24,6 +24,14 @@ if ( ! $extension instanceof \Kernowdev\Clanbite\Extensions\Matches ) {
 
 $attrs = is_array( $attributes ) ? $attributes : array();
 
+// With no match chosen, show the one on screen: a match's own page, or each item of a Query Loop.
+if ( empty( $attrs['matchId'] ) ) {
+	$context_id = (int) ( $block->context['postId'] ?? 0 );
+	if ( $context_id > 0 && 'clanbite_match' === get_post_type( $context_id ) ) {
+		$attrs['matchId'] = $context_id;
+	}
+}
+
 // The "select a match" hint is for the editor only.
 if ( empty( $attrs['matchId'] ) && ( ! function_exists( 'clanbite_is_editor_preview' ) || ! clanbite_is_editor_preview() ) ) {
 	return;

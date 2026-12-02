@@ -7,6 +7,10 @@
 	"category": "clanbite-teams",
 	"icon": "flag",
 	"description": "Lets visitors and team managers challenge this team, if it accepts challenges.",
+	"keywords": ["match request", "scrim", "clan"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"postTypes": [
 		"clanbite_team"

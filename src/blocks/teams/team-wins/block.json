@@ -7,6 +7,10 @@
 	"category": "clanbite-teams",
 	"icon": "yes-alt",
 	"description": "How many matches the team has won, with your own text before and after.",
+	"keywords": ["record", "victories", "matches"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

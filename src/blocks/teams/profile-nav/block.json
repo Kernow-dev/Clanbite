@@ -26,6 +26,10 @@
 		},
 		"html": false
 	},
+	"keywords": ["tabs", "menu", "clan pages"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"editorScript": "file:./index.js",
 	"style": "file:./style-index.css",

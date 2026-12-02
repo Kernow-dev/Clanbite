@@ -42,6 +42,8 @@ final class Abilities_Api {
 	}
 
 	/**
+	 * Register category.
+	 *
 	 * @return void
 	 */
 	public static function register_category(): void {
@@ -55,6 +57,8 @@ final class Abilities_Api {
 	}
 
 	/**
+	 * Register abilities.
+	 *
 	 * @return void
 	 */
 	public static function register_abilities(): void {
@@ -190,6 +194,8 @@ final class Abilities_Api {
 	}
 
 	/**
+	 * Execute discovery.
+	 *
 	 * @param mixed $input Ability input (unused).
 	 * @return array<string, mixed>|\WP_Error
 	 */
@@ -200,6 +206,8 @@ final class Abilities_Api {
 	}
 
 	/**
+	 * Execute public team.
+	 *
 	 * @param mixed $input Associative input with optional `slug` and `url`.
 	 * @return array<string, mixed>|\WP_Error
 	 */
@@ -212,6 +220,8 @@ final class Abilities_Api {
 	}
 
 	/**
+	 * Execute active extensions.
+	 *
 	 * @param mixed $input Ability input (unused).
 	 * @return array<string, mixed>
 	 */

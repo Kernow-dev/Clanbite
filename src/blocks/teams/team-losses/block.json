@@ -7,6 +7,10 @@
 	"category": "clanbite-teams",
 	"icon": "dismiss",
 	"description": "How many matches the team has lost, with your own text before and after.",
+	"keywords": ["record", "defeats", "matches"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

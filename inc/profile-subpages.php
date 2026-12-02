@@ -117,6 +117,8 @@ function clanbite_profile_subpages_nav_enabled( string $context ): bool {
  * @param string $context `player`, `team`, `group`, or an extension context from the registry map.
  * @param string $slug    URL segment slug.
  * @param array  $args {
+ *     Arguments.
+ *
  *     @type string $label          Nav label.
  *     @type string $template_id    FSE template id (default `{prefix}-{slug}`).
  *     @type string $default_blocks Optional default block markup.
@@ -265,6 +267,8 @@ function clanbite_profile_subpages_visible_for_nav( string $context, int $object
 }
 
 /**
+ * Clanbite player profile subpages nav enabled.
+ *
  * @see clanbite_profile_subpages_nav_enabled()
  */
 function clanbite_player_profile_subpages_nav_enabled(): bool {
@@ -272,6 +276,8 @@ function clanbite_player_profile_subpages_nav_enabled(): bool {
 }
 
 /**
+ * Clanbite team profile subpages nav enabled.
+ *
  * @see clanbite_profile_subpages_nav_enabled()
  */
 function clanbite_team_profile_subpages_nav_enabled(): bool {
@@ -279,6 +285,8 @@ function clanbite_team_profile_subpages_nav_enabled(): bool {
 }
 
 /**
+ * Clanbite group profile subpages nav enabled.
+ *
  * @see clanbite_profile_subpages_nav_enabled()
  */
 function clanbite_group_profile_subpages_nav_enabled(): bool {

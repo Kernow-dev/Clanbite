@@ -40,6 +40,10 @@
 			"default": false
 		}
 	},
+	"keywords": ["login", "account menu", "sign in"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"editorScript": "file:./index.js",
 	"viewScriptModule": "file:./view.js",

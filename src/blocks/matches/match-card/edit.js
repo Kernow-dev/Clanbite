@@ -6,7 +6,7 @@ import { ServerPreview } from '../../shared/server-preview';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { PanelBody, TextControl } from '@wordpress/components';
 
-export default function Edit( { attributes, setAttributes } ) {
+export default function Edit( { attributes, setAttributes, context } ) {
 	const { matchId } = attributes;
 
 	return (
@@ -16,7 +16,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					<TextControl
 						label={ __( 'Match post ID', 'clanbite' ) }
 						help={ __(
-							'The ID of the match to show.',
+							'Leave empty to show the match on the page, or each match in a Query Loop.',
 							'clanbite'
 						) }
 						type="number"
@@ -31,7 +31,11 @@ export default function Edit( { attributes, setAttributes } ) {
 			</InspectorControls>
 			<ServerPreview
 				block="clanbite/match-card"
-				attributes={ attributes }
+				attributes={
+					attributes.matchId || context?.postType !== 'clanbite_match'
+						? attributes
+						: { ...attributes, matchId: context.postId }
+				}
 			/>
 		</div>
 	);

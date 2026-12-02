@@ -7,6 +7,9 @@
 	"category": "clanbite-players",
 	"icon": "calendar-alt",
 	"description": "The player’s birthday, age or countdown, following their privacy settings.",
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

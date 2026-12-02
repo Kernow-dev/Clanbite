@@ -57,7 +57,8 @@ function clanbite_list_item( string $type, int $id, array $args, array $context 
 			$item['since'] = sprintf( __( 'Joined %s', 'clanbite' ), (string) wp_date( _x( 'F Y', 'member since month', 'clanbite' ), (int) strtotime( $user->user_registered . ' UTC' ) ) );
 		}
 		if ( 'cards' === $args['layout'] && $args['showCover'] ) {
-			$item['cover'] = (string) clanbite_players_get_display_cover( $id );
+			// Cards are small: a 768 pixel copy is sharp on high resolution screens and far lighter than the original.
+			$item['cover'] = (string) clanbite_players_get_display_cover( $id, false, 'medium_large' );
 		}
 	} else {
 		$post = get_post( $id );
@@ -89,7 +90,7 @@ function clanbite_list_item( string $type, int $id, array $args, array $context 
 		}
 		if ( 'cards' === $args['layout'] && $args['showCover'] ) {
 			$cover_id      = (int) get_post_meta( $id, 'team' === $type ? 'clanbite_team_cover_id' : 'clanbite_group_cover_id', true );
-			$item['cover'] = $cover_id > 0 ? (string) wp_get_attachment_image_url( $cover_id, 'large' ) : '';
+			$item['cover'] = $cover_id > 0 ? (string) wp_get_attachment_image_url( $cover_id, 'medium_large' ) : '';
 			if ( '' === $item['cover'] && 'team' === $type ) {
 				$item['cover'] = (string) clanbite_teams_get_default_cover_url( $id );
 			}

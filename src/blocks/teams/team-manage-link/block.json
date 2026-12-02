@@ -7,6 +7,10 @@
 	"category": "clanbite-teams",
 	"icon": "admin-tools",
 	"description": "A link to manage the team, shown to people who can edit it.",
+	"keywords": ["edit team", "roster", "clan"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

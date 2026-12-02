@@ -127,6 +127,8 @@ function clanbite_events_calendar_heading_for_view( string $view, string $anchor
 }
 
 /**
+ * Clanbite events parse starts at utc.
+ *
  * @param string $starts_at Event starts_at meta (MySQL / ISO fragment).
  * @return \DateTimeImmutable|null UTC.
  */
@@ -181,6 +183,8 @@ function clanbite_events_event_ymd_range_site( array $ev ): ?array {
 }
 
 /**
+ * Clanbite events touching ymd.
+ *
  * @param array<int, array<string, mixed>> $items Event REST rows.
  * @param string                           $ymd   Cell date Y-m-d (site TZ).
  * @return array<int, array{startYmd: string, endYmd: string, ev: array<string, mixed>}>
@@ -214,6 +218,8 @@ function clanbite_events_touching_ymd( array $items, string $ymd ): array {
 }
 
 /**
+ * Clanbite events segment kind.
+ *
  * @param array{startYmd: string, endYmd: string, ev: array<string, mixed>} $range Range row.
  * @param string                                                            $ymd   Cell Y-m-d.
  * @return string start|end|mid|single
@@ -248,6 +254,8 @@ function clanbite_events_format_time_for_calendar( string $starts_at ): string {
 }
 
 /**
+ * Clanbite events render month cell events html.
+ *
  * @param array<int, array{startYmd: string, endYmd: string, ev: array<string, mixed>}> $ranges .
  * @param string                                                                        $cell_ymd .
  * @param array<string, string>                                                         $i18n     untitled.
@@ -437,6 +445,8 @@ function clanbite_event_calendar_render_day_surface_html( string $anchor_ymd, ar
 }
 
 /**
+ * Clanbite event calendar render list surface html.
+ *
  * @param array<int, array<string, mixed>> $items .
  * @param array<string, string>            $i18n  untitled, noEvents.
  * @return string

@@ -95,7 +95,7 @@ if ( is_int( $id ) ) {
 	if ( is_int( $cut ) ) {
 		$made[] = $cut;
 		$meta   = wp_get_attachment_metadata( $cut );
-		$t->ok( 'the avatar is 512 pixels square', 512 === $meta['width'] && 512 === $meta['height'] );
+		$t->ok( 'the avatar is 1024 pixels square', 1024 === $meta['width'] && 1024 === $meta['height'] );
 	}
 	$paths = array( get_attached_file( $id ), wp_get_original_image_path( $id ) );
 	wp_delete_attachment( $id, true );

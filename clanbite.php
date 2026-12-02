@@ -3,7 +3,7 @@
  * Plugin Name: Clanbite: Team Management System
  * Plugin URI: https://clanbite.com
  * Description: Run your clan or esports club on WordPress: profiles, teams, matches, events, and challenges between Clanbite sites.
- * Version: 1.10.0
+ * Version: 1.11.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -66,8 +66,11 @@ require_once __DIR__ . '/inc/functions-editor-preview.php';
 // Before anything translates a string: the site's own names for players, teams and groups.
 require_once __DIR__ . '/inc/names.php';
 require_once __DIR__ . '/inc/large-images.php';
+require_once __DIR__ . '/inc/avatar-images.php';
 // Before blocks register: the optional block title.
 require_once __DIR__ . '/inc/block-title.php';
+// Profile tabs visitors can open (Friends, Media and so on).
+require_once __DIR__ . '/inc/profile-tabs.php';
 require_once __DIR__ . '/inc/functions-block-text.php';
 require_once __DIR__ . '/inc/extensions/players/birthday.php';
 require_once __DIR__ . '/inc/components.php';
@@ -96,14 +99,14 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.10.0';
+	public const VERSION = '1.11.0';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
 	 *
 	 * @var int
 	 */
-	public const MAINTENANCE_VERSION = 4;
+	public const MAINTENANCE_VERSION = 5;
 
 	/**
 	 * Singleton instance of plugin.

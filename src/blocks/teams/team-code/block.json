@@ -7,6 +7,10 @@
 	"category": "clanbite-teams",
 	"icon": "tag",
 	"description": "Displays the short team code.",
+	"keywords": ["tag", "abbreviation", "clan"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

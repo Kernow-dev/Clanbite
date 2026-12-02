@@ -7,6 +7,10 @@
 	"category": "clanbite-matches",
 	"icon": "list-view",
 	"description": "A list of matches. You can choose which to include.",
+	"keywords": ["fixtures", "results", "schedule"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"supports": {
 		"spacing": {

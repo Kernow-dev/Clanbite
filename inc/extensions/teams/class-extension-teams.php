@@ -164,14 +164,21 @@ class Teams extends Skeleton {
 		do_action( "clanbite_teams_mode_{$team_mode}", $this );
 
 		// After `clanbite_team` rewrites register (init:10) so `teams/create` wins over `teams/([^/]+)`.
-		add_filter( 'pre_get_block_file_template', array( $this, 'filter_pre_get_block_file_template_team_profile_header' ), 10, 3 );
+		// After WordPress has looked in the theme, so a theme's own copy of the template part is used instead of ours.
+		add_filter( 'get_block_file_template', array( $this, 'filter_pre_get_block_file_template_team_profile_header' ), 10, 3 );
 		add_filter( 'get_block_templates', array( $this, 'filter_get_block_templates_include_team_profile_header' ), 10, 3 );
 		add_action( 'init', array( $this, 'register_team_front_routes' ), 15 );
 		add_action( 'init', array( $this, 'register_team_post_type' ), 10 );
 		add_action( 'init', array( $this, 'register_team_meta' ), 10 );
 		add_action( 'init', array( $this, 'register_team_blocks' ), 10 );
 		add_action( 'init', array( $this, 'register_team_templates' ), 10 );
-		add_action( 'after_setup_theme', array( $this, 'register_team_image_sizes' ) );
+		add_action( 'init', array( $this, 'register_player_teams_tab' ), 12 );
+		// Extensions can start after `after_setup_theme` has run; waiting for it then would never register the sizes.
+		if ( did_action( 'after_setup_theme' ) ) {
+			$this->register_team_image_sizes();
+		} else {
+			add_action( 'after_setup_theme', array( $this, 'register_team_image_sizes' ) );
+		}
 		add_action( 'admin_post_clanbite_create_team', array( $this, 'handle_create_team' ) );
 		add_action( 'admin_post_nopriv_clanbite_create_team', array( $this, 'handle_create_team' ) );
 		add_action( 'admin_post_clanbite_save_team_manage', array( $this, 'handle_save_team_manage' ) );
@@ -549,6 +556,8 @@ class Teams extends Skeleton {
 	}
 
 	/**
+	 * Register teams player settings nav.
+	 *
 	 * @param array<string, array<string, string>> $items Nav items.
 	 * @return array<string, array<string, string>>
 	 */
@@ -562,6 +571,8 @@ class Teams extends Skeleton {
 	}
 
 	/**
+	 * Register teams player settings sub nav.
+	 *
 	 * @param array<string, array<string, string>> $items Sub nav items.
 	 * @return array<string, array<string, string>>
 	 */
@@ -824,6 +835,8 @@ class Teams extends Skeleton {
 	}
 
 	/**
+	 * Register team query vars.
+	 *
 	 * @param array<int|string, string> $vars Query vars.
 	 * @return array<int|string, string>
 	 */
@@ -1731,9 +1744,12 @@ class Teams extends Skeleton {
 			return 0;
 		}
 
+		// A deleted account can still be on the roster: do not count it.
+		cache_users( array_map( 'intval', array_keys( $map ) ) );
+
 		$n = 0;
-		foreach ( $map as $role ) {
-			if ( $exclude_banned && self::TEAM_ROLE_BANNED === $role ) {
+		foreach ( $map as $user_id => $role ) {
+			if ( ( $exclude_banned && self::TEAM_ROLE_BANNED === $role ) || ! get_userdata( (int) $user_id ) ) {
 				continue;
 			}
 			++$n;
@@ -2043,6 +2059,8 @@ class Teams extends Skeleton {
 	}
 
 	/**
+	 * Sync membership index for user team.
+	 *
 	 * @param int    $team_id Team post ID.
 	 * @param int    $user_id User ID.
 	 * @param string $role    Role slug.
@@ -2070,6 +2088,8 @@ class Teams extends Skeleton {
 	}
 
 	/**
+	 * Remove team from user membership index.
+	 *
 	 * @param int $team_id Team post ID.
 	 * @param int $user_id User ID.
 	 * @return void
@@ -2348,7 +2368,7 @@ class Teams extends Skeleton {
 		return array(
 			'success'  => true,
 			'message'  => __( 'You have joined the team!', 'clanbite' ),
-			'redirect' => $team_url ?: null,
+			'redirect' => '' !== (string) $team_url ? $team_url : null,
 		);
 	}
 
@@ -4227,7 +4247,7 @@ class Teams extends Skeleton {
 	 */
 	public function handle_create_team(): void {
 		if ( ! is_user_logged_in() ) {
-			wp_safe_redirect( wp_login_url( wp_get_referer() ?: home_url( '/' ) ) );
+			wp_safe_redirect( wp_login_url( wp_get_referer() ? wp_get_referer() : home_url( '/' ) ) );
 			exit;
 		}
 
@@ -4695,7 +4715,7 @@ class Teams extends Skeleton {
 	 * @return void
 	 */
 	protected function redirect_after_team_create( bool $success, string $code, int $team_id = 0 ): void {
-		$fallback = wp_get_referer() ?: $this->get_team_create_url();
+		$fallback = wp_get_referer() ? wp_get_referer() : $this->get_team_create_url();
 
 		if ( $success && $team_id > 0 ) {
 			$post = get_post( $team_id );
@@ -4991,6 +5011,32 @@ class Teams extends Skeleton {
 	 */
 	public function register_team_templates(): void {
 		$this->register_extension_templates( $this->get_team_templates() );
+	}
+
+	/**
+	 * Add the Teams tab to player profiles (`/players/{nicename}/teams/`), when the Teams setting is on.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @return void
+	 */
+	public function register_player_teams_tab(): void {
+		$settings = get_option( 'clanbite_teams_settings', array() );
+		if ( ! function_exists( 'clanbite_register_player_subpage' ) || ( is_array( $settings ) && array_key_exists( 'subpage_player_teams', $settings ) && ! $settings['subpage_player_teams'] ) ) {
+			return;
+		}
+
+		clanbite_register_player_subpage(
+			'teams',
+			array(
+				'label'          => __( 'Teams', 'clanbite' ),
+				'position'       => 18,
+				'capability'     => 'exist',
+				'public'         => true,
+				'player_choice'  => true,
+				'default_blocks' => '<!-- wp:clanbite/team-list {"source":"player-teams","layout":"cards","columns":3,"showCount":true,"showMemberCount":true,"perPage":24,"pagination":"load-more"} /-->',
+			)
+		);
 	}
 
 	/**

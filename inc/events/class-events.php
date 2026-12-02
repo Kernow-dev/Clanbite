@@ -161,8 +161,9 @@ final class Events {
 		clanbite_register_player_subpage(
 			'events',
 			array(
-				'label'    => __( 'Events', 'clanbite' ),
-				'position' => 20,
+				'label'         => __( 'Events', 'clanbite' ),
+				'position'      => 20,
+				'player_choice' => true,
 			)
 		);
 	}

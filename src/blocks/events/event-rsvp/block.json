@@ -7,6 +7,10 @@
 	"category": "clanbite",
 	"icon": "yes",
 	"description": "Lets members reply to an event, and can show who’s going.",
+	"keywords": ["attend", "going", "reply"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"attributes": {
 		"eventType": {

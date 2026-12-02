@@ -134,6 +134,132 @@ function clanbite_players_get_online_ids( int $viewer_id, int $minutes = 15, ?ar
 }
 
 /**
+ * How avatars show that a player is online, as chosen by the site owner.
+ *
+ * @since 1.11.0
+ *
+ * @return string `dot`, `ring` (inside the frame), `outer` (around the avatar) or `off`.
+ */
+function clanbite_players_online_indicator_style(): string {
+	$settings = get_option( 'clanbite_players_settings', array() );
+	$style    = is_array( $settings ) ? (string) ( $settings['player_online_indicator'] ?? 'dot' ) : 'dot';
+
+	/**
+	 * Filters how avatars show that a player is online.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param string $style `dot` (top right), `ring` (a ring inside the frame), `outer` (a ring around the avatar) or `off`.
+	 */
+	$style = (string) apply_filters( 'clanbite_players_online_indicator_style', $style );
+
+	return in_array( $style, array( 'dot', 'ring', 'outer', 'off' ), true ) ? $style : 'off';
+}
+
+/**
+ * Whether a player's avatar may show this viewer that the player is online.
+ *
+ * The player's own choice ("Who can see when you are online") decides. "Only me" turns the indicator off for everyone,
+ * the player included.
+ *
+ * @since 1.11.0
+ *
+ * @param int      $user_id   Player.
+ * @param int|null $viewer_id Person looking (0 when signed out). Default: the current user.
+ * @return bool
+ */
+function clanbite_players_is_online_to( int $user_id, ?int $viewer_id = null ): bool {
+	if ( $user_id < 1 ) {
+		return false;
+	}
+	$viewer_id = null === $viewer_id ? get_current_user_id() : $viewer_id;
+
+	/**
+	 * Filters how recently a player must have been seen to show as online on avatars.
+	 *
+	 * The time of a visit is saved at most every five minutes, so values under 5 are raised to 5.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param int $minutes Default 15.
+	 */
+	$minutes = max( 5, (int) apply_filters( 'clanbite_players_online_window', 15 ) );
+
+	// The time is cached with the user, and a feed full of people who are away costs nothing more.
+	$online = (int) get_user_meta( $user_id, CLANBITE_LAST_ACTIVE_META, true ) >= time() - $minutes * MINUTE_IN_SECONDS;
+	if ( $online ) {
+		static $audiences = array();
+		$visibility       = clanbite_players_get_online_visibility( $user_id );
+		$key              = "{$user_id}:{$viewer_id}:{$visibility}";
+		if ( ! isset( $audiences[ $key ] ) ) {
+			$audiences[ $key ] = 'only_me' !== $visibility && clanbite_players_viewer_in_audience( $visibility, $user_id, $viewer_id );
+		}
+		$online = $audiences[ $key ];
+	}
+
+	/**
+	 * Filters whether a player shows as online to a viewer.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param bool $online    Result of the last visit and the player's privacy choice.
+	 * @param int  $user_id   Player.
+	 * @param int  $viewer_id Person looking (0 when signed out).
+	 */
+	return (bool) apply_filters( 'clanbite_players_is_online_to', $online, $user_id, $viewer_id );
+}
+
+/**
+ * Whether one avatar shows the online indicator.
+ *
+ * @since 1.11.0
+ *
+ * @param array<string, mixed> $args    Avatar arguments (`type`, `context`, `viewer_id`, `show_online`, …).
+ * @param int                  $user_id Player.
+ * @return bool
+ */
+function clanbite_avatar_shows_online( array $args, int $user_id ): bool {
+	if ( 'player' !== ( $args['type'] ?? '' ) || false === ( $args['show_online'] ?? null ) || 'off' === clanbite_players_online_indicator_style() ) {
+		return false;
+	}
+	// The viewer's own menu would always say they are online.
+	if ( null === ( $args['show_online'] ?? null ) && 'user_nav' === ( $args['context'] ?? '' ) ) {
+		return false;
+	}
+
+	return clanbite_players_is_online_to( $user_id, (int) ( $args['viewer_id'] ?? get_current_user_id() ) );
+}
+
+/**
+ * Tell live-updating avatars (feed and forums) whether each author is online.
+ *
+ * Add-ons send authors to the browser with an `avatar_badge` object, which their avatars read.
+ *
+ * @since 1.11.0
+ *
+ * @param mixed $payload Author data.
+ * @param int   $user_id Author.
+ * @return mixed
+ */
+function clanbite_players_add_online_to_author( $payload, $user_id ) {
+	if ( ! is_array( $payload ) ) {
+		return $payload;
+	}
+	$badge              = isset( $payload['avatar_badge'] ) && is_array( $payload['avatar_badge'] ) ? $payload['avatar_badge'] : array();
+	$badge['is_online'] = clanbite_avatar_shows_online( array( 'type' => 'player' ), (int) $user_id );
+	// With nothing else to show, the ring and badge stay hidden.
+	$payload['avatar_badge'] = $badge + array(
+		'hide_ring'  => true,
+		'hide_badge' => true,
+	);
+
+	return $payload;
+}
+// After Ranks, which replaces the badge object.
+add_filter( 'clanbite_social_kit_rest_author', 'clanbite_players_add_online_to_author', 50, 2 );
+add_filter( 'clanbite_forums_rest_author', 'clanbite_players_add_online_to_author', 50, 2 );
+
+/**
  * Register the "Players online" list and number.
  *
  * @since 1.10.0

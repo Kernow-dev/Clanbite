@@ -8,6 +8,7 @@
 	"icon": "smiley",
 	"description": "Displays the player's cover image.",
 	"example": {},
+	"keywords": ["banner", "header image", "profile"],
 	"textdomain": "clanbite",
 	"attributes": {
 		"id": {

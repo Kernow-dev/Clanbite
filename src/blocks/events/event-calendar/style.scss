@@ -15,7 +15,7 @@
 	width: 100%;
 	max-width: 100%;
 	border: 1px solid var(--cal-border);
-	border-radius: 8px;
+	border-radius: var(--clanbite-radius-medium, 8px);
 	padding: 1rem;
 	background: var(--cal-bg);
 }
@@ -88,7 +88,7 @@
 	gap: 1px;
 	background: var(--cal-border);
 	border: 1px solid var(--cal-border);
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	overflow: hidden;
 }
 
@@ -211,7 +211,7 @@ span.clanbite-event-calendar__list-title {
 .clanbite-event-calendar__skel-grid {
 	background: var(--cal-border);
 	border: 1px solid var(--cal-border);
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	overflow: hidden;
 }
 
@@ -242,7 +242,7 @@ span.clanbite-event-calendar__list-title {
 
 .clanbite-event-calendar__skeleton-week-col {
 	border: 1px solid var(--cal-border);
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	padding: 0.5rem;
 	background: var(--cal-bg);
 }
@@ -297,7 +297,7 @@ span.clanbite-event-calendar__list-title {
 
 .clanbite-event-calendar__week-day {
 	border: 1px solid var(--cal-border);
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	padding: 0.5rem;
 	font-size: 0.875rem;
 }
@@ -346,5 +346,5 @@ span.clanbite-event-calendar__list-title {
 .clanbite-event-calendar-editor {
 	padding: 1rem;
 	border: 1px dashed var(--cal-border);
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 }

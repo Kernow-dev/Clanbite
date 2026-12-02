@@ -31,6 +31,35 @@ class Maintenance {
 	}
 
 	/**
+	 * Clanbite's avatar image sizes were never registered, so saving the settings replaced the chosen sizes with
+	 * WordPress's 150 pixel thumbnail and every avatar was served that small. The settings go back to Clanbite's sizes, and
+	 * the missing sizes of existing avatars are made in the background.
+	 *
+	 * @return void
+	 */
+	private static function run_5(): void {
+		$areas = array(
+			'clanbite_players_settings' => array( 'player_avatar_image_size_', 'clanbite-avatar-' ),
+			'clanbite_teams_settings'   => array( 'team_avatar_image_size_', 'clanbite-team-avatar-' ),
+		);
+		foreach ( $areas as $option => $names ) {
+			$settings = get_option( $option, null );
+			if ( ! is_array( $settings ) ) {
+				continue;
+			}
+			foreach ( array( 'large', 'medium', 'small' ) as $preset ) {
+				if ( 'thumbnail' === ( $settings[ $names[0] . $preset ] ?? '' ) ) {
+					$settings[ $names[0] . $preset ] = $names[1] . $preset;
+				}
+			}
+			update_option( $option, $settings );
+		}
+		if ( ! wp_next_scheduled( 'clanbite_rebuild_avatar_sizes' ) ) {
+			wp_schedule_single_event( time() + 10, 'clanbite_rebuild_avatar_sizes' );
+		}
+	}
+
+	/**
 	 * Initial public release: flush rewrite rules so virtual routes and CPT rules resolve.
 	 *
 	 * @return void

@@ -7,6 +7,10 @@
 	"category": "clanbite",
 	"icon": "list-view",
 	"description": "Upcoming events for a team or group.",
+	"keywords": ["upcoming", "schedule", "agenda"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"attributes": {
 		"scopeType": {

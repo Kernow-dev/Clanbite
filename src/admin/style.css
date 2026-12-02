@@ -632,7 +632,10 @@ body.toplevel_page_clanbite .components-modal__frame .components-input-control__
 	background: transparent;
 }
 
-/* A repeater never grows past its card: the fieldset may shrink, long values wrap, and a wide table scrolls. */
+/*
+ * A repeater never grows past its card: the fieldset may shrink, long
+ * values wrap, and a wide table scrolls.
+ */
 .clanbite-field-repeater,
 .clanbite-field-repeater fieldset {
 	min-width: 0;

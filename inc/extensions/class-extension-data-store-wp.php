@@ -16,7 +16,10 @@ defined( 'ABSPATH' ) || exit;
 class Data_Store_WP extends Abstract_Extension_Data_Store {
 
 	/**
-	 * {@inheritDoc}
+	 * Read an extension's stored data.
+	 *
+	 * @param string $extension_slug Extension slug.
+	 * @return array
 	 */
 	public function read( string $extension_slug ): array {
 		$extension_slug = $this->normalize_extension_slug( $extension_slug );
@@ -28,7 +31,11 @@ class Data_Store_WP extends Abstract_Extension_Data_Store {
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Store data for an extension that has none yet.
+	 *
+	 * @param string $extension_slug Extension slug.
+	 * @param array  $data Data to store.
+	 * @return bool
 	 */
 	public function create( string $extension_slug, array $data ): bool {
 		$extension_slug = $this->normalize_extension_slug( $extension_slug );
@@ -44,7 +51,11 @@ class Data_Store_WP extends Abstract_Extension_Data_Store {
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Replace an extension's stored data.
+	 *
+	 * @param string $extension_slug Extension slug.
+	 * @param array  $data Data to store.
+	 * @return bool
 	 */
 	public function update( string $extension_slug, array $data ): bool {
 		$extension_slug              = $this->normalize_extension_slug( $extension_slug );
@@ -55,7 +66,10 @@ class Data_Store_WP extends Abstract_Extension_Data_Store {
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Delete an extension's stored data.
+	 *
+	 * @param string $extension_slug Extension slug.
+	 * @return bool
 	 */
 	public function delete( string $extension_slug ): bool {
 		$extension_slug = $this->normalize_extension_slug( $extension_slug );

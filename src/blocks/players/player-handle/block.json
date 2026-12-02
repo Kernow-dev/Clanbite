@@ -7,6 +7,9 @@
 	"category": "clanbite-players",
 	"icon": "nametag",
 	"description": "The player’s @username, which people can use to mention them.",
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"keywords": [
 		"@",

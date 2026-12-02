@@ -1,8 +1,11 @@
 @use "../../shared/styles/reduced-motion";
 
 .wp-block-clanbite-event-create-form {
+
+	/* Keep the padding and border inside the theme's content width. */
+	box-sizing: border-box;
 	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
-	border-radius: 6px;
+	border-radius: var(--clanbite-radius-medium, 6px);
 	padding: 1rem;
 }
 
@@ -27,7 +30,7 @@
 	font: inherit;
 	cursor: pointer;
 	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
-	border-radius: 6px;
+	border-radius: var(--clanbite-radius-medium, 6px);
 	background: var(--clanbite-surface-alt, color-mix(in srgb, currentcolor 6%, transparent));
 	color: inherit;
 	transition:
@@ -171,7 +174,7 @@
 	font: inherit;
 	cursor: pointer;
 	text-align: center;
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
 	background: var(--clanbite-surface, Canvas);
 	color: inherit;
@@ -199,13 +202,13 @@
 
 .clanbite-event-create-form__msg {
 	padding: 0.75rem;
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	background: color-mix(in srgb, currentcolor 6%, transparent);
 }
 
 .clanbite-event-create-form--locked {
 	padding: 0.75rem;
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	background: color-mix(in srgb, currentcolor 6%, transparent);
 }
 
@@ -217,7 +220,7 @@
 .clanbite-event-create-form__success {
 	margin-top: 1rem;
 	padding: 1rem 1.25rem;
-	border-radius: 6px;
+	border-radius: var(--clanbite-radius-medium, 6px);
 	border: 1px solid var(--clanbite-success, #00a32a);
 	background: color-mix(in srgb, var(--clanbite-success, #00a32a) 8%, transparent);
 	outline: none;
@@ -241,7 +244,7 @@
 	margin: 1rem 0 0;
 	padding: 0.75rem 1rem;
 	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
-	border-radius: 6px;
+	border-radius: var(--clanbite-radius-medium, 6px);
 	background: var(--clanbite-surface-alt, color-mix(in srgb, currentcolor 6%, transparent));
 }
 
@@ -261,7 +264,7 @@
 	margin: 1rem 0 0;
 	padding: 0.75rem 1rem;
 	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 20%, transparent));
-	border-radius: 8px;
+	border-radius: var(--clanbite-radius-medium, 8px);
 }
 
 .clanbite-event-create-form__invites[hidden] {

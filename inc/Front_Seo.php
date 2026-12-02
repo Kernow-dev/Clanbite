@@ -51,6 +51,11 @@ final class Front_Seo {
 
 		add_action( 'wp_head', array( self::class, 'output_head' ), 4 );
 		add_filter( 'document_title_parts', array( self::class, 'filter_document_title_parts' ), 15, 1 );
+		// SEO plugins write their own titles ("Name, Author at Site" for a profile), so player pages are set after theirs.
+		add_filter( 'pre_get_document_title', array( self::class, 'filter_player_full_title' ), 100 );
+		foreach ( array( 'wpseo_title', 'wpseo_opengraph_title', 'wpseo_twitter_title', 'rank_math/frontend/title', 'rank_math/opengraph/facebook/title', 'rank_math/opengraph/twitter/title', 'aioseo_title', 'the_seo_framework_title_from_generation' ) as $hook ) {
+			add_filter( $hook, array( self::class, 'filter_player_full_title' ), 100 );
+		}
 		add_filter( 'wp_robots', array( self::class, 'filter_wp_robots' ), 10, 1 );
 	}
 
@@ -79,6 +84,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Output open graph.
+	 *
 	 * @return bool
 	 */
 	private static function output_open_graph(): bool {
@@ -91,6 +98,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Output json ld.
+	 *
 	 * @return bool
 	 */
 	private static function output_json_ld(): bool {
@@ -103,6 +112,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Output site graph.
+	 *
 	 * @return bool
 	 */
 	private static function output_site_graph(): bool {
@@ -118,6 +129,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Major seo plugin active.
+	 *
 	 * @return bool
 	 */
 	private static function major_seo_plugin_active(): bool {
@@ -128,6 +141,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Filter wp robots.
+	 *
 	 * @param array<string, string> $robots Robots directives.
 	 * @return array<string, string>
 	 */
@@ -150,6 +165,83 @@ final class Front_Seo {
 	}
 
 	/**
+	 * The whole title of a player's page, for example "BettyBlue, Player on My Clan", or with the site's own word for a player.
+	 *
+	 * A subpage starts with its name: "Events: BettyBlue, Player on My Clan".
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param int $player_id Player.
+	 * @return string Plain text; empty when the player does not exist.
+	 */
+	public static function player_page_title( int $player_id ): string {
+		$user = get_userdata( $player_id );
+		if ( ! $user instanceof \WP_User ) {
+			return '';
+		}
+
+		$title = sprintf(
+			/* translators: 1: player name, 2: the word for a player, 3: site name. */
+			__( '%1$s, %2$s on %3$s', 'clanbite' ),
+			$user->display_name,
+			// The site's own word is used here when one is set.
+			__( 'Player', 'clanbite' ),
+			wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES )
+		);
+		$section = self::player_subpage_title_fragment( $player_id );
+		if ( '' !== $section ) {
+			/* translators: 1: page name such as Events, 2: the player page title. */
+			$title = sprintf( __( '%1$s: %2$s', 'clanbite' ), $section, $title );
+		}
+
+		/**
+		 * Filters the title of a player's page, as used for the browser tab and shared links.
+		 *
+		 * @since 1.11.0
+		 *
+		 * @param string $title     Title.
+		 * @param int    $player_id Player.
+		 */
+		return (string) apply_filters( 'clanbite_player_page_title', $title, $player_id );
+	}
+
+	/**
+	 * Use the player page title in place of the one WordPress or an SEO plugin made.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param mixed $title Title so far.
+	 * @return mixed
+	 */
+	public static function filter_player_full_title( $title ) {
+		$player_id = self::viewed_player_id();
+		if ( $player_id < 1 ) {
+			return $title;
+		}
+		$ours = self::player_page_title( $player_id );
+
+		return '' !== $ours ? $ours : $title;
+	}
+
+	/**
+	 * The player whose public page is being viewed (not account settings).
+	 *
+	 * @return int 0 on any other request.
+	 */
+	private static function viewed_player_id(): int {
+		if ( ! self::is_request_supported() || ! did_action( 'wp' ) || (int) get_query_var( 'players_settings' ) || (int) get_query_var( 'clanbite_players_directory' ) ) {
+			return 0;
+		}
+		if ( ! get_queried_object() instanceof \WP_User || ! function_exists( 'clanbite_player_profile_context_user_id' ) ) {
+			return 0;
+		}
+
+		return (int) clanbite_player_profile_context_user_id();
+	}
+
+	/**
+	 * Filter document title parts.
+	 *
 	 * @param array<string, string> $title Document title parts.
 	 * @return array<string, string>
 	 */
@@ -209,6 +301,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Player subpage title fragment.
+	 *
 	 * @param int $player_id Profile owner user ID.
 	 * @return string Fragment or empty when on main profile.
 	 */
@@ -227,6 +321,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Output head.
+	 *
 	 * @return void
 	 */
 	public static function output_head(): void {
@@ -279,6 +375,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Print site json ld.
+	 *
 	 * @return void
 	 */
 	private static function print_site_json_ld(): void {
@@ -338,6 +436,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Print players directory seo.
+	 *
 	 * @return void
 	 */
 	private static function print_players_directory_seo(): void {
@@ -369,6 +469,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Print player seo.
+	 *
 	 * @param int $user_id User ID.
 	 * @return void
 	 */
@@ -398,7 +500,7 @@ final class Front_Seo {
 		}
 
 		if ( self::output_open_graph() ) {
-			self::print_og_and_twitter( $display, $description, $url, 'profile', $image );
+			self::print_og_and_twitter( self::player_page_title( $user_id ), $description, $url, 'profile', $image );
 		}
 
 		if ( ! self::output_json_ld() ) {
@@ -462,6 +564,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Collect player same as.
+	 *
 	 * @param int $user_id User ID.
 	 * @return list<string>
 	 */
@@ -496,6 +600,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Print team seo.
+	 *
 	 * @param \WP_Post $post Team post.
 	 * @return void
 	 */
@@ -578,6 +684,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Print group seo.
+	 *
 	 * @param \WP_Post $post Group post (`clanbite_group`).
 	 * @return void
 	 */
@@ -768,6 +876,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Print og and twitter.
+	 *
 	 * @param string $title OG title.
 	 * @param string $description Plain text description.
 	 * @param string $url Canonical URL.
@@ -804,6 +914,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Print json ld script.
+	 *
 	 * @param array<string, mixed> $data Schema payload.
 	 * @return void
 	 */
@@ -833,6 +945,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Trim description.
+	 *
 	 * @param string $text Plain text.
 	 * @return string
 	 */
@@ -845,6 +959,8 @@ final class Front_Seo {
 	}
 
 	/**
+	 * Strip nulls deep.
+	 *
 	 * @param array<int|string, mixed> $data Data.
 	 * @return array<int|string, mixed>
 	 */

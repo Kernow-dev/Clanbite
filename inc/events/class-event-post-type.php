@@ -234,6 +234,8 @@ final class Event_Post_Type {
 	}
 
 	/**
+	 * Sanitize scope.
+	 *
 	 * @param mixed $value Raw value.
 	 * @return string
 	 */
@@ -243,6 +245,8 @@ final class Event_Post_Type {
 	}
 
 	/**
+	 * Sanitize mode.
+	 *
 	 * @param mixed $value Raw value.
 	 * @return string
 	 */
@@ -252,6 +256,8 @@ final class Event_Post_Type {
 	}
 
 	/**
+	 * Sanitize visibility.
+	 *
 	 * @param mixed $value Raw value.
 	 * @return string
 	 */
@@ -269,6 +275,8 @@ final class Event_Post_Type {
 	}
 
 	/**
+	 * Sanitize attendees visibility.
+	 *
 	 * @param mixed $value Raw value.
 	 * @return string
 	 */
@@ -279,6 +287,8 @@ final class Event_Post_Type {
 	}
 
 	/**
+	 * Sanitize datetime gmt.
+	 *
 	 * @param mixed $value Raw value.
 	 * @return string
 	 */
