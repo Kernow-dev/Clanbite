@@ -8,7 +8,7 @@
 	&.wp-block-clanbite-team-profile-nav &__list {
 		align-items: center;
 		background: var(--clanbite-profile-nav-bar-bg, var(--clanbite-chip-bg, rgba(0, 0, 0, 0.06)));
-		border-radius: 0.5rem;
+		border-radius: var(--clanbite-radius-medium, 0.5rem);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: row;
@@ -35,7 +35,7 @@
 
 	&.wp-block-clanbite-team-profile-nav &__link {
 		background: transparent;
-		border-radius: 0.35rem;
+		border-radius: var(--clanbite-radius-medium, 0.35rem);
 		color: inherit;
 		display: inline-block;
 		font-size: 0.9rem;
@@ -58,6 +58,6 @@
 .clanbite-team-profile-nav--editor {
 	padding: 0.35rem 0;
 	border: 1px dashed color-mix(in srgb, currentcolor 28%, transparent);
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 }
 

@@ -85,6 +85,17 @@ function clanbite_block_fragment_allowed_html(): array {
 	if ( null === $base_allowed ) {
 		$allowed = wp_kses_allowed_html( 'post' );
 
+		// Core's post list drops these, which would leave high resolution screens with the smallest picture.
+		$allowed['img'] = array_merge(
+			(array) ( $allowed['img'] ?? array() ),
+			array(
+				'srcset'        => true,
+				'sizes'         => true,
+				'decoding'      => true,
+				'fetchpriority' => true,
+			)
+		);
+
 		// Inline SVG used by Clanbite blocks (caret icons, social glyphs). Core post lists omit svg/path.
 		$svg_shared = array(
 			'class'       => true,

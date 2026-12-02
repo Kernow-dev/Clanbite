@@ -311,3 +311,71 @@ add_action( 'init', 'clanbite_register_image_upload_script', 5 );
 function clanbite_enqueue_image_upload(): void {
 	wp_enqueue_script( 'clanbite-image-upload' );
 }
+
+/**
+ * `srcset` and `sizes` for a cover image, so a phone does not download the full picture and a wide or high resolution
+ * screen still gets every pixel it needs.
+ *
+ * @since 1.11.0
+ *
+ * @param int    $attachment_id Cover image.
+ * @param string $url           Address the cover uses. Nothing is returned when it is not one of this image's files, for
+ *                              example a default cover or one a filter supplies.
+ * @param float  $zoom          How far the cover is zoomed in (1 or more).
+ * @return array<string, string> `srcset` and `sizes`, or nothing.
+ */
+function clanbite_cover_srcset_attributes( int $attachment_id, string $url, float $zoom = 1.0 ): array {
+	$meta = $attachment_id > 0 ? wp_get_attachment_metadata( $attachment_id ) : false;
+	if ( ! is_array( $meta ) || empty( $meta['width'] ) || empty( $meta['height'] ) || (string) wp_get_attachment_url( $attachment_id ) !== $url ) {
+		return array();
+	}
+	$srcset = wp_calculate_image_srcset( array( (int) $meta['width'], (int) $meta['height'] ), $url, $meta, $attachment_id );
+	if ( ! $srcset ) {
+		return array();
+	}
+	$zoom = max( 1.0, $zoom );
+	// A cover fills its box, so on a narrow screen a wide picture is shown wider than the screen: about 240 pixels tall.
+	$narrow = (int) round( 240 * (int) $meta['width'] / (int) $meta['height'] * $zoom );
+
+	return array(
+		'srcset' => $srcset,
+		'sizes'  => sprintf( '(max-width: 600px) max(%1$dvw, %2$dpx), (max-width: 1280px) %1$dvw, %3$dpx', (int) round( 100 * $zoom ), $narrow, (int) round( 1280 * $zoom ) ),
+	);
+}
+
+/**
+ * The `srcset`, `sizes` and loading attributes of a cover `<img>`, ready to print.
+ *
+ * The first cover on a page is the header picture, usually the largest thing on screen, so it loads at once with high
+ * priority. Any further covers load as they are scrolled to.
+ *
+ * @since 1.11.0
+ *
+ * @param int    $attachment_id Cover image.
+ * @param string $url           Address the cover uses.
+ * @param float  $zoom          Zoom.
+ * @return string Escaped attributes, starting with a space.
+ */
+function clanbite_cover_image_attributes( int $attachment_id, string $url, float $zoom = 1.0 ): string {
+	static $covers = 0;
+	++$covers;
+
+	$load = 1 === $covers ? array( 'fetchpriority' => 'high' ) : array( 'loading' => 'lazy' );
+
+	/**
+	 * Filters how a cover image loads.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param array<string, string> $load  `fetchpriority` or `loading` attributes.
+	 * @param int                   $count Which cover this is on the page, starting at 1.
+	 */
+	$load  = (array) apply_filters( 'clanbite_cover_image_loading', $load, $covers );
+	$attrs = clanbite_cover_srcset_attributes( $attachment_id, $url, $zoom ) + array_intersect_key( $load, array_flip( array( 'loading', 'fetchpriority' ) ) ) + array( 'decoding' => 'async' );
+	$html  = '';
+	foreach ( $attrs as $name => $value ) {
+		$html .= ' ' . $name . '="' . esc_attr( (string) $value ) . '"';
+	}
+
+	return $html;
+}

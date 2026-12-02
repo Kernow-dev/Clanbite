@@ -7,6 +7,10 @@
 	"category": "clanbite-teams",
 	"icon": "format-quote",
 	"description": "Displays the team motto.",
+	"keywords": ["slogan", "tagline", "clan"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"postTypes": [ "clanbite_team" ],
 	"usesContext": [ "postId", "postType" ],

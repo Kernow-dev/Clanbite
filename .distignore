@@ -38,3 +38,16 @@ vendor/wp-coding-standards/
 /DESIGN-SYSTEM.md
 tests/
 /SECURITY.md
+
+# Dev-only files.
+.stylelintignore
+.npmrc
+.DS_Store
+/.wordpress-org/
+phpstan-bootstrap.php
+vitest.config.mjs
+.cursor
+.idea
+.gitignore
+.distignore
+.vscode

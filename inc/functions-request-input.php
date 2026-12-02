@@ -72,7 +72,7 @@ function clanbite_get_canonical_request_path(): string {
  * @param string $default Default when missing.
  * @return string
  */
-function clanbite_request_post_text( string $key, string $default = '' ): string {
+function clanbite_request_post_text( string $key, string $default = '' ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames -- Public signature; renaming would break callers using named arguments.
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- Caller verified nonce/caps; see file header.
 	if ( ! isset( $_POST[ $key ] ) ) {
 		return $default;
@@ -89,7 +89,7 @@ function clanbite_request_post_text( string $key, string $default = '' ): string
  * @param string $default Default when missing.
  * @return string
  */
-function clanbite_request_post_html( string $key, string $default = '' ): string {
+function clanbite_request_post_html( string $key, string $default = '' ): string { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames -- Public signature; renaming would break callers using named arguments.
 	// phpcs:disable WordPress.Security.NonceVerification.Missing -- Caller verified nonce/caps; see file header.
 	if ( ! isset( $_POST[ $key ] ) ) {
 		return $default;
@@ -110,7 +110,7 @@ function clanbite_request_post_html( string $key, string $default = '' ): string
  * @param int    $default Default when missing or invalid.
  * @return int
  */
-function clanbite_request_post_absint( string $key, int $default = 0 ): int {
+function clanbite_request_post_absint( string $key, int $default = 0 ): int { // phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames -- Public signature; renaming would break callers using named arguments.
 	// phpcs:disable WordPress.Security.NonceVerification.Missing,PluginCheck.Security.VerifyNonce -- Caller verifies nonce before POST reads; cannot embed nonce action inside generic helper.
 	if ( ! isset( $_POST[ $key ] ) ) {
 		return $default;

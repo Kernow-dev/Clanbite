@@ -41,7 +41,7 @@
 // Dialog box
 .clanbite-modal__dialog {
 	background: var(--wp--preset--color--base, #fff);
-	border-radius: 8px;
+	border-radius: var(--clanbite-radius-medium, 8px);
 	max-width: 600px;
 	width: 100%;
 	max-height: 90vh;

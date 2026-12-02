@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- A command line script: console is its output. */
 /**
  * Adds clanbiteBlockIconFromMetadata to every block index.js registration.
  */

@@ -7,6 +7,10 @@
 	"category": "clanbite-players",
 	"icon": "admin-settings",
 	"description": "A link to account settings, shown to players on their own profile.",
+	"keywords": ["account", "edit profile"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
 	"attributes": {

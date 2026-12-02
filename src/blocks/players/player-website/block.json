@@ -7,6 +7,10 @@
 	"category": "clanbite-players",
 	"icon": "admin-links",
 	"description": "The player’s website, with an optional link.",
+	"keywords": ["link", "url", "profile"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

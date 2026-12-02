@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- A command line script: console is its output. */
 /**
  * Copy Flagpack medium SVGs into assets/flags (lowercase filenames).
  * Run after `npm install`. See assets/flags/ATTRIBUTION.txt for license.

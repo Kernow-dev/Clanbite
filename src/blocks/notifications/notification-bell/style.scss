@@ -87,7 +87,7 @@
 	max-width: calc(100vw - 32px);
 	background: var(--notification-bg);
 	border: 1px solid var(--notification-border);
-	border-radius: 8px;
+	border-radius: var(--clanbite-radius-medium, 8px);
 	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 	z-index: 100000;
 	overflow: hidden;
@@ -367,7 +367,7 @@
 	padding: 20px 24px;
 	background: var(--notification-bg);
 	color: var(--notification-text);
-	border-radius: 8px;
+	border-radius: var(--clanbite-radius-medium, 8px);
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
 }
 
@@ -396,7 +396,7 @@
 	padding: 8px 16px;
 	font-size: 13px;
 	font-weight: 500;
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	cursor: pointer;
 	transition: background-color 0.15s ease, border-color 0.15s ease;
 
@@ -424,5 +424,15 @@
 	&:hover {
 		background: color-mix(in srgb, var(--notification-accent) 85%, #000);
 		border-color: color-mix(in srgb, var(--notification-accent) 85%, #000);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.clanbite-notification-bell *,
+	.clanbite-notification-bell *::before,
+	.clanbite-notification-bell *::after {
+		animation: none !important;
+		transition: none !important;
 	}
 }

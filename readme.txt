@@ -2,9 +2,9 @@
 Contributors: kernowdev
 Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
-Tested up to: 7.2
+Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,6 +38,7 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 * A public profile for every player, plus a player directory
 * Avatars and cover images that players can drag and zoom into position
 * Circle, square or hexagon avatars
+* An online dot or ring on avatars, which each player can hide
 * Tagline, bio, location, birthday, website and social links
 * Profile settings that players manage from the front of your site
 
@@ -206,6 +207,28 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 4. The Extensions settings screen: switch on only the features your community needs.
 
 == Changelog ==
+
+= 1.11.0 - 2026-12-02 =
+* New: original artwork for the default player and team avatars and cover images.
+* Fixed: the notifications page now uses your theme’s content width.
+* Fixed: on block themes, a match page now uses your theme’s header and footer, and you can edit it in the Site Editor. The Match card block shows the match on the page, or each one in a Query Loop.
+* Fixed: a theme’s own player or team profile header file is now used.
+* Fixed: on classic themes the players directory could show the wrong template.
+* Fixed: some light boxes and hard-to-read messages on dark themes.
+* For theme designers: corner sizes can now be changed with --clanbite-radius-small, -medium and -large. Nothing looks different until you set them.
+* Faster: cover images now come in several sizes, so phones no longer download the full picture. Player cards use small copies.
+* Faster: far fewer background checks while a page sits idle.
+* Blocks now show a preview in the block inserter, and searching finds them by more words.
+* Accessibility: the notification bell icon is hidden from screen readers, and its animation stops if you ask for less motion.
+* Fixed: team member counts could include deleted accounts.
+* Fixed: avatars looked soft. Clanbite’s avatar sizes were never created, so every avatar was served as a 150 pixel thumbnail. Avatars now come in several sizes, so high resolution screens load a sharp one; the cropped avatar is 1,024 pixels, cut from your original where possible and compressed much less. Existing avatars are rebuilt in the background after updating.
+* New: a Teams tab on player profiles. Turn it off in the Teams settings, and each player can choose who sees their Teams and Events tabs under Privacy.
+* New for developers: profile tabs that visitors can open, with their own editable page template and a per-player “who can see it” choice.
+* New: player avatars can show who’s online, with a green dot, or a soft green glow, inside the avatar or around the outside of it. Choose the style, or turn it off, under the Players settings.
+* Each player’s “Who can see when you are online” setting decides who sees it, and “Only me” hides it. Feed and forum avatars show it too.
+* Players with the site open now stay online while their notifications are checked.
+* Changed: player pages are titled with the player’s name, your word for a player and your site’s name, for example “BettyBlue, Player on My Clan”, including when an SEO plugin such as Yoast is active.
+* Changed: the choices for who sees your birthday, your age and your online status are now on a Privacy tab in player settings, which sites have with or without Social Kit.
 
 = 1.10.0 - 2026-11-30 =
 * Clearer, plainer wording in settings, help text, block descriptions and messages.
@@ -379,6 +402,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Unified maintenance step and database schema versioning for new installs.
 
 == Upgrade Notice ==
+
+= 1.11.0 =
+Avatars can now show who’s online. Use Clanbite add-ons and have 1.6.10 or earlier? First install the free Add-on Manager from clanbite.com, or add-ons stop updating.
 
 = 1.10.0 =
 New blocks and birthday privacy. Use Clanbite add-ons and have 1.6.10 or earlier? First install the free Add-on Manager from clanbite.com, or add-ons stop updating. Two-way challenges will be off until enabled in General settings.

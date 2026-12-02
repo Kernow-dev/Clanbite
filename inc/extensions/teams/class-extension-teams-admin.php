@@ -73,6 +73,7 @@ class Admin extends Abstract_Settings {
 				'team_name_wordban_custom_list' => '',
 				'global_auto_join_team_ids'     => \clanbite_teams_global_auto_join_team_ids(),
 				'allow_self_join'               => false,
+				'subpage_player_teams'          => true,
 				'team_avatar_image_size_large'  => 'clanbite-team-avatar-large',
 				'team_avatar_image_size_medium' => 'clanbite-team-avatar-medium',
 				'team_avatar_image_size_small'  => 'clanbite-team-avatar-small',
@@ -141,6 +142,13 @@ class Admin extends Abstract_Settings {
 							'type'        => 'checkbox',
 							'description' => __( 'Adds a “Join team” button to teams set to “Open join”. Teams that haven’t chosen how people join stay closed.', 'clanbite' ),
 							'default'     => false,
+							'sanitize'    => 'rest_sanitize_boolean',
+						),
+						'subpage_player_teams'          => array(
+							'label'       => __( 'Teams tab on player profiles', 'clanbite' ),
+							'type'        => 'checkbox',
+							'description' => __( 'Adds a tab listing a player’s teams. Each player can choose who sees it.', 'clanbite' ),
+							'default'     => true,
 							'sanitize'    => 'rest_sanitize_boolean',
 						),
 						'global_auto_join_team_ids'     => array(
@@ -362,6 +370,8 @@ class Admin extends Abstract_Settings {
 	}
 
 	/**
+	 * Sanitize team avatar size large.
+	 *
 	 * @param mixed $value Raw setting.
 	 * @return string
 	 */
@@ -372,6 +382,8 @@ class Admin extends Abstract_Settings {
 	}
 
 	/**
+	 * Sanitize team avatar size medium.
+	 *
 	 * @param mixed $value Raw setting.
 	 * @return string
 	 */
@@ -382,6 +394,8 @@ class Admin extends Abstract_Settings {
 	}
 
 	/**
+	 * Sanitize team avatar size small.
+	 *
 	 * @param mixed $value Raw setting.
 	 * @return string
 	 */

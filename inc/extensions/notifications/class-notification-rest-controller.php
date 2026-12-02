@@ -284,6 +284,10 @@ final class Notification_Rest_Controller extends WP_REST_Controller {
 	 */
 	public function poll_updates( $request ): WP_REST_Response {
 		$user_id = get_current_user_id();
+		// Someone with the site open is still online. Hidden tabs do not poll, and the time is saved at most every five minutes.
+		if ( function_exists( 'clanbite_players_touch_last_active' ) ) {
+			clanbite_players_touch_last_active();
+		}
 		$since   = $request->get_param( 'since' );
 		$last_id = $request->get_param( 'last_id' );
 		$timeout = min( self::MAX_POLL_WAIT, max( 1, $request->get_param( 'timeout' ) ) );

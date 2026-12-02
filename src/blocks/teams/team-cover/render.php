@@ -81,7 +81,7 @@ $wrapper_attributes = get_block_wrapper_attributes(
 
 echo wp_kses(
 	'<div ' . $wrapper_attributes . '>'
-	. '<div class="clanbite-cover__media-clip">' . '<img class="clanbite-cover__media" src="' . esc_url( $url ) . '" alt="' . esc_attr( $cover_alt ) . '" loading="lazy" decoding="async" /></div>'
+	. '<div class="clanbite-cover__media-clip"><img class="clanbite-cover__media" src="' . esc_url( $url ) . '" alt="' . esc_attr( $cover_alt ) . '"' . ( function_exists( 'clanbite_cover_image_attributes' ) ? clanbite_cover_image_attributes( $cover_id, (string) $url ) : ' loading="lazy" decoding="async"' ) . ' /></div>'
 	. '<div class="clanbite-cover__content">'
 	. wp_kses( $content, clanbite_block_fragment_allowed_html() )
 	. '</div></div>',

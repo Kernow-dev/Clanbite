@@ -91,6 +91,7 @@ class Admin extends Abstract_Settings {
 				'player_avatar_image_size_medium' => 'clanbite-avatar-medium',
 				'player_avatar_image_size_small'  => 'clanbite-avatar-small',
 				'player_avatar_shape'             => 'circle',
+				'player_online_indicator'         => 'dot',
 			)
 		);
 	}
@@ -157,7 +158,7 @@ class Admin extends Abstract_Settings {
 			'avatar_appearance' => array(
 				'title'  => __( 'Player avatar appearance', 'clanbite' ),
 				'fields' => array(
-					'player_avatar_shape' => array(
+					'player_avatar_shape'     => array(
 						'label'       => __( 'Avatar shape', 'clanbite' ),
 						'type'        => 'avatar_shape_radio',
 						'description' => __( 'The shape of all player avatars. Progress rings and rank icons change to match.', 'clanbite' ),
@@ -177,6 +178,19 @@ class Admin extends Abstract_Settings {
 							),
 						),
 						'sanitize'    => array( $this, 'sanitize_player_avatar_shape' ),
+					),
+					'player_online_indicator' => array(
+						'label'       => __( 'Show who’s online', 'clanbite' ),
+						'type'        => 'select',
+						'description' => __( 'Marks the avatars of players seen in the last 15 minutes. Each player chooses who can see this under Privacy in their settings, or chooses “Only me” to hide it.', 'clanbite' ),
+						'default'     => 'dot',
+						'options'     => array(
+							'dot'   => __( 'Green dot, top right', 'clanbite' ),
+							'ring'  => __( 'Green ring inside the avatar', 'clanbite' ),
+							'outer' => __( 'Green ring around the outside of the avatar', 'clanbite' ),
+							'off'   => __( 'Don’t show it on avatars', 'clanbite' ),
+						),
+						'sanitize'    => array( $this, 'sanitize_player_online_indicator' ),
 					),
 				),
 			),
@@ -279,6 +293,8 @@ class Admin extends Abstract_Settings {
 	}
 
 	/**
+	 * Sanitize player avatar size large.
+	 *
 	 * @param mixed $value Raw setting.
 	 * @return string
 	 */
@@ -289,6 +305,8 @@ class Admin extends Abstract_Settings {
 	}
 
 	/**
+	 * Sanitize player avatar size medium.
+	 *
 	 * @param mixed $value Raw setting.
 	 * @return string
 	 */
@@ -299,6 +317,8 @@ class Admin extends Abstract_Settings {
 	}
 
 	/**
+	 * Sanitize player avatar size small.
+	 *
 	 * @param mixed $value Raw setting.
 	 * @return string
 	 */
@@ -320,6 +340,20 @@ class Admin extends Abstract_Settings {
 			return 'circle';
 		}
 		return $value;
+	}
+
+	/**
+	 * Sanitise the online indicator choice.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param mixed $value User input.
+	 * @return string `dot`, `ring`, `outer` or `off`.
+	 */
+	public function sanitize_player_online_indicator( $value ): string {
+		$value = sanitize_key( (string) $value );
+
+		return in_array( $value, array( 'dot', 'ring', 'outer', 'off' ), true ) ? $value : 'dot';
 	}
 
 	/**
@@ -378,14 +412,14 @@ class Admin extends Abstract_Settings {
 					&& get_query_var( 'post_type' ) === 'player_list'
 				) {
 					// Modify main query to return all users.
-					$query->set( 'author', '' ); // all authors
+					$query->set( 'author', '' ); // all authors.
 					$query->set(
 						'post_type',
 						'post'
-					); // or a custom post type if you want
+					); // or a custom post type if you want.
 					$query->set( 'orderby', 'display_name' );
 					$query->set( 'order', 'ASC' );
-					$query->set( 'posts_per_page', 20 ); // pagination
+					$query->set( 'posts_per_page', 20 ); // pagination.
 				}
 			}
 		);
@@ -394,7 +428,7 @@ class Admin extends Abstract_Settings {
 		add_filter(
 			'query_vars',
 			function ( $vars ) {
-				$vars[] = 'post_type'; // required for dummy var
+				$vars[] = 'post_type'; // required for dummy var.
 
 				return $vars;
 			}

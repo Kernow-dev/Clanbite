@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**422 PHP hooks and 21 JavaScript hooks**.
+**428 PHP hooks and 22 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -14,13 +14,13 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Avatars](#avatars) (43)
 - [Events](#events) (24)
 - [Extensions](#extensions) (27)
-- [General](#general) (74)
+- [General](#general) (77)
 - [Matches](#matches) (20)
 - [Notifications](#notifications) (21)
-- [Players](#players) (98)
+- [Players](#players) (101)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
 - [Teams](#teams) (90)
-- [JavaScript hooks](#javascript-hooks) (21)
+- [JavaScript hooks](#javascript-hooks) (22)
 
 ## Admin
 
@@ -1383,6 +1383,18 @@ Fires after an add-on that was switched off came back because it is compatible a
 
 **Since:** 1.6.0
 
+#### `clanbite_avatar_image_quality`
+
+*Filter* · `inc/avatar-images.php`
+
+Filters the compression quality of avatar images (1 to 100).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$quality` | `int` | Default 92. |
+
+**Since:** 1.11.0
+
 #### `clanbite_block_entity_link_url`
 
 *Filter* · `inc/functions-block-entity-link.php`
@@ -1511,6 +1523,19 @@ Filters the registered components, for example to remove or swap one site-wide.
 | `$components` | `array<string, array<string, mixed>>` | Definitions keyed by slug. |
 
 **Since:** 1.6.3
+
+#### `clanbite_cover_image_loading`
+
+*Filter* · `inc/large-images.php`
+
+Filters how a cover image loads.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$load` | `array<string, string>` | `fetchpriority` or `loading` attributes. |
+| `$count` | `int` | Which cover this is on the page, starting at 1. |
+
+**Since:** 1.11.0
 
 #### `clanbite_custom_names`
 
@@ -1831,6 +1856,19 @@ Runs while translations load, so do not call translation functions inside it.
 | `$apply` | `bool` | False in wp-admin. |
 
 **Since:** 1.10.0
+
+#### `clanbite_player_page_title`
+
+*Filter* · `inc/Front_Seo.php`
+
+Filters the title of a player's page, as used for the browser tab and shared links.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$title` | `string` | Title. |
+| `$player_id` | `int` | Player. |
+
+**Since:** 1.11.0
 
 #### `clanbite_public_team_response`
 
@@ -3580,6 +3618,20 @@ Filters selectable image size slugs for Clanbite avatar settings dropdowns.
 | --- | --- | --- |
 | `$out` | `array<string, string>` | Slug => label. |
 
+#### `clanbite_players_is_online_to`
+
+*Filter* · `inc/extensions/players/presence.php`
+
+Filters whether a player shows as online to a viewer.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$online` | `bool` | Result of the last visit and the player's privacy choice. |
+| `$user_id` | `int` | Player. |
+| `$viewer_id` | `int` | Person looking (0 when signed out). |
+
+**Since:** 1.11.0
+
 #### `clanbite_players_online_default_visibility`
 
 *Filter* · `inc/extensions/players/presence.php`
@@ -3592,6 +3644,32 @@ Filters who may see that a player who has not chosen is online.
 | `$user_id` | `int` | Player. |
 
 **Since:** 1.10.0
+
+#### `clanbite_players_online_indicator_style`
+
+*Filter* · `inc/extensions/players/presence.php`
+
+Filters how avatars show that a player is online.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$style` | `string` | `dot` (top right), `ring` (a ring inside the frame), `outer` (a ring around the avatar) or `off`. |
+
+**Since:** 1.11.0
+
+#### `clanbite_players_online_window`
+
+*Filter* · `inc/extensions/players/presence.php`
+
+Filters how recently a player must have been seen to show as online on avatars.
+
+The time of a visit is saved at most every five minutes, so values under 5 are raised to 5.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$minutes` | `int` | Default 15. |
+
+**Since:** 1.11.0
 
 #### `clanbite_players_player_avatar_block_parts`
 
@@ -5170,6 +5248,17 @@ return `null` to keep it.
 | --- | --- | --- |
 | `custom` | `{null}` | Default `null` (use the built-in dialog). |
 | `message` | `{string}` | Plain-text confirmation message from the server. |
+
+#### `clanbite.notifications.pollDelay`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/blocks/notifications/notification-bell/view.js`
+
+Filters the delay before the notification bell checks again.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `delay` | `{number}` | Milliseconds. |
+| `detail` | `{{ wanted: number, idle: boolean }}` | `wanted` is what the server asked for; `idle` is true after a minute without input. |
 
 #### `clanbite.notifications.polled`
 

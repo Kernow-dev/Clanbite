@@ -7,6 +7,10 @@
 	"category": "clanbite",
 	"icon": "info",
 	"description": "One event, with its time, place or link, and RSVP.",
+	"keywords": ["event page", "time", "location"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"attributes": {
 		"eventId": {

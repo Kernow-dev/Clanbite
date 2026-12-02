@@ -28,6 +28,7 @@
 		"html": false,
 		"interactivity": true
 	},
+	"keywords": ["account", "edit profile", "preferences"],
 	"textdomain": "clanbite",
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",

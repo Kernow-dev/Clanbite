@@ -7,6 +7,7 @@
 	"category": "clanbite-players",
 	"icon": "groups",
 	"description": "Shows a team’s members. Add a Player template inside, then add player blocks such as avatar and name to it.",
+	"keywords": ["member loop", "roster", "query"],
 	"textdomain": "clanbite",
 	"attributes": {
 		"teamId": {

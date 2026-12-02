@@ -25,58 +25,130 @@ class Team {
 	 */
 	protected int $id = 0;
 
-	/** @var string Post title. */
+	/**
+	 * Name.
+	 *
+	 * @var string Post title.
+	 */
 	protected string $name = '';
 
-	/** @var string Post name (slug). */
+	/**
+	 * Slug.
+	 *
+	 * @var string Post name (slug).
+	 */
 	protected string $slug = '';
 
-	/** @var string Post content. */
+	/**
+	 * Description.
+	 *
+	 * @var string Post content.
+	 */
 	protected string $description = '';
 
-	/** @var string Post status. */
+	/**
+	 * Status.
+	 *
+	 * @var string Post status.
+	 */
 	protected string $status = 'publish';
 
-	/** @var int Post author (team owner). */
+	/**
+	 * Author id.
+	 *
+	 * @var int Post author (team owner).
+	 */
 	protected int $author_id = 0;
 
-	/** @var string Short team code meta. */
+	/**
+	 * Code.
+	 *
+	 * @var string Short team code meta.
+	 */
 	protected string $code = '';
 
-	/** @var string Team motto meta. */
+	/**
+	 * Motto.
+	 *
+	 * @var string Team motto meta.
+	 */
 	protected string $motto = '';
 
-	/** @var string Join mode meta slug. */
+	/**
+	 * Join mode.
+	 *
+	 * @var string Join mode meta slug.
+	 */
 	protected string $join_mode = 'open_join';
 
-	/** @var bool Whether invites are allowed. */
+	/**
+	 * Allow invites.
+	 *
+	 * @var bool Whether invites are allowed.
+	 */
 	protected bool $allow_invites = true;
 
-	/** @var bool Whether front-end editing is allowed. */
+	/**
+	 * Allow frontend edit.
+	 *
+	 * @var bool Whether front-end editing is allowed.
+	 */
 	protected bool $allow_frontend_edit = true;
 
-	/** @var bool Whether banning members is allowed. */
+	/**
+	 * Allow ban players.
+	 *
+	 * @var bool Whether banning members is allowed.
+	 */
 	protected bool $allow_ban_players = true;
 
-	/** @var bool Whether other teams may challenge this team (Matches). */
+	/**
+	 * Accept challenges.
+	 *
+	 * @var bool Whether other teams may challenge this team (Matches).
+	 */
 	protected bool $accept_challenges = true;
 
-	/** @var string ISO country code for display (optional). */
+	/**
+	 * Country.
+	 *
+	 * @var string ISO country code for display (optional).
+	 */
 	protected string $country = '';
 
-	/** @var int Win count (record). */
+	/**
+	 * Wins.
+	 *
+	 * @var int Win count (record).
+	 */
 	protected int $wins = 0;
 
-	/** @var int Loss count (record). */
+	/**
+	 * Losses.
+	 *
+	 * @var int Loss count (record).
+	 */
 	protected int $losses = 0;
 
-	/** @var int Draw count (record). */
+	/**
+	 * Draws.
+	 *
+	 * @var int Draw count (record).
+	 */
 	protected int $draws = 0;
 
-	/** @var int Featured image attachment ID. */
+	/**
+	 * Avatar id.
+	 *
+	 * @var int Featured image attachment ID.
+	 */
 	protected int $avatar_id = 0;
 
-	/** @var int Cover image attachment ID. */
+	/**
+	 * Cover id.
+	 *
+	 * @var int Cover image attachment ID.
+	 */
 	protected int $cover_id = 0;
 
 	/**

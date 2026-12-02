@@ -395,6 +395,8 @@ function clanbite_players_get_default_cover( $player_id ) {
  *
  * @param string $slug Unique slug (used in the URL).
  * @param array  $args {
+ *     Arguments.
+ *
  *     @type string $label        Human-readable label for navigation.
  *     @type string $template_id  FSE template identifier (defaults to "clanbite-player-{$slug}").
  *     @type string $default_blocks Optional default block markup to seed the template.

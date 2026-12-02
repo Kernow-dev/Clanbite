@@ -7,7 +7,7 @@
  *
  * @param {Window}   window   Browser window.
  * @param {Document} document Page.
- * - Plain forms: add `data-clanbite-image-upload` to the `<form>`; the copy is attached when a file is chosen.
+ *                            - Plain forms: add `data-clanbite-image-upload` to the `<form>`; the copy is attached when a file is chosen.
  */
 ( function ( window, document ) {
 	'use strict';

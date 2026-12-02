@@ -27,6 +27,8 @@ class Rest_Controller {
 	protected \Kernowdev\Clanbite\Extensions\Matches $extension;
 
 	/**
+	 * Set up the instance.
+	 *
 	 * @param \Kernowdev\Clanbite\Extensions\Matches $extension Active Matches extension.
 	 */
 	public function __construct( \Kernowdev\Clanbite\Extensions\Matches $extension ) {

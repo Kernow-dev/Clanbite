@@ -1,4 +1,7 @@
-/* The optional block title: spacing only, so the theme styles the heading itself. */
+/*
+ * The optional block title: spacing only, so the theme styles the heading
+ * itself.
+ */
 .clanbite-titled-block > .clanbite-block-title {
 	margin-block: 0 0.5em;
 }

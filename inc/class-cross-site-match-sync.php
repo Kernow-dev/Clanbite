@@ -140,6 +140,8 @@ final class Cross_Site_Match_Sync {
 	}
 
 	/**
+	 * Ensure site signing keys.
+	 *
 	 * @return bool True when site Ed25519 keys exist or were created.
 	 */
 	private static function ensure_site_signing_keys(): bool {
@@ -172,6 +174,8 @@ final class Cross_Site_Match_Sync {
 	}
 
 	/**
+	 * Get site secret key binary.
+	 *
 	 * @return string Binary secret key or empty.
 	 */
 	private static function get_site_secret_key_binary(): string {
@@ -188,6 +192,8 @@ final class Cross_Site_Match_Sync {
 	}
 
 	/**
+	 * Get site public key binary.
+	 *
 	 * @return string Binary public key or empty.
 	 */
 	private static function get_site_public_key_binary(): string {
@@ -204,6 +210,8 @@ final class Cross_Site_Match_Sync {
 	}
 
 	/**
+	 * Fetch peer public key.
+	 *
 	 * @param string $source_site Normalized site URL (trailing slash).
 	 * @return string Binary public key or empty on failure.
 	 */
@@ -259,6 +267,8 @@ final class Cross_Site_Match_Sync {
 	}
 
 	/**
+	 * Base64url encode.
+	 *
 	 * @param string $bin Raw signature bytes.
 	 * @return string URL-safe base64 (no padding).
 	 */
@@ -267,6 +277,8 @@ final class Cross_Site_Match_Sync {
 	}
 
 	/**
+	 * Base64url decode.
+	 *
 	 * @param string $data URL-safe base64 (padding optional).
 	 * @return string Binary or empty.
 	 */
@@ -323,7 +335,8 @@ final class Cross_Site_Match_Sync {
 		}
 
 		$opponent_label = get_the_title( $challenged_team_id );
-		$opponent_url   = get_permalink( $challenged_team_id ) ?: home_url( '/' );
+		$opponent_url   = get_permalink( $challenged_team_id );
+		$opponent_url   = false !== $opponent_url && '' !== $opponent_url ? $opponent_url : home_url( '/' );
 		$opponent_logo  = function_exists( 'clanbite_teams_get_display_team_avatar' )
 			? clanbite_teams_get_display_team_avatar( $challenged_team_id, false, '', 'cross_site_match_sync', 'medium' )
 			: '';

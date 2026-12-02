@@ -33,6 +33,14 @@ if ( clanbite_has_component( 'reaction-summary' ) ) {
 - **Browser:** `window.clanbite.components` (`register()`, `get()`, `has()`) is the same registry for scripts (`clanbite.components.get( 'reactions' )?.toggle( … )`); handle `clanbite-components`.
 - **Support:** Tools → Site Health → Info lists every component with its provider, version and any missing requirement.
 
+## Player profile tabs
+
+`clanbite_register_player_subpage( 'media', array( 'label' => 'Media', 'capability' => 'exist', 'public' => true, 'player_choice' => true, 'default_blocks' => '<!-- wp:my-plugin/media /-->' ) )` gives you a tab with its own editable page and a per-player visibility choice. Add `can_view` for your own rules, and register the tab only when your admin setting is on.
+
+## Who’s online on avatars
+
+Avatars from `clanbite_render_avatar()` mark players who are online, following each player’s privacy choice. Pass `'show_online' => false` to leave it out. For live avatars (`clanbite_render_avatar_for_interactivity()` with `badge_path`), run your author data through `clanbite_players_add_online_to_author()`. Style it with `--clanbite-avatar-online`, and adjust it with `clanbite_players_online_indicator_style`, `clanbite_players_online_window` and `clanbite_players_is_online_to`.
+
 ## Block titles
 
 Section blocks have an optional **Title** setting, printed above the block only when it has something to show. To offer it on your own server-rendered block, add `"supports": { "clanbiteTitle": true }` to `block.json` (or add the name on `clanbite_titled_blocks`), and return nothing when there is nothing to show. `clanbite_block_output_has_content` and `clanbite_block_title_html` adjust the result.
@@ -98,6 +106,10 @@ Register your own with `clanbite_register_stat()` on `clanbite_register_stats` (
 - **Recruiting teams** and **Team join button**. Self-joining is **off** until *Let players join open teams* is switched on under Teams, and then only for teams that have **saved** "Open join". Route: `POST clanbite/v1/teams/{id}/join`.
 
 **Editor for add-ons:** a server-rendered block can use core's settings-panel editor: `edit: ( props ) => window.clanbite.blockFields.render( name, panels, props )` (see `src/blocks/shared/block-fields.js`). Register such blocks only when `function_exists( 'clanbite_enqueue_block_fields_editor' )`.
+
+## Default avatars and covers
+
+The six default images in Clanbite and Social Kit are original vector artwork, with no third-party images or fonts. Edit the files in `scripts/default-art/`, then run `node scripts/default-art/draw.mjs` (needs Google Chrome; Social Kit must sit next to this plugin). Pass a folder name to draw them there for review first.
 
 ## Tests
 

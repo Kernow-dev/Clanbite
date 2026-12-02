@@ -185,7 +185,8 @@ class Players extends Skeleton {
 		add_filter( 'get_block_templates', array( $this, 'prefer_plugin_players_directory_block_template' ), 100, 3 );
 		add_filter( 'get_block_templates', array( $this, 'prefer_plugin_players_player_profile_block_template' ), 100, 3 );
 		add_filter( 'get_block_templates', array( $this, 'prefer_plugin_player_subpage_block_template' ), 100, 3 );
-		add_filter( 'pre_get_block_file_template', array( $this, 'filter_pre_get_block_file_template_player_profile_header' ), 10, 3 );
+		// After WordPress has looked in the theme, so a theme's own copy of the template part is used instead of ours.
+		add_filter( 'get_block_file_template', array( $this, 'filter_pre_get_block_file_template_player_profile_header' ), 10, 3 );
 		add_filter( 'get_block_templates', array( $this, 'filter_get_block_templates_include_player_profile_header' ), 10, 3 );
 		add_action( 'template_redirect', array( $this, 'maybe_canonicalize_player_settings_url' ), 5 );
 		add_filter( 'template_include', array( $this, 'maybe_load_player_settings_template' ) );
@@ -193,7 +194,12 @@ class Players extends Skeleton {
 		add_action( 'wp', array( $this, 'set_plugin_block_template_id_for_site_editor' ), 99 );
 		add_action( 'init', array( $this, 'register_players_directory_shortcode' ) );
 		add_action( 'init', array( $this, 'register_profile_templates' ) );
-		add_action( 'after_setup_theme', array( $this, 'register_image_sizes' ) );
+		// Extensions can start after `after_setup_theme` has run; waiting for it then would never register the sizes.
+		if ( did_action( 'after_setup_theme' ) ) {
+			$this->register_image_sizes();
+		} else {
+			add_action( 'after_setup_theme', array( $this, 'register_image_sizes' ) );
+		}
 
 		// Blocks and assets.
 		add_action( 'init', array( $this, 'register_profile_blocks' ) );
@@ -206,6 +212,9 @@ class Players extends Skeleton {
 		add_filter( 'clanbite_players_settings_nav_items', array( $this, 'register_player_settings_nav_items' ) );
 		add_filter( 'clanbite_players_settings_nav_profile_sub_items', array( $this, 'register_profile_nav_items' ) );
 		add_filter( 'clanbite_players_settings_nav_account_sub_items', array( $this, 'register_account_nav_items' ) );
+		// Before add-ons, so core's panel comes first in the Privacy section.
+		add_filter( 'clanbite_players_settings_nav_privacy_sub_items', array( $this, 'register_privacy_nav_items' ), 5 );
+		add_action( 'clanbite_player_settings_panel_privacy-visibility', array( $this, 'render_privacy_visibility_panel' ) );
 		add_action( 'clanbite_player_settings_panel_profile-info', array( $this, 'do_profile_avatar_fields' ) );
 		add_action( 'clanbite_player_settings_panel_profile-info', array( $this, 'do_profile_info_fields' ), 20 );
 		add_action( 'clanbite_player_settings_panel_social-networks', array( $this, 'do_social_networks_fields' ) );
@@ -291,6 +300,8 @@ class Players extends Skeleton {
 	}
 
 	/**
+	 * Register profile endpoints.
+	 *
 	 * @return void
 	 */
 	public function register_profile_endpoints() {
@@ -738,7 +749,7 @@ class Players extends Skeleton {
 
 		$plugin = clanbite()->path . "templates/players/player-{$slug}.php";
 
-		return is_readable( $plugin );
+		return is_readable( $plugin ) || ! empty( $config['default_blocks'] );
 	}
 
 	/**
@@ -1035,17 +1046,6 @@ class Players extends Skeleton {
 			'players-directory',
 			$templates
 		);
-
-		/**
-		 * Filter the resolved players directory template path.
-		 *
-		 * @param string $path    Resolved template path.
-		 * @param string $located Theme `locate_template` result (may be empty).
-		 */
-		$resolved = locate_block_template( $located, 'players-directory', $templates );
-		if ( ! $resolved ) {
-			$resolved = $located ? $located : $plugin_file;
-		}
 
 		/**
 		 * Filters the resolved template path for the players directory.
@@ -1478,6 +1478,13 @@ class Players extends Skeleton {
 
 		$located         = locate_template( $candidates );
 		$plugin_template = clanbite()->path . "templates/players/player-{$sub}.php";
+		if ( ! is_readable( $plugin_template ) ) {
+			// A tab that brings its own blocks (see inc/profile-tabs.php).
+			$tab = clanbite_get_player_subpage( $sub );
+			if ( ! empty( $tab['default_blocks'] ) ) {
+				$plugin_template = clanbite()->path . 'templates/players/player-tab.php';
+			}
+		}
 
 		if ( ! $located && ! is_readable( $plugin_template ) ) {
 			return $template;
@@ -1717,17 +1724,14 @@ class Players extends Skeleton {
 	}
 
 	/**
-	 * Register the cover and avatar image sizes used by player profiles.
+	 * Register the avatar image sizes used by player profiles.
+	 *
+	 * There is deliberately no cover size. Covers are shown from the uploaded picture, so they stay sharp on wide and high
+	 * resolution screens and the player's chosen position applies to the whole picture.
 	 *
 	 * @return void
 	 */
 	public function register_image_sizes() {
-		add_image_size(
-			'clanbite-cover',
-			1184,
-			300,
-			true
-		);
 		add_image_size( 'clanbite-avatar-large', 512, 512, true );
 		add_image_size( 'clanbite-avatar-medium', 256, 256, true );
 		add_image_size( 'clanbite-avatar-small', 96, 96, true );
@@ -1863,7 +1867,114 @@ class Players extends Skeleton {
 			'description' => __( 'Account settings', 'clanbite' ),
 		);
 
+		// Add-ons add their own choices to this section.
+		$items['privacy'] = array(
+			'label'       => __( 'Privacy', 'clanbite' ),
+			'description' => __( 'Choose what others can see', 'clanbite' ),
+		);
+
 		return $items;
+	}
+
+	/**
+	 * Add core's Privacy sub-item, first in the section.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @param array<string, array<string, string>> $items Sub-nav items keyed by slug.
+	 * @return array<string, array<string, string>>
+	 */
+	public function register_privacy_nav_items( array $items ) {
+		$items['privacy-visibility'] = array(
+			'label'       => __( 'Visibility', 'clanbite' ),
+			'description' => __( 'Who can see your details', 'clanbite' ),
+		);
+
+		return $items;
+	}
+
+	/**
+	 * Render who can see a player's birthday, age and online status.
+	 *
+	 * Hooked to `clanbite_player_settings_panel_privacy-visibility`; outputs nothing for guests. The fields are saved by
+	 * {@see save_player_profile_settings()}.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @return void
+	 */
+	public function render_privacy_visibility_panel(): void {
+		$user_id = (int) get_current_user_id();
+		if ( $user_id < 1 ) {
+			return;
+		}
+		$birthday_audience = clanbite_players_get_birthday_visibility( $user_id );
+		$birthday_parts    = clanbite_players_get_birthday_parts( $user_id );
+		$online_audience   = clanbite_players_get_online_visibility( $user_id );
+		?>
+		<div class="settings-section">
+			<h2 class="settings-section-title"><?php esc_html_e( 'Your birthday', 'clanbite' ); ?></h2>
+			<div class="settings-section-row">
+				<div class="form-item">
+					<div class="form-input">
+						<label for="profile-birthday-visibility"><?php esc_html_e( 'Who can see your birthday', 'clanbite' ); ?></label>
+						<select id="profile-birthday-visibility" name="profile_birthday_visibility">
+							<?php foreach ( clanbite_players_audience_choices() as $audience_slug => $audience_label ) : ?>
+								<option value="<?php echo esc_attr( $audience_slug ); ?>" <?php selected( $birthday_audience, $audience_slug ); ?>><?php echo esc_html( $audience_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+				</div>
+				<div class="form-item">
+					<div class="form-input">
+						<label for="profile-birthday-parts"><?php esc_html_e( 'What others see', 'clanbite' ); ?></label>
+						<select id="profile-birthday-parts" name="profile_birthday_parts">
+							<option value="full" <?php selected( $birthday_parts, 'full' ); ?>><?php esc_html_e( 'Full date and age', 'clanbite' ); ?></option>
+							<option value="day_month" <?php selected( $birthday_parts, 'day_month' ); ?>><?php esc_html_e( 'Day and month only (hides your age)', 'clanbite' ); ?></option>
+						</select>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="settings-section">
+			<h2 class="settings-section-title"><?php esc_html_e( 'Your online status', 'clanbite' ); ?></h2>
+			<div class="settings-section-row">
+				<div class="form-item">
+					<div class="form-input">
+						<label for="profile-online-visibility"><?php esc_html_e( 'Who can see when you are online', 'clanbite' ); ?></label>
+						<select id="profile-online-visibility" name="profile_online_visibility">
+							<?php foreach ( clanbite_players_audience_choices() as $audience_slug => $audience_label ) : ?>
+								<option value="<?php echo esc_attr( $audience_slug ); ?>" <?php selected( $online_audience, $audience_slug ); ?>><?php echo esc_html( $audience_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description"><?php esc_html_e( 'Choose “Only me” to hide that you’re online, including on your avatar.', 'clanbite' ); ?></p>
+					</div>
+				</div>
+			</div>
+		</div>
+		<?php $profile_tabs = clanbite_players_profile_tab_choices(); ?>
+		<?php if ( array() !== $profile_tabs ) : ?>
+		<div class="settings-section">
+			<h2 class="settings-section-title"><?php esc_html_e( 'Your profile tabs', 'clanbite' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Choose who sees each tab on your profile. “Only me” hides it from everyone else.', 'clanbite' ); ?></p>
+			<div class="settings-section-row">
+				<?php foreach ( $profile_tabs as $tab_slug => $tab_label ) : ?>
+				<div class="form-item">
+					<div class="form-input">
+						<label for="<?php echo esc_attr( 'profile-tab-' . $tab_slug ); ?>"><?php echo esc_html( $tab_label ); ?></label>
+						<select id="<?php echo esc_attr( 'profile-tab-' . $tab_slug ); ?>" name="<?php echo esc_attr( 'profile_tab_visibility_' . $tab_slug ); ?>">
+							<?php $tab_audience = clanbite_players_get_profile_tab_visibility( $user_id, $tab_slug ); ?>
+							<?php foreach ( clanbite_players_audience_choices() as $audience_slug => $audience_label ) : ?>
+								<option value="<?php echo esc_attr( $audience_slug ); ?>" <?php selected( $tab_audience, $audience_slug ); ?>><?php echo esc_html( $audience_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</div>
+				</div>
+				<?php endforeach; ?>
+			</div>
+		</div>
+		<?php endif; ?>
+		<?php
 	}
 
 	/**
@@ -2115,7 +2226,7 @@ class Players extends Skeleton {
 		// 'show_in_rest'      => true,
 		// 'default'           => 0,
 		// )
-		// );
+		// );.
 	}
 
 	/**
@@ -2164,8 +2275,11 @@ class Players extends Skeleton {
 	 */
 	private function media_editor_config( int $user_id, array $media, string $avatar, string $cover ): array {
 		// File times as versions: the editor files change between releases of the same version number, and a stale cached copy would break the popup.
-		$css_ver = (string) ( @filemtime( clanbite()->path . 'assets/dist/css/clanbite-player-media-editor.css' ) ?: \Kernowdev\Clanbite\Main::VERSION ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A missing file falls back to the plugin version.
-		$js_ver  = (string) ( @filemtime( clanbite()->path . 'assets/dist/js/clanbite-player-media-editor.js' ) ?: \Kernowdev\Clanbite\Main::VERSION ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A missing file falls back to the plugin version.
+		$css_file = clanbite()->path . 'assets/dist/css/clanbite-player-media-editor.css';
+		$js_file  = clanbite()->path . 'assets/dist/js/clanbite-player-media-editor.js';
+		// A missing file falls back to the plugin version.
+		$css_ver = (string) ( is_readable( $css_file ) ? filemtime( $css_file ) : \Kernowdev\Clanbite\Main::VERSION );
+		$js_ver  = (string) ( is_readable( $js_file ) ? filemtime( $js_file ) : \Kernowdev\Clanbite\Main::VERSION );
 		wp_enqueue_style( 'clanbite-player-media-editor', clanbite()->url . 'assets/dist/css/clanbite-player-media-editor.css', array(), $css_ver );
 		wp_enqueue_script( 'clanbite-player-media-editor', clanbite()->url . 'assets/dist/js/clanbite-player-media-editor.js', array( 'wp-i18n' ), $js_ver, true );
 
@@ -2388,39 +2502,8 @@ class Players extends Skeleton {
 					<div class="form-input">
 						<label for="profile-birthday"><?php esc_html_e( 'Birthday', 'clanbite' ); ?></label>
 						<input type="date" id="profile-birthday" name="profile_birthday" value="<?php echo esc_attr( $user_birthday ); ?>" max="<?php echo esc_attr( current_time( 'Y-m-d' ) ); ?>" data-wp-class--error="state.isError">
+						<p class="description"><?php esc_html_e( 'You can choose who sees this under Privacy.', 'clanbite' ); ?></p>
 						<div class="error-message" hidden data-wp-bind--hidden="state.showError" data-wp-args="profile_birthday" data-wp-text="state.errorMessage"></div>
-					</div>
-				</div>
-				<div class="form-item">
-					<div class="form-input">
-						<label for="profile-birthday-visibility"><?php esc_html_e( 'Who can see your birthday', 'clanbite' ); ?></label>
-						<select id="profile-birthday-visibility" name="profile_birthday_visibility">
-							<?php $birthday_audience = clanbite_players_get_birthday_visibility( $user_id ); ?>
-							<?php foreach ( clanbite_players_audience_choices() as $audience_slug => $audience_label ) : ?>
-								<option value="<?php echo esc_attr( $audience_slug ); ?>" <?php selected( $birthday_audience, $audience_slug ); ?>><?php echo esc_html( $audience_label ); ?></option>
-							<?php endforeach; ?>
-						</select>
-					</div>
-				</div>
-				<div class="form-item">
-					<div class="form-input">
-						<label for="profile-birthday-parts"><?php esc_html_e( 'What others see', 'clanbite' ); ?></label>
-						<select id="profile-birthday-parts" name="profile_birthday_parts">
-							<?php $birthday_parts = clanbite_players_get_birthday_parts( $user_id ); ?>
-							<option value="full" <?php selected( $birthday_parts, 'full' ); ?>><?php esc_html_e( 'Full date and age', 'clanbite' ); ?></option>
-							<option value="day_month" <?php selected( $birthday_parts, 'day_month' ); ?>><?php esc_html_e( 'Day and month only (hides your age)', 'clanbite' ); ?></option>
-						</select>
-					</div>
-				</div>
-				<div class="form-item">
-					<div class="form-input">
-						<label for="profile-online-visibility"><?php esc_html_e( 'Who can see when you are online', 'clanbite' ); ?></label>
-						<select id="profile-online-visibility" name="profile_online_visibility">
-							<?php $online_audience = clanbite_players_get_online_visibility( $user_id ); ?>
-							<?php foreach ( clanbite_players_audience_choices() as $audience_slug => $audience_label ) : ?>
-								<option value="<?php echo esc_attr( $audience_slug ); ?>" <?php selected( $online_audience, $audience_slug ); ?>><?php echo esc_html( $audience_label ); ?></option>
-							<?php endforeach; ?>
-						</select>
 					</div>
 				</div>
 			</div>
@@ -2887,6 +2970,19 @@ class Players extends Skeleton {
 			if ( array_key_exists( $online_audience, clanbite_players_audience_choices() ) ) {
 				update_user_meta( $user_id, CLANBITE_ONLINE_VISIBILITY_META, $online_audience );
 			}
+		}
+
+		$tab_choices = array();
+		foreach ( array_keys( clanbite_players_profile_tab_choices() ) as $tab_slug ) {
+			$tab_audience = isset( $filtered_data[ 'profile_tab_visibility_' . $tab_slug ] ) ? sanitize_key( (string) $filtered_data[ 'profile_tab_visibility_' . $tab_slug ] ) : '';
+			if ( array_key_exists( $tab_audience, clanbite_players_audience_choices() ) ) {
+				$tab_choices[ $tab_slug ] = $tab_audience;
+			}
+		}
+		if ( array() !== $tab_choices ) {
+			// Choices for tabs that are switched off at the moment are kept.
+			$saved_tabs = get_user_meta( $user_id, CLANBITE_PROFILE_TAB_VISIBILITY_META, true );
+			update_user_meta( $user_id, CLANBITE_PROFILE_TAB_VISIBILITY_META, array_merge( is_array( $saved_tabs ) ? $saved_tabs : array(), $tab_choices ) );
 		}
 
 		if ( isset( $filtered_data['profile_birthday_parts'] ) ) {

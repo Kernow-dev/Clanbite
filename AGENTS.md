@@ -386,6 +386,27 @@ Site owners can rename the three nouns (`inc/names.php`). It is automatic: write
 ## Image uploads
 **Never show an upload as it arrived.** Every image upload goes through `clanbite_with_display_copy( $field, $upload )` (`inc/large-images.php`) and its form sends the browser's copy (`window.clanbite.images.append()`, or `data-clanbite-image-upload` on a plain form, with `clanbite_enqueue_image_upload()`). The original is kept untouched as WordPress's `original_image`; show the attachment's sizes with `srcset`, never `wp_get_original_image_url()`. Call `clanbite_check_image_upload()` before deleting a picture that a new one replaces. Test with `php -d memory_limit=1024M tests/php/large-images.php`.
 
+## Player profile tabs
+A tab visitors can open is registered with `clanbite_register_player_subpage()` plus `public`, `default_blocks`, and optionally `can_view` and `player_choice` (`inc/profile-tabs.php`); core does routing, the template (`clanbite//player-{slug}`), the menu and the member's audience choice. **Never write a tab's own routing, template or visibility switch.** Set `capability => 'exist'` so signed-out visitors can see it. Register it only when the owning extension's admin setting is on. A tab that already has its own privacy setting (Friends) uses `can_view` and no `player_choice`. Whatever the tab lists must still apply its own privacy to each entry.
+
+**After running `phpcbf`, run `php -l` on what it changed and render it**: on a closure returned from an arrow function it deleted a needed semicolon.
+
+## Player privacy settings
+**Every "who can see this" choice a member makes goes in the Privacy section of player settings**, never beside the field it protects on a profile panel. Core owns the section (`privacy`) and its first panel (`privacy-visibility`: birthday, age, online status). Add-ons add a panel on `clanbite_players_settings_nav_privacy_sub_items` and render it on `clanbite_player_settings_panel_{slug}`.
+
+## Block templates
+- A page a block theme can show needs a registered **`.html`** template (`register_extension_templates()`): the file is read as text, so a `.php` file's guard line ends up in the content. A `single_template` / `archive_template` filter must return the incoming path when it is `template-canvas.php` or the theme's own file.
+- Plugin template parts are supplied on **`get_block_file_template`** (returning early when something was found), never `pre_get_block_file_template`, which would hide a theme's file.
+- **The theme sets the page width.** A page template or whole-page view uses a constrained layout with no `contentSize`, and its wrapper has no `max-width`, `margin: 0 auto` or side padding. Classic views sit in `site-main` / `entry-content`. Widths inside a page (form fields, popups, cards) are fine.
+- A block for one post reads `postId` / `postType` context when no ID is chosen.
+- Test with `php tests/php/block-templates.php` and request the real page: it must have the theme header and footer and one `h1`.
+
+## Sharp avatars
+Add image sizes at once when `after_setup_theme` has already run (extensions can start after it); a size that is never registered silently becomes the full image, and its setting is saved as `thumbnail`. **Do not register a cover size**: covers are shown from the uploaded picture. Avatars carry `srcset` (`inc/avatar-images.php`), are cut from the untouched original when safe, and are written inside `clanbite_with_avatar_quality()`. A repair that runs by itself never deletes files. Test with `php tests/php/sharp-avatars.php`.
+
+## Online state on avatars
+Shown by the shared avatar only (`inc/extensions/players/presence.php`); never draw your own dot. `clanbite_players_is_online_to( $user, $viewer )` applies the player’s privacy choice, where `only_me` hides it from everyone. Server-drawn avatars need nothing; pass `show_online => false` to leave it out. Live avatars (`badge_path`) read `avatar_badge.is_online`, which core adds to authors on the Social Kit and Forums author filters: a new add-on that sends authors to the browser calls `clanbite_players_add_online_to_author()`. The value is per viewer, so never cache it across viewers. Test with `php tests/php/online-avatars.php`.
+
 ## Community numbers
 **A new count or figure is a registered stat, not a new block:** `clanbite_register_stat()` on `clanbite_register_stats` (`inc/stats/`), shown by `clanbite/stat` and offered as its own block through its `variation`. The value callback must count only what the viewer may see (hidden forums, closed groups and private friends lists included) and return null when there is no figure. Test with `php tests/php/stats.php`.
 

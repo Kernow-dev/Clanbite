@@ -47,6 +47,7 @@
 		},
 		"html": false
 	},
+	"keywords": ["profile picture", "photo", "member"],
 	"textdomain": "clanbite",
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",

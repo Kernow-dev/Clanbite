@@ -11,6 +11,9 @@
 		"next event",
 		"timer"
 	],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"clanbite/playerId",

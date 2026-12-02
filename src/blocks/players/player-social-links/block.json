@@ -7,6 +7,10 @@
 	"category": "clanbite-players",
 	"icon": "share",
 	"description": "Icons linking to the player’s social profiles.",
+	"keywords": ["discord", "twitch", "socials"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
 	"attributes": {

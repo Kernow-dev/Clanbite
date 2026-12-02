@@ -7,6 +7,10 @@
 	"category": "clanbite-players",
 	"icon": "heading",
 	"description": "The player’s display name.",
+	"keywords": ["username", "member name", "profile"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

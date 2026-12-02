@@ -7,7 +7,12 @@
 	"category": "clanbite-matches",
 	"icon": "calendar-alt",
 	"description": "One match, with its teams, time and score.",
+	"keywords": ["fixture", "score", "versus"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
+	"usesContext": ["postId", "postType"],
 	"supports": {
 		"spacing": {
 			"margin": true,

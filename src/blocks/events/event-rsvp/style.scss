@@ -62,7 +62,7 @@
 	&--placeholder,
 	&--forbidden {
 		padding: 0.75rem;
-		border-radius: 4px;
+		border-radius: var(--clanbite-radius-small, 4px);
 		background: color-mix(in srgb, currentcolor 6%, transparent);
 	}
 }
@@ -70,7 +70,7 @@
 .clanbite-event-rsvp-editor {
 	padding: 0.75rem;
 	border: 1px dashed currentcolor;
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 
 	&__title {
 		margin-top: 0;

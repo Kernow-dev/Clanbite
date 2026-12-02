@@ -156,6 +156,7 @@ class Matches extends Skeleton {
 		$this->matches_rest = new Rest_Controller( $this );
 
 		add_action( 'init', array( $this, 'register_match_post_type' ), 11 );
+		add_action( 'init', array( $this, 'register_match_templates' ), 12 );
 		add_action( 'init', array( $this, 'register_match_meta' ), 11 );
 		add_action( 'init', array( $this, 'register_match_block_libraries' ), 11 );
 		add_action( 'rest_api_init', array( $this->matches_rest, 'register_routes' ) );
@@ -390,7 +391,7 @@ class Matches extends Skeleton {
 				|| current_user_can( 'manage_options' );
 		}
 
-		// team_members
+		// team_members.
 		if ( $viewer_id <= 0 ) {
 			return false;
 		}
@@ -1175,7 +1176,7 @@ class Matches extends Skeleton {
 		}
 
 		$post = get_post( $match_id );
-		if ( ! $post || 'clanbite_match' !== $post->post_type || 'publish' !== $post->post_status ) {
+		if ( ! $post || 'clanbite_match' !== $post->post_type || ( 'publish' !== $post->post_status && ! current_user_can( 'read_post', $match_id ) ) ) {
 			return '<div class="clanbite-match-card clanbite-match-card--missing"><p>' . esc_html__( 'Match not found.', 'clanbite' ) . '</p></div>';
 		}
 
@@ -1203,9 +1204,11 @@ class Matches extends Skeleton {
 		ob_start();
 		?>
 		<article class="clanbite-match-card">
+			<?php if ( ! ( is_singular( 'clanbite_match' ) && get_queried_object_id() === $match_id ) ) : // The match's own page already has its title. ?>
 			<h3 class="clanbite-match-card__title">
 				<a href="<?php echo esc_url( $data['link'] ); ?>"><?php echo esc_html( $data['title'] ); ?></a>
 			</h3>
+			<?php endif; ?>
 			<p class="clanbite-match-card__teams">
 				<span class="clanbite-match-card__home"><?php echo esc_html( $data['homeTeamTitle'] ); ?></span>
 				<span class="clanbite-match-card__vs"> <?php esc_html_e( 'vs', 'clanbite' ); ?> </span>
@@ -1296,6 +1299,26 @@ class Matches extends Skeleton {
 	}
 
 	/**
+	 * Register the single match block template, so block themes can edit it in the Site Editor.
+	 *
+	 * @since 1.11.0
+	 *
+	 * @return void
+	 */
+	public function register_match_templates(): void {
+		$this->register_extension_templates(
+			array(
+				'single-clanbite_match' => array(
+					'title'       => __( 'Match', 'clanbite' ),
+					'description' => __( 'One match’s page.', 'clanbite' ),
+					'path'        => clanbite()->path . 'templates/matches/single-clanbite_match.html',
+					'post_types'  => array( 'clanbite_match' ),
+				),
+			)
+		);
+	}
+
+	/**
 	 * Use the plugin single template for match permalinks when the theme has no override.
 	 *
 	 * @param string $template Path passed by WordPress.
@@ -1303,6 +1326,11 @@ class Matches extends Skeleton {
 	 */
 	public function maybe_single_match_template( string $template ): string {
 		if ( ! is_singular( 'clanbite_match' ) ) {
+			return $template;
+		}
+
+		// Block themes use the block template (the Site Editor's, the theme's or ours). A theme's own PHP template also wins.
+		if ( wp_is_block_theme() || str_starts_with( wp_basename( $template ), 'single-clanbite_match' ) ) {
 			return $template;
 		}
 

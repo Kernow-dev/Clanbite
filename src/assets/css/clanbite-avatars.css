@@ -309,6 +309,110 @@
 }
 
 /*
+ * Online: a fine light green edge with a soft glow that fades to transparent,
+ * either inwards from the frame's edge or outwards around the whole
+ * avatar, or a green dot at the top right. Override
+ * `--clanbite-avatar-online-glow` (glow) and `--clanbite-avatar-online-ring`
+ * (edge) to recolour the ring, and `--clanbite-avatar-online` for the dot.
+ */
+.clanbite-avatar__online-ring {
+	display: none;
+	fill: none;
+	stroke: var(--clanbite-avatar-online-ring, #86efac);
+	stroke-width: var(--clanbite-avatar-online-ring-width, 1.2);
+	stroke-opacity: 0.5;
+	stroke-linejoin: round;
+}
+
+.clanbite-avatar--is-online .clanbite-avatar__online-ring {
+	display: inline;
+}
+
+.clanbite-avatar--online-outer .clanbite-avatar__online-ring {
+	stroke-width: var(--clanbite-avatar-online-ring-width, 0.8);
+	stroke-opacity: 0.6;
+}
+
+/* Outside: the frame itself gives off the light, following its shape. */
+.clanbite-avatar--is-online.clanbite-avatar--online-outer .clanbite-avatar__frame {
+	filter:
+		drop-shadow(0 0 max(2px, calc(var(--clanbite-avatar-size) * 0.025)) color-mix(in srgb, var(--clanbite-avatar-online-glow, #4ade80) 90%, transparent))
+		drop-shadow(0 0 max(4px, calc(var(--clanbite-avatar-size) * 0.07)) color-mix(in srgb, var(--clanbite-avatar-online-glow, #4ade80) 55%, transparent));
+}
+
+/* Inside: a blurred line on the edge, clipped there so it fades inwards. */
+.clanbite-avatar__glow {
+	display: none;
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.clanbite-avatar__glow svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	overflow: visible;
+	filter: blur(max(1.2px, calc(var(--clanbite-avatar-size) * 0.028)));
+}
+
+.clanbite-avatar__glow-line {
+	fill: none;
+	stroke: var(--clanbite-avatar-online-glow, #4ade80);
+	stroke-width: 5;
+	stroke-linejoin: round;
+}
+
+.clanbite-avatar--is-online.clanbite-avatar--online-ring .clanbite-avatar__glow {
+	display: block;
+}
+
+.clanbite-avatar__online {
+	display: none;
+}
+
+/* In the ring styles the marker is only there for screen readers. */
+.clanbite-avatar--is-online.clanbite-avatar--online-ring .clanbite-avatar__online,
+.clanbite-avatar--is-online.clanbite-avatar--online-outer .clanbite-avatar__online {
+	display: block;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.clanbite-avatar--is-online.clanbite-avatar--online-dot .clanbite-avatar__online {
+	--clanbite-avatar-online-size: clamp(9px, calc(var(--clanbite-avatar-size) * 0.2), 24px);
+
+	display: block;
+	position: absolute;
+	z-index: 4;
+
+	/* The centre of the dot sits on the shape's upper right edge. */
+	top: 14.6%;
+	right: 14.6%;
+	box-sizing: border-box;
+	width: var(--clanbite-avatar-online-size);
+	height: var(--clanbite-avatar-online-size);
+	border: 2px solid var(--clanbite-avatar-frame, var(--clanbite-surface, #fff));
+	border-radius: 50%;
+	background: var(--clanbite-avatar-online, #22c55e);
+	transform: translate(50%, -50%);
+	pointer-events: none;
+}
+
+.clanbite-avatar--shape-square.clanbite-avatar--is-online.clanbite-avatar--online-dot .clanbite-avatar__online {
+	top: 6%;
+	right: 6%;
+}
+
+.clanbite-avatar--shape-hexagon.clanbite-avatar--is-online.clanbite-avatar--online-dot .clanbite-avatar__online {
+	top: 25%;
+	right: 9%;
+}
+
+/*
  * The arc only moves when XP is given in real time (the rank script adds this
  * class for a moment); on page load it just appears.
  */

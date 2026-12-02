@@ -7,6 +7,10 @@
 	"category": "clanbite-players",
 	"icon": "editor-textcolor",
 	"description": "The player’s tagline.",
+	"keywords": ["headline", "motto", "profile"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

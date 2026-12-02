@@ -7,6 +7,10 @@
 	"category": "clanbite-players",
 	"icon": "location",
 	"description": "The player’s town or city.",
+	"keywords": ["location", "town", "member"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [
 		"postId",

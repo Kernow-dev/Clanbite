@@ -25,6 +25,8 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 	protected \Kernowdev\Clanbite\Extensions\Teams $extension;
 
 	/**
+	 * Set up the instance.
+	 *
 	 * @param \Kernowdev\Clanbite\Extensions\Teams $extension Teams extension instance.
 	 */
 	public function __construct( \Kernowdev\Clanbite\Extensions\Teams $extension ) {
@@ -50,7 +52,10 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Read.
+	 *
+	 * @param int $id Team post ID.
+	 * @return ?Team
 	 */
 	public function read( int $id ): ?Team {
 		if ( $id < 1 ) {
@@ -100,7 +105,9 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Create.
+	 *
+	 * @param Team $team Team.
 	 */
 	public function create( Team $team ): void {
 		$post_id = wp_insert_post(
@@ -109,7 +116,7 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 				'post_title'   => $team->get_name(),
 				'post_name'    => $team->get_slug(),
 				'post_content' => $team->get_description(),
-				'post_status'  => $team->get_status() ?: 'publish',
+				'post_status'  => '' !== $team->get_status() ? $team->get_status() : 'publish',
 				'post_author'  => $team->get_author_id(),
 			),
 			true
@@ -124,7 +131,9 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Update.
+	 *
+	 * @param Team $team Team.
 	 */
 	public function update( Team $team ): void {
 		$id = $team->get_id();
@@ -147,7 +156,11 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Delete.
+	 *
+	 * @param Team $team Team.
+	 * @param bool $force Whether to skip the trash and delete permanently.
+	 * @return bool
 	 */
 	public function delete( Team $team, bool $force = false ): bool {
 		$id = $team->get_id();

@@ -10,7 +10,7 @@
 .clanbite-player-tagline--placeholder {
 	border: 1px dashed var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
 	padding: 0.75rem;
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 62%, transparent));
 	font-size: 0.875rem;
 }

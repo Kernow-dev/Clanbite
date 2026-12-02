@@ -881,6 +881,37 @@ async function fetchInitialCount( ctx ) {
 	}
 }
 
+// Slow the checks down while nobody is using the page.
+const IDLE_AFTER_MS = 60000;
+const IDLE_DELAY_MS = 30000;
+let lastActivity = Date.now();
+
+/**
+ * How long to wait before the next check.
+ *
+ * @param {number}  wanted Delay the server asked for, in milliseconds.
+ * @param {boolean} news   Whether this check brought new notifications.
+ * @return {number} Delay in milliseconds.
+ */
+function pollDelay( wanted, news ) {
+	const idle = ! news && Date.now() - lastActivity > IDLE_AFTER_MS;
+	const delay = idle ? Math.max( wanted, IDLE_DELAY_MS ) : wanted;
+
+	/**
+	 * Filters the delay before the notification bell checks again.
+	 *
+	 * @param {number}                            delay  Milliseconds.
+	 * @param {{ wanted: number, idle: boolean }} detail `wanted` is what the server asked for; `idle` is true after a minute without input.
+	 */
+	return (
+		window.wp?.hooks?.applyFilters?.(
+			'clanbite.notifications.pollDelay',
+			delay,
+			{ wanted, idle }
+		) ?? delay
+	);
+}
+
 /**
  * Start HTTP long polling for notifications.
  *
@@ -900,6 +931,18 @@ function startPolling( ctx ) {
 
 		document.addEventListener( 'visibilitychange', schedulePollSoon );
 		window.addEventListener( 'online', schedulePollSoon );
+		// Coming back after being idle checks straight away.
+		const noteActivity = () => {
+			const wasIdle = Date.now() - lastActivity > IDLE_AFTER_MS;
+			lastActivity = Date.now();
+			if ( wasIdle ) {
+				schedulePollSoon();
+			}
+		};
+		[ 'pointerdown', 'pointermove', 'keydown', 'scroll' ].forEach(
+			( type ) =>
+				window.addEventListener( type, noteActivity, { passive: true } )
+		);
 		ctx._pollLifecycleBound = true;
 	}
 
@@ -964,7 +1007,10 @@ function startPolling( ctx ) {
 
 			ctx.unreadCount = response.unread_count ?? ctx.unreadCount;
 			ctx.lastTimestamp = response.timestamp;
-			ctx.pollInterval = response.next_poll || 4000;
+			ctx.pollInterval = pollDelay(
+				response.next_poll || 4000,
+				!! response.notifications?.length
+			);
 			ctx.authFailures = 0;
 
 			/**

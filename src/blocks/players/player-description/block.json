@@ -7,6 +7,10 @@
 	"category": "clanbite-players",
 	"icon": "text-page",
 	"description": "The player’s bio, with basic formatting.",
+	"keywords": ["bio", "about", "profile"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"usesContext": [ "postId", "postType", "clanbite/playerId" ],
 	"attributes": {

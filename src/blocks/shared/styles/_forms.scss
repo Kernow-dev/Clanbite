@@ -35,7 +35,7 @@
 // Form messages
 .clanbite-form__message {
 	padding: 1rem;
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	margin-bottom: 1rem;
 
 	&.clanbite-form__message--error {
@@ -98,7 +98,7 @@
 	width: 100%;
 	padding: 0.75rem;
 	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
-	border-radius: 4px;
+	border-radius: var(--clanbite-radius-small, 4px);
 	font-family: inherit;
 	font-size: 1rem;
 
@@ -134,5 +134,5 @@
 .clanbite-form-field__success {
 	margin-top: 0.5rem;
 	font-size: 0.875rem;
-	color: #007017;
+	color: var(--clanbite-success, #00a32a);
 }

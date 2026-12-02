@@ -7,6 +7,10 @@
 	"category": "clanbite-teams",
 	"icon": "welcome-write-blog",
 	"description": "Render a block-based team creation form.",
+	"keywords": ["new team", "register clan", "start team"],
+	"example": {
+		"viewportWidth": 500
+	},
 	"textdomain": "clanbite",
 	"supports": {
 		"spacing": {

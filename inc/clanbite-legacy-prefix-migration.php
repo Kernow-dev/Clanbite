@@ -216,6 +216,10 @@ function clanbite_legacy_prefix_migrate_tables(): void {
 	foreach ( $tables as $old ) {
 		$old = (string) $old;
 		$new = $wpdb->prefix . clanbite_legacy_prefix_new_name( substr( $old, strlen( $wpdb->prefix ) ) );
+		// Names are interpolated into DDL below, so only plain table identifiers are ever touched.
+		if ( ! preg_match( '/^\w+$/', $old ) || ! preg_match( '/^\w+$/', $new ) ) {
+			continue;
+		}
 
 		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $new ) ) ) ) {
 			if ( 0 !== (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$new}`" ) ) {
