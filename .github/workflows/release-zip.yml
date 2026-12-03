@@ -25,10 +25,6 @@ jobs:
             - name: Install Composer dependencies
               run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
 
-            # Every helper file listed in composer.json must be loaded by the generated autoloader.
-            - name: Check the autoloader
-              run: composer check:autoload
-
             - name: Setup Node
               uses: actions/setup-node@v4
               with:
@@ -40,6 +36,10 @@ jobs:
 
             - name: Build production assets and zip
               run: npm run plugin-zip
+
+            # After the build: some files on the autoload list are made by it. Every helper file listed in composer.json must load.
+            - name: Check the autoloader
+              run: composer check:autoload
 
             - name: Upload zip to release
               uses: softprops/action-gh-release@v2

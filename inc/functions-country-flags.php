@@ -58,9 +58,14 @@ function clanbite_country_flag_asset_slug( string $normalized_code, array $conte
 	$slug = strtolower( $normalized_code );
 
 	// The alpha-3 and numeric forms of a country (`USA`, `840`) share the alpha-2 file's flag, and are not shipped as copies.
-	$shared = clanbite_country_flag_file_aliases();
-	if ( isset( $shared[ $slug ] ) && ! is_readable( $dir . $slug . '.svg' ) && is_readable( $dir . $shared[ $slug ] . '.svg' ) ) {
-		$slug = $shared[ $slug ];
+	$shared  = clanbite_country_flag_file_aliases();
+	$bundled = isset( $shared[ $slug ] ) && ! is_readable( $dir . $slug . '.svg' ) ? (string) $shared[ $slug ] : '';
+	$default = array(
+		'GB' => 'gb-ukm',
+		'UK' => 'gb-ukm',
+	);
+	if ( '' !== $bundled ) {
+		$default[ $normalized_code ] = $bundled;
 	}
 
 	if ( is_readable( $dir . $slug . '.svg' ) ) {
@@ -83,10 +88,7 @@ function clanbite_country_flag_asset_slug( string $normalized_code, array $conte
 	 */
 	$aliases = (array) apply_filters(
 		'clanbite_country_flag_slug_aliases',
-		array(
-			'GB' => 'gb-ukm',
-			'UK' => 'gb-ukm',
-		),
+		$default,
 		$normalized_code,
 		$context
 	);

@@ -27,9 +27,6 @@ jobs:
       - name: Composer install (autoload only, no dev tools)
         run: composer install --no-dev --optimize-autoloader --no-interaction
 
-      - name: Check the autoloader
-        run: composer check:autoload
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -40,6 +37,10 @@ jobs:
         run: |
           npm ci
           npm run plugin-zip
+
+      # After the build: some files on the autoload list are made by it.
+      - name: Check the autoloader
+        run: composer check:autoload
 
       - name: Unpack the release zip for Plugin Check
         run: unzip -q clanbite.zip -d plugin-check-staging

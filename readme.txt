@@ -209,6 +209,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 == Changelog ==
 
 = 1.12.0 - 2026-12-03 =
+* Fixed: block previews in the editor show their sample content again.
+* Fixed: a finished match is recorded once, only after both scores are saved, and is tried again if recording fails part way.
+* Fixed: American Samoa and the Australia and United Kingdom numeric country codes show the right flags.
 * Accessibility: the notifications page no longer has a second main heading under the player’s name.
 * For developers: every action in the browser now fires a documented `wp.hooks` action (see HOOKS.md).
 * Saving your player settings now updates your avatar, cover and profile details on the page straight away. Add-ons can listen to the new `clanbite.playerSettings.saved` browser action.

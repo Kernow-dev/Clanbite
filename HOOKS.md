@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**433 PHP hooks and 35 JavaScript hooks**.
+**433 PHP hooks and 36 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -20,7 +20,7 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Players](#players) (101)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
 - [Teams](#teams) (93)
-- [JavaScript hooks](#javascript-hooks) (35)
+- [JavaScript hooks](#javascript-hooks) (36)
 
 ## Admin
 
@@ -2455,10 +2455,11 @@ Filter: `clanbite_match_rest_prepare` — shaped match row for REST (`collection
 
 *Action* · `inc/extensions/matches/class-extension-matches.php`
 
-Fires once when a match is finished and its result is final.
+Fires when a match is finished and its result is final.
 
 Use it for rewards, awards and statistics. `winner_team_id` and `loser_team_id` are 0 for a draw, and also 0 for a side that
-is an external opponent (not a team on this site).
+is an external opponent (not a team on this site). It fires once for a match, except that a delivery interrupted by an error
+is repeated: make what you do safe to repeat.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -5333,6 +5334,17 @@ Fires when a component registers its browser API.
 | `slug` | `{string}` | Component slug. |
 | `api` | `{Object}` | The registered API. |
 
+#### `clanbite.events.eventSaved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/events/event-create-form/view.js`
+
+Fires after an event was created or changed, before the page moves on.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `event` | `{Object}` | The event as the server returned it. |
+| `isEdit` | `{boolean}` | True when an existing event was changed. |
+
 #### `clanbite.events.rsvpChanged`
 
 *Action (JavaScript, `wp.hooks`)* · `src/blocks/events/event-rsvp/view.js`
@@ -5343,6 +5355,7 @@ Fires after the member answered an event.
 | --- | --- | --- |
 | `status` | `{string}` | Their answer. |
 | `rsvpUrl` | `{string}` | REST address that was written to (holds the event ID). |
+| `result` | `{Object}` | Server response. |
 
 #### `clanbite.list.actionCompleted`
 
@@ -5354,6 +5367,7 @@ Fires after a list entry's button (such as follow or remove) succeeded.
 | --- | --- | --- |
 | `url` | `{string}` | REST address that was written to. |
 | `button` | `{HTMLElement}` | The button. |
+| `result` | `{Object}` | Server response. |
 
 #### `clanbite.notifications.accessibleConfirm`
 
@@ -5597,6 +5611,7 @@ Fires after the member joined a team.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `url` | `{string}` | REST address that was written to (holds the team ID). |
+| `result` | `{Object}` | Server response. |
 
 #### `clanbite.teams.optionControls`
 

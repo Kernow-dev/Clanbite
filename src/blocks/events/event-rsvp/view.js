@@ -101,7 +101,7 @@ const { state } = store( 'clanbite-event-rsvp', {
 			}
 
 			try {
-				await apiFetchJson( rsvpUrl, {
+				const result = await apiFetchJson( rsvpUrl, {
 					method: 'POST',
 					credentials: 'same-origin',
 					headers: {
@@ -115,11 +115,13 @@ const { state } = store( 'clanbite-event-rsvp', {
 				 *
 				 * @param {string} status  Their answer.
 				 * @param {string} rsvpUrl REST address that was written to (holds the event ID).
+				 * @param {Object} result  Server response.
 				 */
 				window.wp?.hooks?.doAction?.(
 					'clanbite.events.rsvpChanged',
 					status,
-					rsvpUrl
+					rsvpUrl,
+					result
 				);
 				setStatusText(
 					( i18n.currentPrefix || '' ) +

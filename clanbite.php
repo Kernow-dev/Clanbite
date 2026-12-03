@@ -442,6 +442,7 @@ final class Main {
 		add_action( 'init', array( $this, 'maybe_flush_rewrites_after_migration' ), 999 );
 
 		Wordban::register_hooks();
+		Editor_Preview::register();
 	}
 
 	/**
@@ -454,8 +455,9 @@ final class Main {
 			return;
 		}
 
-		delete_option( 'clanbite_pending_rewrite_flush' );
+		// The flag goes only once the flush has finished, so a request that dies part way tries again.
 		flush_rewrite_rules( false );
+		delete_option( 'clanbite_pending_rewrite_flush' );
 	}
 
 	/**

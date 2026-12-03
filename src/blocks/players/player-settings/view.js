@@ -135,7 +135,11 @@ const applyPlayerSettingsPayloadToFields = ( root, payload ) => {
  * it), the profile cover, and the profile's text blocks. The page is read again from the server, so filters and privacy apply
  * exactly as they would on a reload, and only what changed is touched.
  */
+// Counts refreshes, so a slow answer to an earlier save cannot overwrite a newer one.
+let latestRefresh = 0;
+
 async function refreshProfileOnPage() {
+	const mine = ++latestRefresh;
 	const response = await window.fetch( window.location.href, {
 		credentials: 'same-origin',
 		headers: { Accept: 'text/html' },
@@ -143,10 +147,11 @@ async function refreshProfileOnPage() {
 	if ( ! response.ok ) {
 		return;
 	}
-	const fresh = new window.DOMParser().parseFromString(
-		await response.text(),
-		'text/html'
-	);
+	const markup = await response.text();
+	if ( mine !== latestRefresh ) {
+		return;
+	}
+	const fresh = new window.DOMParser().parseFromString( markup, 'text/html' );
 	const pairs = ( selector ) => {
 		const next = fresh.querySelectorAll( selector );
 		return [ ...document.querySelectorAll( selector ) ].map(
@@ -240,7 +245,11 @@ async function refreshProfileOnPage() {
 					! block.querySelector( '[data-wp-interactive]' ) &&
 					block.innerHTML !== next.innerHTML
 				) {
-					block.innerHTML = next.innerHTML;
+					block.replaceChildren(
+						...Array.from( next.childNodes, ( node ) =>
+							document.importNode( node, true )
+						)
+					);
 				}
 			}
 		);

@@ -8,9 +8,10 @@
  */
 
 $clanbite_plugins = dirname( __DIR__, 3 );
-// A write: a fetch or apiFetch with a changing method, or a call through a plugin's own `api( 'POST', … )` helper.
-$clanbite_write = '/method:\s*[\'"](POST|PUT|PATCH|DELETE)[\'"]|\bapi\(\s*[\'"](POST|PUT|PATCH|DELETE)[\'"]|^\s*[\'"](POST|PUT|PATCH|DELETE)[\'"],\s*$/';
-// How many lines after the write the action must appear within.
+// A write: a fetch or apiFetch with a changing method (also one chosen by a condition, `x ? 'PUT' : 'POST'`), or a call through a
+// plugin's own `api( 'POST', … )` helper.
+$clanbite_write = '/\?\s*[\'"](POST|PUT|PATCH|DELETE)[\'"]\s*:\s*[\'"](GET|POST|PUT|PATCH|DELETE)[\'"]|method:\s*[\'"](POST|PUT|PATCH|DELETE)[\'"]|\bapi\(\s*[\'"](POST|PUT|PATCH|DELETE)[\'"]|^\s*[\'"](POST|PUT|PATCH|DELETE)[\'"],\s*$/';
+// How many lines after the write the action must appear within, and never past the next write: an action cannot cover two.
 const CLANBITE_HOOK_REACH = 70;
 // Writes that are not something a person did, with the reason.
 $clanbite_exempt = array(
@@ -35,7 +36,14 @@ foreach ( glob( $clanbite_plugins . '/clanbite*/src', GLOB_ONLYDIR ) as $clanbit
 				continue;
 			}
 			++$clanbite_checked;
-			if ( ! str_contains( implode( '', array_slice( $clanbite_lines, $clanbite_number, CLANBITE_HOOK_REACH ) ), 'doAction' ) ) {
+			$clanbite_after = array_slice( $clanbite_lines, $clanbite_number, CLANBITE_HOOK_REACH );
+			foreach ( array_slice( $clanbite_after, 1, null, true ) as $clanbite_offset => $clanbite_later ) {
+				if ( preg_match( $clanbite_write, $clanbite_later ) ) {
+					$clanbite_after = array_slice( $clanbite_after, 0, $clanbite_offset );
+					break;
+				}
+			}
+			if ( ! str_contains( implode( '', $clanbite_after ), 'doAction' ) ) {
 				$clanbite_missing[] = $clanbite_name . ':' . ( $clanbite_number + 1 );
 			}
 		}
