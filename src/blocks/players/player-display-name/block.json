@@ -7,7 +7,11 @@
 	"category": "clanbite-players",
 	"icon": "heading",
 	"description": "The player’s display name.",
-	"keywords": ["username", "member name", "profile"],
+	"keywords": [
+		"username",
+		"member name",
+		"profile"
+	],
 	"example": {
 		"viewportWidth": 500
 	},
@@ -48,6 +52,21 @@
 		"emptyText": {
 			"type": "string",
 			"default": ""
+		},
+		"tagName": {
+			"type": "string",
+			"default": "p",
+			"enum": [
+				"p",
+				"h1",
+				"h2",
+				"h3",
+				"h4",
+				"h5",
+				"h6",
+				"div",
+				"span"
+			]
 		}
 	},
 	"supports": {

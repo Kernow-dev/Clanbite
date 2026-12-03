@@ -78,6 +78,10 @@ class Maintenance {
 	 * @return void
 	 */
 	private static function run_2(): void {
+		// Only this step needs them, so they are not parsed on every request.
+		require_once dirname( __DIR__ ) . '/inc/clanbite-cpt-identifier-migration.php';
+		require_once dirname( __DIR__ ) . '/inc/clanbite-legacy-prefix-migration.php';
+
 		clanbite_maybe_migrate_cpt_identifiers();
 		clanbite_maybe_migrate_legacy_prefix();
 	}

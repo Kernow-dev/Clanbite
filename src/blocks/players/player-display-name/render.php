@@ -66,10 +66,15 @@ if ( ! empty( $attributes['isLink'] ) && function_exists( 'clanbite_block_player
 
 $wrapper_attributes = get_block_wrapper_attributes( array(), $block );
 
+// A paragraph unless the block is given another element (the profile header asks for h1, so the page has its one heading).
+$tag = isset( $attributes['tagName'] ) ? strtolower( (string) $attributes['tagName'] ) : 'p';
+$tag = in_array( $tag, array( 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'div', 'span' ), true ) ? $tag : 'p';
+
 echo wp_kses(
 	sprintf(
-		'<div %1$s><p class="%2$s">%3$s</p></div>',
+		'<div %1$s><%2$s class="%3$s">%4$s</%2$s></div>',
 		$wrapper_attributes,
+		$tag,
 		esc_attr( implode( ' ', $class ) ),
 		clanbite_block_affix_html( $attributes, $inner, 'clanbite-player-display-name' )
 	),

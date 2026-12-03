@@ -109,6 +109,9 @@ function clanbite_maybe_migrate_cpt_identifiers(): void {
 /**
  * Flush permalinks once after CPT slug migration (must run after post types register).
  *
+ * Core hooks `Main::maybe_flush_rewrites_after_migration()` for this on every request; this function stays for callers that
+ * already used it.
+ *
  * @return void
  */
 function clanbite_flush_rewrite_rules_after_cpt_migration(): void {
@@ -119,5 +122,3 @@ function clanbite_flush_rewrite_rules_after_cpt_migration(): void {
 	delete_option( 'clanbite_pending_rewrite_flush' );
 	flush_rewrite_rules( false );
 }
-
-add_action( 'init', 'clanbite_flush_rewrite_rules_after_cpt_migration', 999 );

@@ -42,6 +42,10 @@ function clanbite_players_get_team_ids( int $user_id ): array {
 	);
 	$ids      = array_unique( array_filter( array_map( 'absint', array_merge( is_array( $indexed ) ? $indexed : array(), $authored ) ) ) );
 
+	// One query for every team's post and one for their meta (the rosters), instead of a trio per team in the check below.
+	// Teams that no longer exist (an old membership index) drop out here, without a query each.
+	$ids = clanbite_teams_prime_caches( $ids );
+
 	return array_values( array_filter( $ids, static fn( int $team_id ): bool => clanbite_is_team_member( $team_id, $user_id ) ) );
 }
 

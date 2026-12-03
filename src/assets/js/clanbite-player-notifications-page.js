@@ -120,6 +120,19 @@
 				if ( ! res.ok ) {
 					throw new Error( data.message || '' );
 				}
+				/**
+				 * Fires after the member answered a notification (such as accepting an invitation).
+				 *
+				 * @param {string} id     Notification ID.
+				 * @param {string} action Action key.
+				 * @param {Object} data   Server response.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.notifications.actionCompleted',
+					button.getAttribute( 'data-notification-id' ),
+					button.getAttribute( 'data-action' ),
+					data
+				);
 				const row = actions.closest( '.clanbite-notification' );
 				row?.classList.add( 'is-read' );
 				report(
@@ -182,6 +195,15 @@
 				}
 			} )
 			.then( function () {
+				/**
+				 * Fires after a notification was marked as read.
+				 *
+				 * @param {string} id Notification ID.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.notifications.read',
+					id
+				);
 				if ( href ) {
 					window.location.assign( href );
 				}

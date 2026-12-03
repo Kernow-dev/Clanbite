@@ -38,6 +38,10 @@ jobs:
           npm ci
           npm run plugin-zip
 
+      # After the build: some files on the autoload list are made by it.
+      - name: Check the autoloader
+        run: composer check:autoload
+
       - name: Unpack the release zip for Plugin Check
         run: unzip -q clanbite.zip -d plugin-check-staging
 

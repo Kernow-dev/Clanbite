@@ -421,3 +421,17 @@ function clanbite_components_debug_information( array $info ): array {
 	return $info;
 }
 add_filter( 'debug_information', 'clanbite_components_debug_information' );
+
+/**
+ * Load `wp.hooks` on the front end, so every Clanbite script's browser actions fire and third-party scripts can listen to them.
+ *
+ * Most Clanbite front-end scripts are script modules, which cannot declare a dependency on a classic script.
+ *
+ * @since 1.12.0
+ *
+ * @return void
+ */
+function clanbite_enqueue_browser_hooks(): void {
+	wp_enqueue_script( 'wp-hooks' );
+}
+add_action( 'wp_enqueue_scripts', 'clanbite_enqueue_browser_hooks', 1 );

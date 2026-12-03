@@ -167,6 +167,10 @@ class Matches extends Skeleton {
 		add_filter( 'manage_clanbite_match_posts_columns', array( $this, 'match_admin_columns' ) );
 		add_action( 'manage_clanbite_match_posts_custom_column', array( $this, 'render_match_admin_column' ), 10, 2 );
 		add_action( 'save_post_clanbite_match', array( $this, 'validate_match_on_save' ), 10, 2 );
+		add_action( 'added_post_meta', array( $this, 'queue_result_check' ), 10, 3 );
+		add_action( 'updated_post_meta', array( $this, 'queue_result_check' ), 10, 3 );
+		add_action( 'rest_after_insert_clanbite_match', array( $this, 'store_sent_scores' ), 10, 2 );
+		add_action( 'clanbite_match_result_retry', array( $this, 'record_result_if_finished' ) );
 		add_filter( 'single_template', array( $this, 'maybe_single_match_template' ) );
 		require_once __DIR__ . '/class-match-privacy.php';
 		( new \Kernowdev\Clanbite\Extensions\Matches\Match_Privacy( $this ) )->register();
@@ -851,6 +855,194 @@ class Matches extends Skeleton {
 		 * @param Matches $extension Matches extension instance.
 		 */
 		do_action( 'clanbite_match_saved', $post_id, $post, $this );
+	}
+
+	/**
+	 * Matches waiting for a "result recorded" check at the end of the request.
+	 *
+	 * @var array<int, true>
+	 */
+	private array $result_queue = array();
+
+	/**
+	 * Queue a result check when a match's status or score changes.
+	 *
+	 * The block editor saves the post first and its meta afterwards, so the check runs once at `shutdown`, when the status and both
+	 * scores are final.
+	 *
+	 * @param int    $meta_id  Meta row ID (unused).
+	 * @param int    $post_id  Post ID.
+	 * @param string $meta_key Meta key.
+	 * @return void
+	 */
+	public function queue_result_check( $meta_id, $post_id, $meta_key ): void {
+		unset( $meta_id );
+		if ( ! in_array( $meta_key, array( 'clanbite_match_status', 'clanbite_match_home_score', 'clanbite_match_away_score' ), true ) ) {
+			return;
+		}
+		if ( 'clanbite_match' !== get_post_type( (int) $post_id ) ) {
+			return;
+		}
+		if ( array() === $this->result_queue ) {
+			add_action( 'shutdown', array( $this, 'run_result_checks' ) );
+		}
+		$this->result_queue[ (int) $post_id ] = true;
+	}
+
+	/**
+	 * Run the queued result checks.
+	 *
+	 * @return void
+	 */
+	public function run_result_checks(): void {
+		$queue              = array_keys( $this->result_queue );
+		$this->result_queue = array();
+		foreach ( $queue as $post_id ) {
+			$this->record_result_if_finished( (int) $post_id );
+		}
+	}
+
+	/**
+	 * Announce a finished match.
+	 *
+	 * The result is recorded once, when the match is finished and both scores are stored. Only one request can record a match at a
+	 * time (a database lock). The match is marked as recorded only after every listener has run; if a listener fails or the request
+	 * dies part way, it is tried again later (up to five times), so a listener can see the same result twice and should cope with
+	 * that (for example by keying what it grants on the match).
+	 *
+	 * @param int $post_id Match post ID.
+	 * @return bool Whether the result was announced now.
+	 */
+	public function record_result_if_finished( int $post_id ): bool {
+		global $wpdb;
+
+		if ( 'clanbite_match' !== get_post_type( $post_id ) ) {
+			return false;
+		}
+		$lock = 'cb_result_' . substr( md5( $wpdb->prefix ), 0, 8 ) . '_' . $post_id;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A named lock, not data.
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
+			return false;
+		}
+		try {
+			return $this->record_result_while_locked( $post_id );
+		} finally {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A named lock, not data.
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		}
+	}
+
+	/**
+	 * Store the scores the editor sent, including zeros.
+	 *
+	 * WordPress does not write a REST meta value that equals its registered default, so a 0 sent by the editor would otherwise
+	 * look like a score nobody entered.
+	 *
+	 * @param \WP_Post         $post    Match.
+	 * @param \WP_REST_Request $request Request.
+	 * @return void
+	 */
+	public function store_sent_scores( $post, $request ): void {
+		$meta = $request['meta'];
+		if ( ! $post instanceof \WP_Post || ! is_array( $meta ) ) {
+			return;
+		}
+		foreach ( array( 'clanbite_match_home_score', 'clanbite_match_away_score' ) as $key ) {
+			if ( isset( $meta[ $key ] ) && ! metadata_exists( 'post', $post->ID, $key ) ) {
+				add_post_meta( $post->ID, $key, absint( $meta[ $key ] ), true );
+			}
+		}
+	}
+
+	/**
+	 * The finished result as it is stored right now.
+	 *
+	 * @param int $post_id Match post ID.
+	 * @return array<string, int>|null Null while the match is not finished or a score is missing.
+	 */
+	private function read_finished_result( int $post_id ): ?array {
+		// Read the database, not what this request cached before another one wrote.
+		wp_cache_delete( $post_id, 'post_meta' );
+		if ( self::STATUS_FINISHED !== (string) get_post_meta( $post_id, 'clanbite_match_status', true )
+			|| ! metadata_exists( 'post', $post_id, 'clanbite_match_home_score' )
+			|| ! metadata_exists( 'post', $post_id, 'clanbite_match_away_score' ) ) {
+			return null;
+		}
+		$home_team  = (int) get_post_meta( $post_id, 'clanbite_match_home_team_id', true );
+		$away_team  = (int) get_post_meta( $post_id, 'clanbite_match_away_team_id', true );
+		$home_score = (int) get_post_meta( $post_id, 'clanbite_match_home_score', true );
+		$away_score = (int) get_post_meta( $post_id, 'clanbite_match_away_score', true );
+		$winner     = 0;
+		$loser      = 0;
+		if ( $home_score !== $away_score ) {
+			$winner = $home_score > $away_score ? $home_team : $away_team;
+			$loser  = $home_score > $away_score ? $away_team : $home_team;
+		}
+
+		return array(
+			'home_team_id'   => $home_team,
+			'away_team_id'   => $away_team,
+			'home_score'     => $home_score,
+			'away_score'     => $away_score,
+			'winner_team_id' => $winner,
+			'loser_team_id'  => $loser,
+		);
+	}
+
+	/**
+	 * Record and deliver a result. Call only while holding the match's lock.
+	 *
+	 * @param int $post_id Match post ID.
+	 * @return bool Whether the result was announced now.
+	 */
+	private function record_result_while_locked( int $post_id ): bool {
+		$result = $this->read_finished_result( $post_id );
+		$state  = (string) get_post_meta( $post_id, 'clanbite_match_result_recorded', true );
+		if ( null === $result || '1' === $state ) {
+			return false;
+		}
+		// An edit may land between the separate reads: carry on only with a result that reads the same twice. A check that arrived
+		// while the lock was held did nothing, so the newest values are taken here rather than left to it.
+		for ( $try = 0; $try < 3; $try++ ) {
+			$again = $this->read_finished_result( $post_id );
+			if ( $again === $result ) {
+				break;
+			}
+			$result = $again;
+		}
+		if ( null === $result || $this->read_finished_result( $post_id ) !== $result ) {
+			return false;
+		}
+
+		$attempts = (int) get_post_meta( $post_id, 'clanbite_match_result_attempts', true );
+		if ( $attempts >= 5 ) {
+			return false;
+		}
+		update_post_meta( $post_id, 'clanbite_match_result_attempts', $attempts + 1 );
+		update_post_meta( $post_id, 'clanbite_match_result_recorded', 'pending' );
+		wp_clear_scheduled_hook( 'clanbite_match_result_retry', array( $post_id ) );
+		wp_schedule_single_event( time() + 10 * MINUTE_IN_SECONDS, 'clanbite_match_result_retry', array( $post_id ) );
+
+		/**
+		 * Fires when a match is finished and its result is final.
+		 *
+		 * Use it for rewards, awards and statistics. `winner_team_id` and `loser_team_id` are 0 for a draw, and also 0 for a side that
+		 * is an external opponent (not a team on this site). It fires once for a match, except that a delivery interrupted by an error
+		 * is repeated: make what you do safe to repeat.
+		 *
+		 * @since 1.11.0
+		 *
+		 * @param int                  $post_id Match post ID.
+		 * @param array<string, mixed> $result  Keys: `home_team_id`, `away_team_id`, `home_score`, `away_score`, `winner_team_id`, `loser_team_id`.
+		 * @param Matches              $extension Matches extension instance.
+		 */
+		do_action( 'clanbite_match_result_recorded', $post_id, $result, $this );
+
+		update_post_meta( $post_id, 'clanbite_match_result_recorded', '1' );
+		delete_post_meta( $post_id, 'clanbite_match_result_attempts' );
+		wp_clear_scheduled_hook( 'clanbite_match_result_retry', array( $post_id ) );
+
+		return true;
 	}
 
 	/**

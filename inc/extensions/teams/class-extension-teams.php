@@ -1356,7 +1356,19 @@ class Teams extends Skeleton {
 
 		$team_action = sanitize_key( (string) get_query_var( 'clanbite_team_action' ) );
 		if ( '' !== $team_action ) {
-			if ( 'events' !== $team_action && 'matches' !== $team_action && ! is_user_logged_in() ) {
+			/**
+			 * Filters the team pages (`/teams/{team}/{action}/`) that signed-out visitors may open.
+			 *
+			 * Every other action sends a visitor to the login screen first. An add-on that adds a page everyone may see (a team's awards, say)
+			 * adds its action here, and must still apply its own privacy to what the page shows.
+			 *
+			 * @since 1.12.0
+			 *
+			 * @param string[] $actions Public action slugs. Default `events` and `matches`.
+			 * @param Teams    $extension Teams extension.
+			 */
+			$public_actions = (array) apply_filters( 'clanbite_team_public_actions', array( 'events', 'matches' ), $this );
+			if ( ! in_array( $team_action, $public_actions, true ) && ! is_user_logged_in() ) {
 				wp_safe_redirect( wp_login_url( $this->get_current_url() ) );
 				exit;
 			}

@@ -131,6 +131,132 @@ const applyPlayerSettingsPayloadToFields = ( root, payload ) => {
 };
 
 /**
+ * Bring the rest of the page up to date after the settings were saved: every copy of an avatar (with anything add-ons draw under
+ * it), the profile cover, and the profile's text blocks. The page is read again from the server, so filters and privacy apply
+ * exactly as they would on a reload, and only what changed is touched.
+ */
+// Counts refreshes, so a slow answer to an earlier save cannot overwrite a newer one.
+let latestRefresh = 0;
+
+async function refreshProfileOnPage() {
+	const mine = ++latestRefresh;
+	const response = await window.fetch( window.location.href, {
+		credentials: 'same-origin',
+		headers: { Accept: 'text/html' },
+	} );
+	if ( ! response.ok ) {
+		return;
+	}
+	const markup = await response.text();
+	if ( mine !== latestRefresh ) {
+		return;
+	}
+	const fresh = new window.DOMParser().parseFromString( markup, 'text/html' );
+	const pairs = ( selector ) => {
+		const next = fresh.querySelectorAll( selector );
+		return [ ...document.querySelectorAll( selector ) ].map(
+			( element, index ) => [ element, next[ index ] ]
+		);
+	};
+	const copy = ( from, to, names ) =>
+		names.forEach( ( name ) => {
+			const value = from.getAttribute( name );
+			if ( value === to.getAttribute( name ) ) {
+				return;
+			}
+			if ( value === null ) {
+				to.removeAttribute( name );
+			} else {
+				to.setAttribute( name, value );
+			}
+		} );
+
+	const ids = new Set(
+		[
+			...document.querySelectorAll(
+				'[data-clanbite-avatar-type="player"]'
+			),
+		].map( ( element ) => element.dataset.clanbiteAvatarId )
+	);
+	ids.forEach( ( id ) => {
+		pairs(
+			`[data-clanbite-avatar-type="player"][data-clanbite-avatar-id="${ id }"]`
+		).forEach( ( [ avatar, next ] ) => {
+			if ( ! next ) {
+				return;
+			}
+			const image = avatar.querySelector( 'img.clanbite-avatar__img' );
+			const nextImage = next.querySelector( 'img.clanbite-avatar__img' );
+			if ( image && nextImage ) {
+				copy( nextImage, image, [ 'srcset', 'sizes', 'src' ] );
+			}
+			// What add-ons print under the picture, such as award badges.
+			const extra = avatar.querySelector(
+				':scope > .clanbite-avatar__awards'
+			);
+			const nextExtra = next.querySelector(
+				':scope > .clanbite-avatar__awards'
+			);
+			if ( nextExtra ) {
+				const node = document.importNode( nextExtra, true );
+				if ( extra ) {
+					extra.replaceWith( node );
+				} else {
+					avatar.append( node );
+				}
+			} else {
+				extra?.remove();
+			}
+		} );
+	} );
+
+	pairs( '.clanbite-cover--player' ).forEach( ( [ cover, next ] ) => {
+		const image = cover.querySelector( 'img.clanbite-cover__media' );
+		const nextImage = next?.querySelector( 'img.clanbite-cover__media' );
+		if ( image && nextImage ) {
+			copy( next, cover, [ 'class' ] );
+			copy( nextImage, image, [
+				'class',
+				'style',
+				'srcset',
+				'sizes',
+				'src',
+			] );
+		}
+	} );
+
+	[
+		'display-name',
+		'handle',
+		'tagline',
+		'description',
+		'city',
+		'country',
+		'website',
+		'birthday',
+		'social-links',
+	].forEach( ( name ) => {
+		pairs( `.wp-block-clanbite-player-${ name }` ).forEach(
+			( [ block, next ] ) => {
+				// Blocks the browser drives are left alone: replacing them would disconnect them.
+				if (
+					next &&
+					! block.matches( '[data-wp-interactive]' ) &&
+					! block.querySelector( '[data-wp-interactive]' ) &&
+					block.innerHTML !== next.innerHTML
+				) {
+					block.replaceChildren(
+						...Array.from( next.childNodes, ( node ) =>
+							document.importNode( node, true )
+						)
+					);
+				}
+			}
+		);
+	} );
+}
+
+/**
  * @param {HTMLElement}                             root        Block root.
  * @param {{avatarUrl?: string, coverUrl?: string}} data        Success payload from AJAX.
  * @param {HTMLInputElement|null}                   avatarInput
@@ -598,6 +724,18 @@ const { state, actions } = store( 'clanbite-player-settings', {
 							avatarInput,
 							coverInput
 						);
+						/**
+						 * Fires after the signed-in member saved their player settings.
+						 *
+						 * @param {Object} fields Field names and values that were sent.
+						 * @param {Object} result Server response data (such as new avatar and cover addresses).
+						 */
+						window.wp?.hooks?.doAction?.(
+							'clanbite.playerSettings.saved',
+							fieldSnapshot,
+							mediaPayload
+						);
+						refreshProfileOnPage().catch( () => {} );
 					} );
 				} else {
 					ref.classList.add( 'error' );
@@ -695,6 +833,20 @@ const { state, actions } = store( 'clanbite-player-settings', {
 					ref.disabled = false;
 					return;
 				}
+
+				/**
+				 * Fires after a plugin's button in player settings (`data-clanbite-action-url`) succeeded.
+				 *
+				 * @param {string}      url    REST address that was written to.
+				 * @param {string}      method HTTP method.
+				 * @param {HTMLElement} button The button.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.playerSettings.actionCompleted',
+					actionUrl,
+					method,
+					ref
+				);
 
 				if ( removeSelector ) {
 					const row = ref.closest( removeSelector );

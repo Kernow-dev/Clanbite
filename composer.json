@@ -33,7 +33,33 @@
 			"inc/clanbite-block-render-escape.php",
 			"build/shared/components/avatar-progress-bar.php",
 			"build/shared/components/avatar-rank-icon.php",
-			"shortcut-function.php"
+			"shortcut-function.php",
+			"inc/admin/functions.php",
+			"inc/toasts.php",
+			"inc/class-editor-preview.php",
+			"inc/functions-editor-preview.php",
+			"inc/names.php",
+			"inc/large-images.php",
+			"inc/avatar-images.php",
+			"inc/block-title.php",
+			"inc/profile-tabs.php",
+			"inc/functions-block-text.php",
+			"inc/extensions/players/birthday.php",
+			"inc/components.php",
+			"inc/lists/functions.php",
+			"inc/lists/render.php",
+			"inc/lists/rest.php",
+			"inc/lists/sources.php",
+			"inc/stats/functions.php",
+			"inc/stats/core-stats.php",
+			"inc/extensions/matches/results.php",
+			"inc/extensions/players/presence.php",
+			"inc/extensions/players/profile-completion.php",
+			"inc/extensions/teams/self-join.php",
+			"inc/skeleton.php",
+			"inc/functions-time.php",
+			"inc/functions-site-connections.php",
+			"inc/messages.php"
 		]
 	},
 	"authors": [
@@ -54,7 +80,8 @@
 		"lint:php:fix": "phpcbf",
 		"docs:hooks": "php scripts/generate-hooks-doc.php",
 		"docs:hooks:check": "php scripts/generate-hooks-doc.php --check",
-		"phpstan": "phpstan analyse --memory-limit=1024M"
+		"phpstan": "phpstan analyse --memory-limit=1024M",
+		"check:autoload": "php scripts/check-autoload.php"
 	},
 	"config": {
 		"allow-plugins": {

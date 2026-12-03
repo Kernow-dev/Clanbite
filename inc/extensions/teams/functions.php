@@ -296,6 +296,42 @@ function clanbite_teams_get_member_role( int $team_id, int $user_id ): ?string {
 }
 
 /**
+ * Load several teams' posts and meta (their rosters) into the cache, and say which of them exist.
+ *
+ * Reading a roster costs a query per team the first time, and asking about a team that no longer exists costs more and is never
+ * remembered. Call this before looping over many teams: two queries replace them, and the result leaves out missing and trashed teams.
+ *
+ * @since 1.11.0
+ *
+ * @param int[] $team_ids Team post IDs.
+ * @return int[] The IDs that are teams, in the order given.
+ */
+function clanbite_teams_prime_caches( array $team_ids ): array {
+	$team_ids = array_values( array_unique( array_filter( array_map( 'absint', $team_ids ) ) ) );
+	if ( array() === $team_ids ) {
+		return array();
+	}
+	$found = get_posts(
+		array(
+			'post_type'              => 'clanbite_team',
+			'post_status'            => 'any',
+			'post__in'               => $team_ids,
+			'posts_per_page'         => count( $team_ids ),
+			'orderby'                => 'post__in',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	// `fields => ids` skips filling the caches, and the role lookup reads each team's post (its author) and meta (its roster).
+	// Terms are not needed.
+	_prime_post_caches( array_map( 'intval', $found ), false, true );
+
+	return array_map( 'intval', $found );
+}
+
+/**
  * Whether the user is on the team roster with a role other than banned.
  *
  * @param int $team_id Team post ID.
@@ -611,7 +647,7 @@ function clanbite_teams_get_bundled_default_avatar_url(): string {
 		return '';
 	}
 
-	return clanbite()->url . 'assets/img/avatars/default-team-avatar.png';
+	return clanbite()->url . 'assets/img/avatars/default-team-avatar.webp';
 }
 
 /**
@@ -648,7 +684,7 @@ function clanbite_teams_get_bundled_default_cover_url(): string {
 		return '';
 	}
 
-	return clanbite()->url . 'assets/img/covers/default-team-cover-image.png';
+	return clanbite()->url . 'assets/img/covers/default-team-cover-image.webp';
 }
 
 /**
@@ -763,7 +799,18 @@ function clanbite_team_virtual_route_team_id(): int {
 		return (int) get_query_var( 'clanbite_matches_team_id' );
 	}
 
-	return 0;
+	/**
+	 * Filters the team of a team page added by an add-on (a front action registered with `clanbite_team_front_action_rewrite_slugs`).
+	 *
+	 * The team profile header and menu ask this to know whose page they are on. Return the team post ID when `$action` is yours,
+	 * otherwise return the value unchanged.
+	 *
+	 * @since 1.12.0
+	 *
+	 * @param int    $team_id Team post ID (0 when none of the built-in routes matched).
+	 * @param string $action  The `clanbite_team_action` of the request, such as `awards`.
+	 */
+	return (int) apply_filters( 'clanbite_team_virtual_route_team_id', 0, $action );
 }
 
 /**
@@ -806,7 +853,15 @@ function clanbite_team_profile_route_current_slug(): string {
 		return 'settings';
 	}
 
-	return '';
+	/**
+	 * Filters which team menu entry is highlighted on a team page added by an add-on.
+	 *
+	 * @since 1.12.0
+	 *
+	 * @param string $slug   Menu entry slug (empty for none).
+	 * @param string $action The `clanbite_team_action` of the request, such as `awards`.
+	 */
+	return (string) apply_filters( 'clanbite_team_profile_route_current_slug', '', $action );
 }
 
 /**

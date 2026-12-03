@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**428 PHP hooks and 22 JavaScript hooks**.
+**433 PHP hooks and 36 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -14,13 +14,13 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Avatars](#avatars) (43)
 - [Events](#events) (24)
 - [Extensions](#extensions) (27)
-- [General](#general) (77)
-- [Matches](#matches) (20)
+- [General](#general) (78)
+- [Matches](#matches) (21)
 - [Notifications](#notifications) (21)
 - [Players](#players) (101)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
-- [Teams](#teams) (90)
-- [JavaScript hooks](#javascript-hooks) (22)
+- [Teams](#teams) (93)
+- [JavaScript hooks](#javascript-hooks) (36)
 
 ## Admin
 
@@ -1938,6 +1938,19 @@ Fires before Clanbite echoes template markup through `do_blocks()`.
 | `$markup_file` | `string` | Absolute path to the template source file. |
 | `$markup` | `string` | Markup after `clanbite_block_markup_before_do_blocks`. |
 
+#### `clanbite_seo_archive_description`
+
+*Filter* · `inc/Front_Seo.php`
+
+Filters the description printed for the teams and matches lists.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$description` | `string` | Meta description. |
+| `$type` | `string` | `clanbite_team` or `clanbite_match`. |
+
+**Since:** 1.11.0
+
 #### `clanbite_seo_enabled`
 
 *Filter* · `inc/Front_Seo.php`
@@ -2437,6 +2450,24 @@ Filter: `clanbite_match_rest_prepare` — shaped match row for REST (`collection
 | `$post` | `WP_Post` | Match post. |
 | `$request` | `WP_REST_Request` | Request instance. |
 | `$context` | `string` | `collection` or `single`. |
+
+#### `clanbite_match_result_recorded`
+
+*Action* · `inc/extensions/matches/class-extension-matches.php`
+
+Fires when a match is finished and its result is final.
+
+Use it for rewards, awards and statistics. `winner_team_id` and `loser_team_id` are 0 for a draw, and also 0 for a side that
+is an external opponent (not a team on this site). It fires once for a match, except that a delivery interrupted by an error
+is repeated: make what you do safe to repeat.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$post_id` | `int` | Match post ID. |
+| `$result` | `array<string, mixed>` | Keys: `home_team_id`, `away_team_id`, `home_score`, `away_score`, `winner_team_id`, `loser_team_id`. |
+| `$extension` | `Matches` | Matches extension instance. |
+
+**Since:** 1.11.0
 
 #### `clanbite_match_saved`
 
@@ -4864,6 +4895,19 @@ Default: team admins/editors (and site teams admins), matching `clanbite_teams_u
 | `$show` | `bool` | Whether to show the link. |
 | `$team_id` | `int` | Team post ID. |
 
+#### `clanbite_team_profile_route_current_slug`
+
+*Filter* · `inc/extensions/teams/functions.php`
+
+Filters which team menu entry is highlighted on a team page added by an add-on.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$slug` | `string` | Menu entry slug (empty for none). |
+| `$action` | `string` | The `clanbite_team_action` of the request, such as `awards`. |
+
+**Since:** 1.12.0
+
 #### `clanbite_team_profile_settings_nav_label`
 
 *Filter* · `src/blocks/teams/profile-nav/render.php`
@@ -4901,6 +4945,22 @@ Filters the team post columns a restricted user (such as a team admin or editor)
 
 **Since:** 1.7.0
 
+#### `clanbite_team_public_actions`
+
+*Filter* · `inc/extensions/teams/class-extension-teams.php`
+
+Filters the team pages (`/teams/{team}/{action}/`) that signed-out visitors may open.
+
+Every other action sends a visitor to the login screen first. An add-on that adds a page everyone may see (a team's awards, say)
+adds its action here, and must still apply its own privacy to what the page shows.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$actions` | `string[]` | Public action slugs. Default `events` and `matches`. |
+| `$extension` | `Teams` | Teams extension. |
+
+**Since:** 1.12.0
+
 #### `clanbite_team_roster_updated`
 
 *Action* · `inc/extensions/teams/class-extension-teams.php`
@@ -4937,6 +4997,22 @@ Fires after a player joined a team at their own request.
 | `$user_id` | `int` | Player. |
 
 **Since:** 1.10.0
+
+#### `clanbite_team_virtual_route_team_id`
+
+*Filter* · `inc/extensions/teams/functions.php`
+
+Filters the team of a team page added by an add-on (a front action registered with `clanbite_team_front_action_rewrite_slugs`).
+
+The team profile header and menu ask this to know whose page they are on. Return the team post ID when `$action` is yours,
+otherwise return the value unchanged.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team_id` | `int` | Team post ID (0 when none of the built-in routes matched). |
+| `$action` | `string` | The `clanbite_team_action` of the request, such as `awards`. |
+
+**Since:** 1.12.0
 
 #### `clanbite_teams_after_create_redirect`
 
@@ -5224,6 +5300,29 @@ _No arguments._
 
 Registered with `wp.hooks.addFilter()` / `addAction()` on the front end or in the editor.
 
+#### `clanbite.admin.extensionsSaved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/admin/index.js`
+
+Fires after extensions were switched on or off, just before the page reloads.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `result` | `{*}` | Server response. |
+| `installed` | `{string[]}` | Extension slugs now enabled. |
+
+#### `clanbite.admin.settingsSaved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/admin/index.js`
+
+Fires after a settings tab was saved.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `result` | `{*}` | Server response. |
+| `optionKey` | `{string}` | Option that was saved. |
+| `values` | `{Object}` | What was sent. |
+
 #### `clanbite.components.registered`
 
 *Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-components.js`
@@ -5234,6 +5333,41 @@ Fires when a component registers its browser API.
 | --- | --- | --- |
 | `slug` | `{string}` | Component slug. |
 | `api` | `{Object}` | The registered API. |
+
+#### `clanbite.events.eventSaved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/events/event-create-form/view.js`
+
+Fires after an event was created or changed, before the page moves on.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `event` | `{Object}` | The event as the server returned it. |
+| `isEdit` | `{boolean}` | True when an existing event was changed. |
+
+#### `clanbite.events.rsvpChanged`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/events/event-rsvp/view.js`
+
+Fires after the member answered an event.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `status` | `{string}` | Their answer. |
+| `rsvpUrl` | `{string}` | REST address that was written to (holds the event ID). |
+| `result` | `{Object}` | Server response. |
+
+#### `clanbite.list.actionCompleted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/shared/entity-list/view.js`
+
+Fires after a list entry's button (such as follow or remove) succeeded.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `url` | `{string}` | REST address that was written to. |
+| `button` | `{HTMLElement}` | The button. |
+| `result` | `{Object}` | Server response. |
 
 #### `clanbite.notifications.accessibleConfirm`
 
@@ -5248,6 +5382,28 @@ return `null` to keep it.
 | --- | --- | --- |
 | `custom` | `{null}` | Default `null` (use the built-in dialog). |
 | `message` | `{string}` | Plain-text confirmation message from the server. |
+
+#### `clanbite.notifications.actionCompleted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-player-notifications-page.js`
+
+Fires after the member answered a notification (such as accepting an invitation).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `id` | `{string}` | Notification ID. |
+| `action` | `{string}` | Action key. |
+| `data` | `{Object}` | Server response. |
+
+*Also fired in:* `src/blocks/notifications/notification-bell/view.js`
+
+#### `clanbite.notifications.allRead`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/notifications/notification-bell/view.js`
+
+Fires after the member marked every notification as read.
+
+_No arguments._
 
 #### `clanbite.notifications.pollDelay`
 
@@ -5271,6 +5427,18 @@ The Points companion also fires it with `transport: 'synthetic'` after it awards
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `detail` | `{{ transport: string, response: Object\|null, payload: Object\|null }}` | `transport` is `http`, `websocket` or `synthetic`; `response` is the poll REST JSON for `http`; `payload` is the message for `websocket`. |
+
+#### `clanbite.notifications.read`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-player-notifications-page.js`
+
+Fires after a notification was marked as read.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `id` | `{string}` | Notification ID. |
+
+*Also fired in:* `src/blocks/notifications/notification-bell/view.js`
 
 #### `clanbite.notifications.received`
 
@@ -5324,6 +5492,29 @@ Filters the largest zoom the avatar and cover editor offers.
 | `zoom` | `{number}` | Largest zoom (the server clamps to 4). |
 | `kind` | `{string}` | `avatar` or `cover`. |
 
+#### `clanbite.playerSettings.actionCompleted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/players/player-settings/view.js`
+
+Fires after a plugin's button in player settings (`data-clanbite-action-url`) succeeded.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `url` | `{string}` | REST address that was written to. |
+| `method` | `{string}` | HTTP method. |
+| `button` | `{HTMLElement}` | The button. |
+
+#### `clanbite.playerSettings.saved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/players/player-settings/view.js`
+
+Fires after the signed-in member saved their player settings.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `fields` | `{Object}` | Field names and values that were sent. |
+| `result` | `{Object}` | Server response data (such as new avatar and cover addresses). |
+
 #### `clanbite.popup.shouldOpen`
 
 *Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-popups.js`
@@ -5368,6 +5559,38 @@ Filters the finished HTML of any skeleton: the one place to restyle or replace t
 | `type` | `{string}` | Skeleton type. |
 | `args` | `{Object}` | Arguments the skeleton was built with. |
 
+#### `clanbite.teams.challengeLogoUploaded`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-challenge-button/view.js`
+
+Fires after a challenger uploaded a team logo.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `data` | `{Object}` | Server response. |
+
+#### `clanbite.teams.challengeSent`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-challenge-button/view.js`
+
+Fires after a team challenge was sent.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `data` | `{Object}` | Server response. |
+| `body` | `{Object}` | What was sent. |
+
+#### `clanbite.teams.inviteSent`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-manage-form/view.js`
+
+Fires after a team invitation was sent.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `userId` | `{number}` | Player invited. |
+| `body` | `{Object}` | Server response. |
+
 #### `clanbite.teams.joinModes`
 
 *Filter (JavaScript, `wp.hooks`)* · `src/assets/js/admin/team-options-editor.js`
@@ -5378,6 +5601,17 @@ Filters the join-mode options offered in the team editor's Membership panel.
 | --- | --- | --- |
 | `joinModes` | `{Array<{label: string, value: string}>}` | Options (`open_join`, `join_with_permission`, `invite_only` by default). |
 | `meta` | `{Object}` | Current team post meta. |
+
+#### `clanbite.teams.joined`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-join-button/view.js`
+
+Fires after the member joined a team.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `url` | `{string}` | REST address that was written to (holds the team ID). |
+| `result` | `{Object}` | Server response. |
 
 #### `clanbite.teams.optionControls`
 

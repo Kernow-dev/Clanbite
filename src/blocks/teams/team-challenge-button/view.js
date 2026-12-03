@@ -151,6 +151,15 @@ store( 'clanbite-team-challenge-button', {
 						'Upload failed.';
 					return;
 				}
+				/**
+				 * Fires after a challenger uploaded a team logo.
+				 *
+				 * @param {Object} data Server response.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.teams.challengeLogoUploaded',
+					data
+				);
 				ctx.logoAttachmentId = data?.id
 					? parseInt( String( data.id ), 10 )
 					: 0;
@@ -214,6 +223,17 @@ store( 'clanbite-team-challenge-button', {
 						'Request failed.';
 					return;
 				}
+				/**
+				 * Fires after a team challenge was sent.
+				 *
+				 * @param {Object} data Server response.
+				 * @param {Object} body What was sent.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.teams.challengeSent',
+					data,
+					body
+				);
 				ctx.formSuccess = data?.message || 'Challenge sent.';
 				form.reset();
 				ctx.previewTitle = '';

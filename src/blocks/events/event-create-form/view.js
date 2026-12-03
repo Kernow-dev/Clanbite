@@ -425,6 +425,17 @@ const { state, actions } = store( 'clanbite-event-create-form', {
 				const body = await response.json().catch( () => ( {} ) );
 
 				if ( response.ok && body?.id ) {
+					/**
+					 * Fires after an event was created or changed, before the page moves on.
+					 *
+					 * @param {Object}  event  The event as the server returned it.
+					 * @param {boolean} isEdit True when an existing event was changed.
+					 */
+					window.wp?.hooks?.doAction?.(
+						'clanbite.events.eventSaved',
+						body,
+						!! isEdit
+					);
 					if ( isEdit ) {
 						const permalink =
 							typeof body.permalink === 'string'

@@ -37,6 +37,10 @@ jobs:
             - name: Build production assets and zip
               run: npm run plugin-zip
 
+            # After the build: some files on the autoload list are made by it. Every helper file listed in composer.json must load.
+            - name: Check the autoloader
+              run: composer check:autoload
+
             - name: Upload zip to release
               uses: softprops/action-gh-release@v2
               with:
