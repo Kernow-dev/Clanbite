@@ -308,7 +308,7 @@ function clanbite_players_get_bundled_default_avatar_url(): string {
 		return '';
 	}
 
-	return clanbite()->url . 'assets/img/avatars/default-player-avatar.png';
+	return clanbite()->url . 'assets/img/avatars/default-player-avatar.webp';
 }
 
 /**
@@ -321,7 +321,7 @@ function clanbite_players_get_bundled_default_cover_url(): string {
 		return '';
 	}
 
-	return clanbite()->url . 'assets/img/covers/default-player-cover-image.png';
+	return clanbite()->url . 'assets/img/covers/default-player-cover-image.webp';
 }
 
 /**

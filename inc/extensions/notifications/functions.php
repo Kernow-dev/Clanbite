@@ -772,7 +772,7 @@ function clanbite_render_player_notifications_page_markup(): string {
 		data-clanbite-notifications-nonce="<?php echo esc_attr( $rest_nonce ); ?>"
 	>
 		<div class="clanbite-notifications-page__header">
-			<h1><?php esc_html_e( 'Notifications', 'clanbite' ); ?></h1>
+			<h2><?php esc_html_e( 'Notifications', 'clanbite' ); ?></h2>
 			<?php if ( $unread_count > 0 ) : ?>
 				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="clanbite-notifications-page__mark-all">
 					<?php wp_nonce_field( 'clanbite_mark_all_read', '_cpnonce' ); ?>

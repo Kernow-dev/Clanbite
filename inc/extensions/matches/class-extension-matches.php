@@ -167,6 +167,8 @@ class Matches extends Skeleton {
 		add_filter( 'manage_clanbite_match_posts_columns', array( $this, 'match_admin_columns' ) );
 		add_action( 'manage_clanbite_match_posts_custom_column', array( $this, 'render_match_admin_column' ), 10, 2 );
 		add_action( 'save_post_clanbite_match', array( $this, 'validate_match_on_save' ), 10, 2 );
+		add_action( 'added_post_meta', array( $this, 'queue_result_check' ), 10, 3 );
+		add_action( 'updated_post_meta', array( $this, 'queue_result_check' ), 10, 3 );
 		add_filter( 'single_template', array( $this, 'maybe_single_match_template' ) );
 		require_once __DIR__ . '/class-match-privacy.php';
 		( new \Kernowdev\Clanbite\Extensions\Matches\Match_Privacy( $this ) )->register();
@@ -851,6 +853,109 @@ class Matches extends Skeleton {
 		 * @param Matches $extension Matches extension instance.
 		 */
 		do_action( 'clanbite_match_saved', $post_id, $post, $this );
+	}
+
+	/**
+	 * Matches waiting for a "result recorded" check at the end of the request.
+	 *
+	 * @var array<int, true>
+	 */
+	private array $result_queue = array();
+
+	/**
+	 * Queue a result check when a match's status or score changes.
+	 *
+	 * The block editor saves the post first and its meta afterwards, so the check runs once at `shutdown`, when the status and both
+	 * scores are final.
+	 *
+	 * @param int    $meta_id  Meta row ID (unused).
+	 * @param int    $post_id  Post ID.
+	 * @param string $meta_key Meta key.
+	 * @return void
+	 */
+	public function queue_result_check( $meta_id, $post_id, $meta_key ): void {
+		unset( $meta_id );
+		if ( ! in_array( $meta_key, array( 'clanbite_match_status', 'clanbite_match_home_score', 'clanbite_match_away_score' ), true ) ) {
+			return;
+		}
+		if ( 'clanbite_match' !== get_post_type( (int) $post_id ) ) {
+			return;
+		}
+		if ( array() === $this->result_queue ) {
+			add_action( 'shutdown', array( $this, 'run_result_checks' ) );
+		}
+		$this->result_queue[ (int) $post_id ] = true;
+	}
+
+	/**
+	 * Run the queued result checks.
+	 *
+	 * @return void
+	 */
+	public function run_result_checks(): void {
+		$queue              = array_keys( $this->result_queue );
+		$this->result_queue = array();
+		foreach ( $queue as $post_id ) {
+			$this->record_result_if_finished( (int) $post_id );
+		}
+	}
+
+	/**
+	 * Announce a finished match once.
+	 *
+	 * A match announces its result a single time (a flag is stored on the post), so reopening and finishing it again, or saving it
+	 * repeatedly, never counts twice.
+	 *
+	 * @param int $post_id Match post ID.
+	 * @return bool Whether the result was announced now.
+	 */
+	public function record_result_if_finished( int $post_id ): bool {
+		if ( 'clanbite_match' !== get_post_type( $post_id ) || self::STATUS_FINISHED !== (string) get_post_meta( $post_id, 'clanbite_match_status', true ) ) {
+			return false;
+		}
+		if ( get_post_meta( $post_id, 'clanbite_match_result_recorded', true ) ) {
+			return false;
+		}
+
+		$home_team  = (int) get_post_meta( $post_id, 'clanbite_match_home_team_id', true );
+		$away_team  = (int) get_post_meta( $post_id, 'clanbite_match_away_team_id', true );
+		$home_score = (int) get_post_meta( $post_id, 'clanbite_match_home_score', true );
+		$away_score = (int) get_post_meta( $post_id, 'clanbite_match_away_score', true );
+		$winner     = 0;
+		$loser      = 0;
+		if ( $home_score !== $away_score ) {
+			$winner = $home_score > $away_score ? $home_team : $away_team;
+			$loser  = $home_score > $away_score ? $away_team : $home_team;
+		}
+		update_post_meta( $post_id, 'clanbite_match_result_recorded', '1' );
+
+		/**
+		 * Fires once when a match is finished and its result is final.
+		 *
+		 * Use it for rewards, awards and statistics. `winner_team_id` and `loser_team_id` are 0 for a draw, and also 0 for a side that
+		 * is an external opponent (not a team on this site).
+		 *
+		 * @since 1.11.0
+		 *
+		 * @param int                  $post_id Match post ID.
+		 * @param array<string, mixed> $result  Keys: `home_team_id`, `away_team_id`, `home_score`, `away_score`, `winner_team_id`, `loser_team_id`.
+		 * @param Matches              $extension Matches extension instance.
+		 */
+		do_action(
+			'clanbite_match_result_recorded',
+			$post_id,
+			array(
+				'home_team_id'   => $home_team,
+				'away_team_id'   => $away_team,
+				'home_score'     => $home_score,
+				'away_score'     => $away_score,
+				'winner_team_id' => $winner,
+				'loser_team_id'  => $loser,
+			),
+			$this
+		);
+
+		return true;
 	}
 
 	/**

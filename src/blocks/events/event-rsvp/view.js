@@ -110,6 +110,17 @@ const { state } = store( 'clanbite-event-rsvp', {
 					},
 					body: JSON.stringify( { status } ),
 				} );
+				/**
+				 * Fires after the member answered an event.
+				 *
+				 * @param {string} status  Their answer.
+				 * @param {string} rsvpUrl REST address that was written to (holds the event ID).
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.events.rsvpChanged',
+					status,
+					rsvpUrl
+				);
 				setStatusText(
 					( i18n.currentPrefix || '' ) +
 						( i18n.statusLabels?.[ status ] || status )

@@ -1050,15 +1050,14 @@ function clanbite_avatar_online_html(): string {
 }
 
 /**
- * Points of a point-up regular hexagon with rounded corners, as an SVG `points` list.
+ * Rounded corners of a point-up regular hexagon, clockwise from the top.
  *
- * Corners are arcs sampled at 6 steps so the SVG frame matches the CSS photo clip (`--clanbite-avatar-clip-*`, generated
- * with the same 20% corner radius). Points run clockwise from the top, so a ring arc (`pathLength`) starts at 12 o'clock.
+ * Shared by the SVG path (true arcs) and the sampled polygon used for CSS clipping, so both describe one shape.
  *
  * @param float $radius Half-size in viewBox units (0 to 50).
- * @return string Space-separated `x,y` pairs.
+ * @return array<int, array{cx: float, cy: float, corner: float, a0: float, da: float}> Arc centre, radius, start angle and sweep of each corner.
  */
-function clanbite_avatar_hexagon_points( float $radius ): string {
+function clanbite_avatar_hexagon_corners( float $radius ): array {
 	$corner        = $radius * 0.2;
 	$tangent       = $corner / tan( M_PI / 3 );
 	$centre_offset = $corner / sin( M_PI / 3 );
@@ -1068,33 +1067,81 @@ function clanbite_avatar_hexagon_points( float $radius ): string {
 		$vertices[] = array( 50 + $radius * sin( $angle ), 50 - $radius * cos( $angle ) );
 	}
 
-	$points = array();
+	$corners = array();
 	foreach ( $vertices as $i => $v ) {
-		$prev = $vertices[ ( $i + 5 ) % 6 ];
-		$next = $vertices[ ( $i + 1 ) % 6 ];
-		$lp   = hypot( $prev[0] - $v[0], $prev[1] - $v[1] );
-		$ln   = hypot( $next[0] - $v[0], $next[1] - $v[1] );
-		$up   = array( ( $prev[0] - $v[0] ) / $lp, ( $prev[1] - $v[1] ) / $lp );
-		$un   = array( ( $next[0] - $v[0] ) / $ln, ( $next[1] - $v[1] ) / $ln );
-		$bx   = $up[0] + $un[0];
-		$by   = $up[1] + $un[1];
-		$bl   = hypot( $bx, $by );
-		$cx   = $v[0] + $centre_offset * $bx / $bl;
-		$cy   = $v[1] + $centre_offset * $by / $bl;
-		$a0   = atan2( $v[1] + $tangent * $up[1] - $cy, $v[0] + $tangent * $up[0] - $cx );
-		$a1   = atan2( $v[1] + $tangent * $un[1] - $cy, $v[0] + $tangent * $un[0] - $cx );
-		$da   = fmod( $a1 - $a0 + 3 * M_PI, 2 * M_PI ) - M_PI;
-		for ( $k = 0; $k <= 6; $k++ ) {
-			$a        = $a0 + $da * $k / 6;
-			$points[] = round( $cx + $corner * cos( $a ), 2 ) . ',' . round( $cy + $corner * sin( $a ), 2 );
+		$prev      = $vertices[ ( $i + 5 ) % 6 ];
+		$next      = $vertices[ ( $i + 1 ) % 6 ];
+		$lp        = hypot( $prev[0] - $v[0], $prev[1] - $v[1] );
+		$ln        = hypot( $next[0] - $v[0], $next[1] - $v[1] );
+		$up        = array( ( $prev[0] - $v[0] ) / $lp, ( $prev[1] - $v[1] ) / $lp );
+		$un        = array( ( $next[0] - $v[0] ) / $ln, ( $next[1] - $v[1] ) / $ln );
+		$bx        = $up[0] + $un[0];
+		$by        = $up[1] + $un[1];
+		$bl        = hypot( $bx, $by );
+		$cx        = $v[0] + $centre_offset * $bx / $bl;
+		$cy        = $v[1] + $centre_offset * $by / $bl;
+		$a0        = atan2( $v[1] + $tangent * $up[1] - $cy, $v[0] + $tangent * $up[0] - $cx );
+		$a1        = atan2( $v[1] + $tangent * $un[1] - $cy, $v[0] + $tangent * $un[0] - $cx );
+		$corners[] = array(
+			'cx'     => $cx,
+			'cy'     => $cy,
+			'corner' => $corner,
+			'a0'     => $a0,
+			'da'     => fmod( $a1 - $a0 + 3 * M_PI, 2 * M_PI ) - M_PI,
+		);
+	}
+
+	return $corners;
+}
+
+/**
+ * Points of a point-up regular hexagon with rounded corners, sampled finely, as an SVG `points` list.
+ *
+ * Used where only a polygon works (CSS `clip-path` on the glow). Corners are sampled at 24 steps so the edge stays smooth on
+ * high-density screens. Points run clockwise from the apex of the top corner.
+ *
+ * @param float $radius Half-size in viewBox units (0 to 50).
+ * @return string Space-separated `x,y` pairs.
+ */
+function clanbite_avatar_hexagon_points( float $radius ): string {
+	$steps  = 24;
+	$points = array();
+	foreach ( clanbite_avatar_hexagon_corners( $radius ) as $c ) {
+		for ( $k = 0; $k <= $steps; $k++ ) {
+			$a        = $c['a0'] + $c['da'] * $k / $steps;
+			$points[] = round( $c['cx'] + $c['corner'] * cos( $a ), 3 ) . ',' . round( $c['cy'] + $c['corner'] * sin( $a ), 3 );
 		}
 	}
 
-	// Start at the apex of the top corner (the middle of its arc), so the progress arc begins exactly at 12 o'clock like the circle's
-	// and the square's, instead of at the left end of the rounded corner.
-	$points = array_merge( array_slice( $points, 3 ), array_slice( $points, 0, 3 ) );
+	// Start at the apex of the top corner (the middle of its arc).
+	$half   = intdiv( $steps, 2 );
+	$points = array_merge( array_slice( $points, $half ), array_slice( $points, 0, $half ) );
 
 	return implode( ' ', $points );
+}
+
+/**
+ * Path data for a point-up regular hexagon with rounded corners, drawn with true arcs (no facets at any density).
+ *
+ * Starts at the apex of the top corner and runs clockwise, so a ring arc (`pathLength`) begins at 12 o'clock.
+ *
+ * @param float $radius Half-size in viewBox units (0 to 50).
+ * @return string SVG path `d` value.
+ */
+function clanbite_avatar_hexagon_path( float $radius ): string {
+	$corners = clanbite_avatar_hexagon_corners( $radius );
+	$r       = round( $corners[0]['corner'], 3 );
+	$point   = static fn( array $c, float $angle ): string => round( $c['cx'] + $c['corner'] * cos( $angle ), 3 ) . ' ' . round( $c['cy'] + $c['corner'] * sin( $angle ), 3 );
+
+	$top = $corners[0];
+	$d   = 'M' . $point( $top, $top['a0'] + $top['da'] / 2 );
+	$d  .= 'A' . $r . ' ' . $r . ' 0 0 1 ' . $point( $top, $top['a0'] + $top['da'] );
+	for ( $i = 1; $i < 6; $i++ ) {
+		$c  = $corners[ $i ];
+		$d .= 'L' . $point( $c, $c['a0'] ) . 'A' . $r . ' ' . $r . ' 0 0 1 ' . $point( $c, $c['a0'] + $c['da'] );
+	}
+
+	return $d . 'L' . $point( $top, $top['a0'] ) . 'A' . $r . ' ' . $r . ' 0 0 1 ' . $point( $top, $top['a0'] + $top['da'] / 2 ) . 'Z';
 }
 
 /**
@@ -1113,9 +1160,7 @@ function clanbite_avatar_shape_element( string $shape, float $radius, string $cs
 	$r = round( $radius, 2 );
 
 	if ( 'hexagon' === $shape ) {
-		$list = clanbite_avatar_hexagon_points( $radius );
-
-		return '<polygon class="' . esc_attr( $css_class ) . '" points="' . esc_attr( $list ) . '"' . $attrs . '/>';
+		return '<path class="' . esc_attr( $css_class ) . '" d="' . esc_attr( clanbite_avatar_hexagon_path( $radius ) ) . '"' . $attrs . '/>';
 	}
 
 	if ( 'square' === $shape ) {

@@ -277,6 +277,15 @@ function createNotificationItemElement( notification, ctx ) {
 						path: `notifications/${ id }/read`,
 						method: 'POST',
 					} );
+					/**
+					 * Fires after a notification was marked as read.
+					 *
+					 * @param {string} id Notification ID.
+					 */
+					window.wp?.hooks?.doAction?.(
+						'clanbite.notifications.read',
+						id
+					);
 					if (
 						typeof ctx.unreadCount === 'number' &&
 						ctx.unreadCount > 0
@@ -673,6 +682,12 @@ const { actions } = store( 'clanbite/notification-bell', {
 					method: 'POST',
 				} );
 
+				/**
+				 * Fires after the member marked every notification as read.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.notifications.allRead'
+				);
 				ctx.unreadCount = 0;
 				ctx.notifications = ctx.notifications.map( ( n ) => ( {
 					...n,
@@ -703,6 +718,15 @@ const { actions } = store( 'clanbite/notification-bell', {
 					method: 'POST',
 				} );
 
+				/**
+				 * Fires after a notification was marked as read.
+				 *
+				 * @param {string} id Notification ID.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.notifications.read',
+					notificationId
+				);
 				ctx.unreadCount = response.unread_count || 0;
 
 				const idx = ctx.notifications.findIndex(
@@ -751,6 +775,19 @@ const { actions } = store( 'clanbite/notification-bell', {
 					data: { action: actionKey },
 				} );
 
+				/**
+				 * Fires after the member answered a notification (such as accepting an invitation).
+				 *
+				 * @param {string} id     Notification ID.
+				 * @param {string} action Action key.
+				 * @param {Object} data   Server response.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.notifications.actionCompleted',
+					notificationId,
+					actionKey,
+					response
+				);
 				ctx.unreadCount = response.unread_count || 0;
 
 				// Remove or update the notification.

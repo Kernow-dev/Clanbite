@@ -153,6 +153,17 @@ const { state } = store( 'clanbite-team-manage-form', {
 					status.textContent = body?.message || i18n.failed;
 					return;
 				}
+				/**
+				 * Fires after a team invitation was sent.
+				 *
+				 * @param {number} userId Player invited.
+				 * @param {Object} body   Server response.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.teams.inviteSent',
+					Number( button.dataset.inviteUserId ),
+					body
+				);
 				button.closest( 'li' ).remove();
 				const pending = box.querySelector( '[data-invite-pending]' );
 				const item = box.ownerDocument.createElement( 'li' );

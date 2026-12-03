@@ -438,6 +438,8 @@ class Loader {
 			'clanbite_shop'          => 'Kernowdev\ClanbiteShop\Extension\Shop',
 			// Official first-party extension shipped in the separate Clanbite Support Desk plugin (not core-bundled).
 			'clanbite_support_desk'  => 'Kernowdev\ClanbiteSupportDesk\Extension\Support_Desk',
+			// Official first-party extension shipped in the separate Clanbite Awards plugin (not core-bundled).
+			'clanbite_awards'        => 'Kernowdev\ClanbiteAwards\Extension\Awards',
 		);
 
 		/**

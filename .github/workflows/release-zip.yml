@@ -25,6 +25,10 @@ jobs:
             - name: Install Composer dependencies
               run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress --prefer-dist
 
+            # Every helper file listed in composer.json must be loaded by the generated autoloader.
+            - name: Check the autoloader
+              run: composer check:autoload
+
             - name: Setup Node
               uses: actions/setup-node@v4
               with:

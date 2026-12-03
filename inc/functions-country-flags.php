@@ -20,6 +20,22 @@ function clanbite_normalize_country_code( string $code ): string {
 }
 
 /**
+ * Country codes that use another code's flag file: ISO alpha-3 and numeric forms mapped to the alpha-2 file.
+ *
+ * @since 1.11.0
+ *
+ * @return array<string, string> Lowercase code => lowercase file slug.
+ */
+function clanbite_country_flag_file_aliases(): array {
+	static $aliases = null;
+	if ( null === $aliases ) {
+		$aliases = (array) require dirname( __DIR__ ) . '/inc/data/flag-aliases.php';
+	}
+
+	return $aliases;
+}
+
+/**
  * Resolve the bundled SVG basename (no extension) for a country code.
  *
  * Flagpack omits some alpha-2 files (e.g. `GB` uses `gb-ukm`). Third parties may filter aliases or slug.
@@ -40,6 +56,12 @@ function clanbite_country_flag_asset_slug( string $normalized_code, array $conte
 
 	$dir  = trailingslashit( $main->path ) . 'assets/flags/';
 	$slug = strtolower( $normalized_code );
+
+	// The alpha-3 and numeric forms of a country (`USA`, `840`) share the alpha-2 file's flag, and are not shipped as copies.
+	$shared = clanbite_country_flag_file_aliases();
+	if ( isset( $shared[ $slug ] ) && ! is_readable( $dir . $slug . '.svg' ) && is_readable( $dir . $shared[ $slug ] . '.svg' ) ) {
+		$slug = $shared[ $slug ];
+	}
 
 	if ( is_readable( $dir . $slug . '.svg' ) ) {
 		/**

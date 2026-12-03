@@ -148,6 +148,17 @@ const { actions } = store( NS, {
 					throw new Error( body?.message || error );
 				}
 
+				/**
+				 * Fires after a list entry's button (such as follow or remove) succeeded.
+				 *
+				 * @param {string}      url    REST address that was written to.
+				 * @param {HTMLElement} button The button.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.list.actionCompleted',
+					button.dataset.url,
+					button
+				);
 				context.announcement = button.dataset.done;
 				if ( button.dataset.remove === '1' ) {
 					const list = item.parentElement;

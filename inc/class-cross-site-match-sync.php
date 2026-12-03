@@ -396,7 +396,10 @@ final class Cross_Site_Match_Sync {
 		}
 
 		$url      = trailingslashit( $origin ) . 'wp-json/clanbite/v1/sync-peer-match';
-		$response = wp_remote_post(
+		// The origin was checked when the challenge was made, but a name can point somewhere else later (DNS rebinding), so the push
+		// refuses private and loopback addresses too. Local and development sites keep the plain request so two local sites can talk.
+		$post     = in_array( wp_get_environment_type(), array( 'local', 'development' ), true ) ? 'wp_remote_post' : 'wp_safe_remote_post';
+		$response = $post(
 			$url,
 			array(
 				'timeout' => 20,

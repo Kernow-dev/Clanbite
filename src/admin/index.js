@@ -2143,6 +2143,21 @@ function App() {
 				path: `clanbite/v1/admin/settings/${ optionKey }`,
 				method: 'PUT',
 				data,
+			} ).then( ( result ) => {
+				/**
+				 * Fires after a settings tab was saved.
+				 *
+				 * @param {*}      result    Server response.
+				 * @param {string} optionKey Option that was saved.
+				 * @param {Object} values    What was sent.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.admin.settingsSaved',
+					result,
+					optionKey,
+					data
+				);
+				return result;
 			} );
 			dirtyFields.current[ optionKey ] = {};
 			setValues( ( prev ) => ( { ...prev, [ optionKey ]: res.values } ) );
@@ -2191,6 +2206,19 @@ function App() {
 				path: 'clanbite/v1/admin/extensions',
 				method: 'PUT',
 				data: { installed },
+			} ).then( ( result ) => {
+				/**
+				 * Fires after extensions were switched on or off, just before the page reloads.
+				 *
+				 * @param {*}        result    Server response.
+				 * @param {string[]} installed Extension slugs now enabled.
+				 */
+				window.wp?.hooks?.doAction?.(
+					'clanbite.admin.extensionsSaved',
+					result,
+					installed
+				);
+				return result;
 			} );
 			setToast( __( 'Extensions updated. Reloading…', 'clanbite' ) );
 			setTimeout( () => window.location.reload(), 800 );

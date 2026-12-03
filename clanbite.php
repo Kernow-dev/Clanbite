@@ -3,7 +3,7 @@
  * Plugin Name: Clanbite: Team Management System
  * Plugin URI: https://clanbite.com
  * Description: Run your clan or esports club on WordPress: profiles, teams, matches, events, and challenges between Clanbite sites.
- * Version: 1.11.0
+ * Version: 1.12.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -17,7 +17,6 @@
  * @link    https://clanbite.com/
  *
  * @package clanbite
- * @version 1.8.1
  */
 
 namespace Kernowdev\Clanbite;
@@ -31,63 +30,38 @@ use Kernowdev\Clanbite\Cross_Site_Match_Sync;
 use Kernowdev\Clanbite\Public_Rest;
 use Kernowdev\Clanbite\Wordban;
 
-// Composer autoload handles all procedural functions and classes.
-if ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
-	require_once __DIR__ . '/vendor/autoload.php';
-} else {
-	// Fallback for production if vendor folder is missing (manual upload without composer).
-	require_once __DIR__ . '/inc/clanbite-wp-admin-includes.php';
-	require_once __DIR__ . '/inc/class-block-patterns.php';
-	require_once __DIR__ . '/inc/functions-block-templates.php';
-	require_once __DIR__ . '/inc/functions-request-input.php';
-	require_once __DIR__ . '/inc/url-slugs.php';
-	require_once __DIR__ . '/inc/clanbite-private-media.php';
-	require_once __DIR__ . '/inc/clanbite-team-challenge-uploads.php';
-	require_once __DIR__ . '/inc/clanbite-block-render-escape.php';
-	require_once __DIR__ . '/inc/functions-country-flags.php';
-	require_once __DIR__ . '/inc/functions-block-entity-link.php';
-	require_once __DIR__ . '/inc/profile-subpages.php';
-	require_once __DIR__ . '/inc/visibility-container.php';
-	require_once __DIR__ . '/inc/avatar-helpers.php';
-	require_once __DIR__ . '/inc/extensions/players/functions.php';
-	require_once __DIR__ . '/inc/extensions/teams/functions.php';
-	require_once __DIR__ . '/inc/groups/functions.php';
-	require_once __DIR__ . '/build/shared/components/avatar-progress-bar.php';
-	require_once __DIR__ . '/build/shared/components/avatar-rank-icon.php';
-	require_once __DIR__ . '/shortcut-function.php';
+// The checks below run before anything else is loaded: the rest of the plugin uses PHP 8.2 syntax, so on an older PHP it
+// must not be included at all. WordPress already refuses to activate the plugin on an old PHP; this covers a host that changes
+// PHP afterwards, and an install that is missing its `vendor/` folder (the classes cannot load without it).
+$clanbite_boot_error = '';
+if ( version_compare( PHP_VERSION, '8.2', '<' ) ) {
+	$clanbite_boot_error = 'php';
+} elseif ( ! is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
+	$clanbite_boot_error = 'vendor';
+}
+if ( '' !== $clanbite_boot_error ) {
+	add_action(
+		'all_admin_notices',
+		static function () use ( $clanbite_boot_error ): void {
+			if ( ! current_user_can( 'activate_plugins' ) ) {
+				return;
+			}
+			// Worded here, not when the file loads: translating before WordPress has loaded the text domain is logged as a mistake.
+			$message = 'php' === $clanbite_boot_error
+				/* translators: %s: Current PHP version */
+				? sprintf( __( 'Clanbite requires PHP 8.2 or higher. You are running version %s.', 'clanbite' ), PHP_VERSION )
+				: __( 'Clanbite is missing its vendor folder. Install a packaged release, or run composer install in the plugin folder.', 'clanbite' );
+			echo '<div class="notice notice-error"><p>' . esc_html( $message ) . '</p></div>';
+		}
+	);
+
+	return;
 }
 
-// Loaded here only (not via Composer's `files`), so it works with a stale vendor/ and is never declared twice.
-require_once __DIR__ . '/inc/admin/functions.php';
-require_once __DIR__ . '/inc/toasts.php';
-require_once __DIR__ . '/inc/class-editor-preview.php';
-require_once __DIR__ . '/inc/functions-editor-preview.php';
-\Kernowdev\Clanbite\Editor_Preview::register();
-// Before anything translates a string: the site's own names for players, teams and groups.
-require_once __DIR__ . '/inc/names.php';
-require_once __DIR__ . '/inc/large-images.php';
-require_once __DIR__ . '/inc/avatar-images.php';
-// Before blocks register: the optional block title.
-require_once __DIR__ . '/inc/block-title.php';
-// Profile tabs visitors can open (Friends, Media and so on).
-require_once __DIR__ . '/inc/profile-tabs.php';
-require_once __DIR__ . '/inc/functions-block-text.php';
-require_once __DIR__ . '/inc/extensions/players/birthday.php';
-require_once __DIR__ . '/inc/components.php';
-require_once __DIR__ . '/inc/lists/functions.php';
-require_once __DIR__ . '/inc/lists/render.php';
-require_once __DIR__ . '/inc/lists/rest.php';
-require_once __DIR__ . '/inc/lists/sources.php';
-require_once __DIR__ . '/inc/stats/functions.php';
-require_once __DIR__ . '/inc/stats/core-stats.php';
-require_once __DIR__ . '/inc/extensions/matches/results.php';
-require_once __DIR__ . '/inc/extensions/players/presence.php';
-require_once __DIR__ . '/inc/extensions/players/profile-completion.php';
-require_once __DIR__ . '/inc/extensions/teams/self-join.php';
-require_once __DIR__ . '/inc/skeleton.php';
-require_once __DIR__ . '/inc/functions-time.php';
-require_once __DIR__ . '/inc/functions-site-connections.php';
-require_once __DIR__ . '/inc/messages.php';
+// Composer's autoloader loads every class, and every procedural file listed under `files` in composer.json (a new helper file
+// goes there, then `composer dump-autoload`; the release build always runs `composer install`, and `composer check:autoload`
+// tells you when a local vendor/ is out of date).
+require_once __DIR__ . '/vendor/autoload.php';
 
 /**
  * Main initiation class.
@@ -99,7 +73,7 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.11.0';
+	public const VERSION = '1.12.0';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
@@ -158,6 +132,13 @@ final class Main {
 	protected array $activation_errors = array();
 
 	/**
+	 * Result of the requirements check, remembered for the request.
+	 *
+	 * @var bool|null
+	 */
+	private ?bool $requirements_met = null;
+
+	/**
 	 * Extension loader (assigned in {@see init()} after textdomain load).
 	 *
 	 * @var Extension_Loader|null Null until {@see init()} runs.
@@ -211,8 +192,13 @@ final class Main {
 	 * @return boolean True if requirements met, false if not.
 	 */
 	public function check_requirements(): bool {
+		if ( null !== $this->requirements_met ) {
+			return $this->requirements_met;
+		}
+		$this->requirements_met = $this->meets_requirements();
+
 		// Bail early if plugin meets requirements.
-		if ( $this->meets_requirements() ) {
+		if ( $this->requirements_met ) {
 			return true;
 		}
 
@@ -439,8 +425,6 @@ final class Main {
 			return;
 		}
 
-		require_once $this->path . 'inc/groups/functions.php';
-
 		// Perform maintenance.
 		$this->maybe_run_maintenance();
 
@@ -455,8 +439,23 @@ final class Main {
 		add_action( 'rest_api_init', array( Cross_Site_Match_Sync::class, 'register_routes' ) );
 
 		add_action( 'init', array( Block_Patterns::class, 'register' ), 100 );
+		add_action( 'init', array( $this, 'maybe_flush_rewrites_after_migration' ), 999 );
 
 		Wordban::register_hooks();
+	}
+
+	/**
+	 * Refresh permalinks once after the rebrand migration renamed the post types (it sets a flag; this must run after they register).
+	 *
+	 * @return void
+	 */
+	public function maybe_flush_rewrites_after_migration(): void {
+		if ( '1' !== get_option( 'clanbite_pending_rewrite_flush', '' ) ) {
+			return;
+		}
+
+		delete_option( 'clanbite_pending_rewrite_flush' );
+		flush_rewrite_rules( false );
 	}
 
 	/**
@@ -468,8 +467,6 @@ final class Main {
 		if ( ! $this->check_requirements() ) {
 			return;
 		}
-
-		require_once $this->path . 'inc/visibility-container.php';
 
 		$path = $this->path . 'build/core/visibility-container';
 		if ( is_dir( $path ) ) {
@@ -483,10 +480,6 @@ final class Main {
 	 * @return void
 	 */
 	public function localize_visibility_container_block_editor(): void {
-		if ( ! function_exists( 'wp_roles' ) ) {
-			return;
-		}
-
 		$registry = \WP_Block_Type_Registry::get_instance();
 		$block    = $registry->get_registered( 'clanbite/visibility-container' );
 		if ( ! $block instanceof \WP_Block_Type || empty( $block->editor_script ) ) {
@@ -555,7 +548,7 @@ final class Main {
 		}
 
 		$canvas = str_ends_with( wp_normalize_path( $template ), '/template-canvas.php' );
-		if ( function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() && ( $canvas || str_starts_with( wp_normalize_path( $template ), $plugins_dir ) ) ) {
+		if ( wp_is_block_theme() && ( $canvas || str_starts_with( wp_normalize_path( $template ), $plugins_dir ) ) ) {
 			self::ensure_block_theme_head();
 		}
 
@@ -789,10 +782,6 @@ final class Main {
 		return self::VERSION;
 	}
 }
-
-// The rebrand's data migrations; both are run by Maintenance step 2.
-require_once __DIR__ . '/inc/clanbite-cpt-identifier-migration.php';
-require_once __DIR__ . '/inc/clanbite-legacy-prefix-migration.php';
 
 // Kick it off.
 add_action( 'plugins_loaded', array( clanbite(), 'early_hooks' ), 0 );

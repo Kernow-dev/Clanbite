@@ -4,7 +4,7 @@ Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.11.0
+Stable tag: 1.12.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -208,6 +208,16 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 
 == Changelog ==
 
+= 1.12.0 - 2026-12-03 =
+* Accessibility: the notifications page no longer has a second main heading under the player’s name.
+* For developers: every action in the browser now fires a documented `wp.hooks` action (see HOOKS.md).
+* Saving your player settings now updates your avatar, cover and profile details on the page straight away. Add-ons can listen to the new `clanbite.playerSettings.saved` browser action.
+* New: the Awards add-on can now show awards and quests on player and team profiles, and team pages can be made public by add-ons.
+* Security: a match challenge sent to another Clanbite site now refuses addresses on private networks.
+* Accessibility: profile pages keep their header inside the main area, have a single main heading, and no longer skip heading levels. The player name block can be a heading, paragraph or other tag.
+* Fixed: country flags are stored once however the country code is written, and the default avatars and covers are lighter.
+* Faster: the plugin does less work when WordPress starts, and the player directory loads fewer database rows.
+
 = 1.11.0 - 2026-12-02 =
 * New: original artwork for the default player and team avatars and cover images.
 * Fixed: the notifications page now uses your theme’s content width.
@@ -402,6 +412,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Unified maintenance step and database schema versioning for new installs.
 
 == Upgrade Notice ==
+
+= 1.12.0 =
+Needed by the new Awards add-on. Also tightens security for match challenges between sites and improves accessibility of profile pages.
 
 = 1.11.0 =
 Avatars can now show who’s online. Use Clanbite add-ons and have 1.6.10 or earlier? First install the free Add-on Manager from clanbite.com, or add-ons stop updating.

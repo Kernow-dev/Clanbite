@@ -3,7 +3,8 @@
  * shapes: no third-party images or fonts.
  *
  * Run `node scripts/default-art/draw.mjs [folder]`. With a folder the images are written there for review;
- * without one they replace the files in the plugins. Needs Google Chrome (set CHROME to use another binary).
+ * without one they replace the files in the plugins. Needs Google Chrome (set CHROME to use another binary), and `cwebp`
+ * (libwebp: `brew install webp`) for the `.webp` files, which are a fraction of the size of the PNGs they replaced.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from 'node:fs';
@@ -24,16 +25,16 @@ const chrome =
 const work = mkdtempSync( join( tmpdir(), 'clanbite-default-art-' ) );
 
 const files = [
-	[ `${ core }avatars/default-player-avatar.png`, 512, 512, avatars.player ],
-	[ `${ core }avatars/default-team-avatar.png`, 512, 512, avatars.team ],
+	[ `${ core }avatars/default-player-avatar.webp`, 512, 512, avatars.player ],
+	[ `${ core }avatars/default-team-avatar.webp`, 512, 512, avatars.team ],
 	[ `${ social }default-group-avatar.png`, 512, 512, avatars.group ],
 	[
-		`${ core }covers/default-player-cover-image.png`,
+		`${ core }covers/default-player-cover-image.webp`,
 		1536,
 		1024,
 		covers.player,
 	],
-	[ `${ core }covers/default-team-cover-image.png`, 1536, 1024, covers.team ],
+	[ `${ core }covers/default-team-cover-image.webp`, 1536, 1024, covers.team ],
 	[ `${ social }default-group-cover.jpg`, 2560, 1706, covers.group ],
 ];
 
@@ -44,8 +45,9 @@ if ( review ) {
 for ( const [ target, width, height, art ] of files ) {
 	const out = review ? join( review, basename( target ) ) : target;
 	const jpg = out.endsWith( '.jpg' );
+	const webp = out.endsWith( '.webp' );
 	const page = join( work, 'art.html' );
-	const png = jpg ? join( work, 'art.png' ) : out;
+	const png = jpg || webp ? join( work, 'art.png' ) : out;
 	// Avatars are designed at 1024×1024 and covers at 1536×1024; the viewBox sizes them to the file.
 	const box = width === height ? '0 0 1024 1024' : '0 0 1536 1023.6';
 	writeFileSync(
@@ -66,6 +68,12 @@ for ( const [ target, width, height, art ] of files ) {
 		],
 		{ stdio: 'ignore' }
 	);
+	if ( webp ) {
+		// Quality 84 keeps these illustrations clean at a fifth to a tenth of the PNG's size.
+		execFileSync( 'cwebp', [ '-q', '84', '-m', '6', png, '-o', out ], {
+			stdio: 'ignore',
+		} );
+	}
 	if ( jpg ) {
 		execFileSync(
 			'sips',

@@ -24,6 +24,15 @@ store( NS, {
 				} );
 				if ( response.ok ) {
 					context.joined = true;
+					/**
+					 * Fires after the member joined a team.
+					 *
+					 * @param {string} url REST address that was written to (holds the team ID).
+					 */
+					window.wp?.hooks?.doAction?.(
+						'clanbite.teams.joined',
+						url
+					);
 				} else {
 					const body = yield response.json().catch( () => null );
 					context.error = body?.message || error;

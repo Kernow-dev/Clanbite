@@ -27,6 +27,9 @@ jobs:
       - name: Composer install (autoload only, no dev tools)
         run: composer install --no-dev --optimize-autoloader --no-interaction
 
+      - name: Check the autoloader
+        run: composer check:autoload
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

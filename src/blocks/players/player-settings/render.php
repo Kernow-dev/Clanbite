@@ -52,6 +52,8 @@ ob_start();
 	 * Fires before the player settings navigation is rendered.
 	 */
 	do_action( 'clanbite_player_settings_before_nav' );
+	// For the `clanbite.playerSettings.saved` browser action.
+	wp_enqueue_script( 'wp-hooks' );
 	?>
 	<div class="nav-container">
 		<div class="nav">

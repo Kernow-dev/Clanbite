@@ -361,6 +361,11 @@ final class Front_Seo {
 			return;
 		}
 
+		if ( is_post_type_archive( array( 'clanbite_team', 'clanbite_match' ) ) ) {
+			self::print_archive_seo();
+			return;
+		}
+
 		if ( is_singular( 'clanbite_match' ) ) {
 			self::print_match_seo();
 			return;
@@ -466,6 +471,43 @@ final class Front_Seo {
 				)
 			);
 		}
+	}
+
+	/**
+	 * The teams and matches lists: a title, a description and the social cards.
+	 *
+	 * Without a description a search result shows whatever text it finds first on the page, and Lighthouse flags the page.
+	 *
+	 * @return void
+	 */
+	private static function print_archive_seo(): void {
+		$type = (string) get_query_var( 'post_type' );
+		$url  = (string) get_post_type_archive_link( $type );
+		if ( '' === $url || ! self::output_open_graph() ) {
+			return;
+		}
+		$object = get_queried_object();
+		$label  = $object instanceof \WP_Post_Type ? (string) $object->labels->name : '';
+		$site   = get_bloginfo( 'name', 'display' );
+		if ( 'clanbite_team' === $type ) {
+			/* translators: %s: site name. */
+			$description = sprintf( __( 'The teams of %s: who they are, who plays for them and how they are doing.', 'clanbite' ), $site );
+		} else {
+			/* translators: %s: site name. */
+			$description = sprintf( __( 'Matches played and coming up at %s: scores, opponents and dates.', 'clanbite' ), $site );
+		}
+
+		/**
+		 * Filters the description printed for the teams and matches lists.
+		 *
+		 * @since 1.11.0
+		 *
+		 * @param string $description Meta description.
+		 * @param string $type        `clanbite_team` or `clanbite_match`.
+		 */
+		$description = self::trim_description( (string) apply_filters( 'clanbite_seo_archive_description', $description, $type ) );
+
+		self::print_og_and_twitter( $label . ' &mdash; ' . $site, $description, $url, 'website', '' );
 	}
 
 	/**
