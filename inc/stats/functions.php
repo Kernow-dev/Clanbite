@@ -47,7 +47,8 @@ function &clanbite_stats_state(): array {
  *     @type string   $icon        A short character or emoji the block can show.
  *     @type int      $preview     Sample number for the editor when there is none.
  *     @type array    $controls    Extra editor settings, as for {@see clanbite_register_list_source()}.
- *     @type array    $variation   `array( 'title', 'description', 'attributes' )` to offer the stat as its own block.
+ *     @type array    $variation   `array( 'title', 'description', 'attributes', 'category' )` to offer the stat as its own block.
+ *                                 Give an add-on's own inserter group as `category` (since 1.12.1); default: the block's.
  * }
  * @return bool True when registered.
  */

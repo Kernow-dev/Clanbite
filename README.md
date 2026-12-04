@@ -65,7 +65,7 @@ Sentences translated into other languages keep the translator's words.
 
 One list engine (`inc/lists/`) draws every list of players, teams or groups: list, grid, cards or avatar stack, with live search, sorting, "load more" or infinite scroll (Interactivity API). The blocks are **Players list**, **Teams list** and **Groups list** (the last appears once an add-on provides groups).
 
-A **source** says who is in a list and who may see it. Registering one is all an add-on has to do: it appears in the block's "Show" menu and, with a `variation`, as its own block in the inserter.
+A **source** says who is in a list and who may see it. Registering one is all an add-on has to do: it appears in the block's "Show" menu and, with a `variation`, as its own block in the inserter. Give the variation your plugin's block category slug as `category` so it is listed with your other blocks (stats take the same key).
 
 ```php
 add_action( 'clanbite_register_list_sources', function (): void {

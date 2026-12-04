@@ -460,7 +460,8 @@ class Matches extends Skeleton {
 				// restricted to team members, and even the redirect's address names both teams, so matches stay out of it.
 				'randomable'      => false,
 				'rewrite'         => array( 'slug' => 'matches' ),
-				'supports'        => array( 'title', 'editor', 'excerpt', 'thumbnail', 'author' ),
+				// `custom-fields` is what puts the match details in REST: without it the editor's Match details panel loads blank.
+				'supports'        => array( 'title', 'editor', 'excerpt', 'thumbnail', 'author', 'custom-fields' ),
 				'capability_type' => 'post',
 				'map_meta_cap'    => true,
 				'menu_icon'       => 'dashicons-calendar-alt',
@@ -1118,6 +1119,8 @@ class Matches extends Skeleton {
 		$asset = include $path;
 		$deps  = isset( $asset['dependencies'] ) && is_array( $asset['dependencies'] ) ? $asset['dependencies'] : array();
 		$ver   = isset( $asset['version'] ) ? (string) $asset['version'] : '1.0.0';
+		// The script reads these from `window.wp` for the team picker's filter and the match time.
+		$deps = array_values( array_unique( array_merge( $deps, array( 'wp-date', 'wp-hooks' ) ) ) );
 
 		wp_enqueue_script(
 			'clanbite-match-editor',
