@@ -423,7 +423,7 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 == Upgrade Notice ==
 
 = 1.12.1 =
-Lets add-ons list all their blocks under their own group in the block inserter.
+Fixes the match editor, which loaded blank, and adds team and date pickers. Add-ons can group all their blocks in the inserter.
 
 = 1.12.0 =
 Needed by the new Awards add-on. Also tightens security for match challenges between sites and improves accessibility of profile pages.
