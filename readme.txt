@@ -209,6 +209,7 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 == Changelog ==
 
 = 1.12.1 - 2026-12-04 =
+* Match editor: saving now sends only what you changed, so it no longer undoes updates made to the match while it was open, and a linked away team can’t keep an outside opponent’s old details.
 * Match editor: choose the start from a calendar in your site’s time zone, instead of typing it in GMT.
 * Match editor: pick teams by name instead of typing ID numbers, name an opponent who isn’t on your site, and see scores of 0.
 * Fixed: the Match details panel in the match editor now shows the teams, time, status, scores and venue already saved.

@@ -6,7 +6,7 @@ import {
 	PluginDocumentSettingPanel,
 	store as editorStore,
 } from '@wordpress/editor';
-import { useSelect } from '@wordpress/data';
+import { useSelect, select as readStore } from '@wordpress/data';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import {
 	PanelRow,
@@ -20,6 +20,48 @@ import {
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
+
+/**
+ * Save only the match details this editor changed.
+ *
+ * The block editor sends every detail back, as it was when the match was opened, so a save would undo anything written since:
+ * from another tab, a result recorded by the site, or an add-on. WordPress keeps two people out of the same editor, but not those.
+ *
+ * @param {Object} options apiFetch request.
+ * @param {Object} next    The next middleware.
+ * @return {Promise} The request.
+ */
+function saveChangedMatchDetails( options, next ) {
+	const found = /^\/wp\/v2\/clanbite_match\/(\d+)(\?|$)/.exec(
+		options.path || ''
+	);
+	const sent = options.data?.meta;
+	if ( ! found || options.method !== 'PUT' || ! sent ) {
+		return next( options );
+	}
+	const saved = readStore( coreStore ).getEntityRecord(
+		'postType',
+		'clanbite_match',
+		Number( found[ 1 ] )
+	)?.meta;
+	if ( ! saved ) {
+		return next( options );
+	}
+	const meta = Object.fromEntries(
+		Object.entries( sent ).filter(
+			( [ key, value ] ) =>
+				! key.startsWith( 'clanbite_match_' ) || value !== saved[ key ]
+		)
+	);
+	const data = { ...options.data, meta };
+	if ( meta.clanbite_match_status === 'finished' ) {
+		// A score still showing its first 0 is part of the result being declared.
+		data.clanbite_confirm_scores = true;
+	}
+	return next( { ...options, data } );
+}
+
+window.wp.apiFetch.use( saveChangedMatchDetails );
 
 const STATUS_OPTIONS = [
 	{ label: __( 'Scheduled', 'clanbite' ), value: 'scheduled' },
