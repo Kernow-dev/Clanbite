@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**433 PHP hooks and 36 JavaScript hooks**.
+**433 PHP hooks and 37 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -20,7 +20,7 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Players](#players) (101)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
 - [Teams](#teams) (93)
-- [JavaScript hooks](#javascript-hooks) (36)
+- [JavaScript hooks](#javascript-hooks) (37)
 
 ## Admin
 
@@ -5368,6 +5368,17 @@ Fires after a list entry's button (such as follow or remove) succeeded.
 | `url` | `{string}` | REST address that was written to. |
 | `button` | `{HTMLElement}` | The button. |
 | `result` | `{Object}` | Server response. |
+
+#### `clanbite.matches.teamPickerQuery`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/clanbite-match-editor/src/index.js`
+
+Filters which teams the match editor's team picker asks for.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `query` | `{Object}` | REST query for `clanbite_team` posts. |
+| `side` | `{string}` | `home` or `away`. |
 
 #### `clanbite.notifications.accessibleConfirm`
 

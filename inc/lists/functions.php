@@ -61,7 +61,8 @@ function &clanbite_list_sources_state(): array {
  *     @type array    $controls        Extra editor settings, each `array( 'key', 'label', 'type' => select|toggle|number|text,
  *                                     'options' => array( value => label ), 'default' )`. Values arrive in `$context['args']`.
  *     @type array    $variation       `array( 'title', 'description', 'icon', 'attributes' )` to offer the source as its own
- *                                     block in the inserter. Pass a list of such arrays to offer several.
+ *                                     block in the inserter. Pass a list of such arrays to offer several. Each may also
+ *                                     give `category`, an add-on's own inserter group (since 1.12.1); default: the block's.
  * }
  * @return bool True when registered.
  */

@@ -4,7 +4,7 @@ Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.12.0
+Stable tag: 1.12.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -207,6 +207,13 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 4. The Extensions settings screen: switch on only the features your community needs.
 
 == Changelog ==
+
+= 1.12.1 - 2026-12-04 =
+* Match editor: saving now sends only what you changed, so it no longer undoes updates made to the match while it was open, and a linked away team can’t keep an outside opponent’s old details.
+* Match editor: choose the start from a calendar in your site’s time zone, instead of typing it in GMT.
+* Match editor: pick teams by name instead of typing ID numbers, name an opponent who isn’t on your site, and see scores of 0.
+* Fixed: the Match details panel in the match editor now shows the teams, time, status, scores and venue already saved.
+* For add-ons: their entries in the Community number and list blocks can now be listed in their own block inserter group.
 
 = 1.12.0 - 2026-12-03 =
 * Fixed: block previews in the editor show their sample content again.
@@ -415,6 +422,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Unified maintenance step and database schema versioning for new installs.
 
 == Upgrade Notice ==
+
+= 1.12.1 =
+Fixes the match editor, which loaded blank, and adds team and date pickers. Add-ons can group all their blocks in the inserter.
 
 = 1.12.0 =
 Needed by the new Awards add-on. Also tightens security for match challenges between sites and improves accessibility of profile pages.

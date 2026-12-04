@@ -6,10 +6,62 @@ import {
 	PluginDocumentSettingPanel,
 	store as editorStore,
 } from '@wordpress/editor';
-import { useSelect } from '@wordpress/data';
-import { useEntityProp } from '@wordpress/core-data';
-import { PanelRow, TextControl, SelectControl } from '@wordpress/components';
-import { __ } from '@wordpress/i18n';
+import { useSelect, select as readStore } from '@wordpress/data';
+import { useEntityProp, store as coreStore } from '@wordpress/core-data';
+import {
+	PanelRow,
+	TextControl,
+	SelectControl,
+	ComboboxControl,
+	BaseControl,
+	Button,
+	Dropdown,
+	DateTimePicker,
+} from '@wordpress/components';
+import { useState } from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
+
+/**
+ * Save only the match details this editor changed.
+ *
+ * The block editor sends every detail back, as it was when the match was opened, so a save would undo anything written since:
+ * from another tab, a result recorded by the site, or an add-on. WordPress keeps two people out of the same editor, but not those.
+ *
+ * @param {Object} options apiFetch request.
+ * @param {Object} next    The next middleware.
+ * @return {Promise} The request.
+ */
+function saveChangedMatchDetails( options, next ) {
+	const found = /^\/wp\/v2\/clanbite_match\/(\d+)(\?|$)/.exec(
+		options.path || ''
+	);
+	const sent = options.data?.meta;
+	if ( ! found || options.method !== 'PUT' || ! sent ) {
+		return next( options );
+	}
+	const saved = readStore( coreStore ).getEntityRecord(
+		'postType',
+		'clanbite_match',
+		Number( found[ 1 ] )
+	)?.meta;
+	if ( ! saved ) {
+		return next( options );
+	}
+	const meta = Object.fromEntries(
+		Object.entries( sent ).filter(
+			( [ key, value ] ) =>
+				! key.startsWith( 'clanbite_match_' ) || value !== saved[ key ]
+		)
+	);
+	const data = { ...options.data, meta };
+	if ( meta.clanbite_match_status === 'finished' ) {
+		// A score still showing its first 0 is part of the result being declared.
+		data.clanbite_confirm_scores = true;
+	}
+	return next( { ...options, data } );
+}
+
+window.wp.apiFetch.use( saveChangedMatchDetails );
 
 const STATUS_OPTIONS = [
 	{ label: __( 'Scheduled', 'clanbite' ), value: 'scheduled' },
@@ -17,6 +69,159 @@ const STATUS_OPTIONS = [
 	{ label: __( 'Finished', 'clanbite' ), value: 'finished' },
 	{ label: __( 'Cancelled', 'clanbite' ), value: 'cancelled' },
 ];
+
+/**
+ * A post title as plain text.
+ *
+ * @param {string} html Title as WordPress sends it.
+ * @return {string} Text with entities decoded.
+ */
+function plainTitle( html ) {
+	return (
+		new window.DOMParser().parseFromString( html, 'text/html' ).body
+			.textContent || ''
+	);
+}
+
+/**
+ * Choose a team by name.
+ *
+ * @param {Object} props
+ * @param {string} props.label    Field label.
+ * @param {string} props.help     Help text.
+ * @param {string} props.side     `home` or `away`.
+ * @param {number} props.value    Chosen team ID, 0 for none.
+ * @param {Object} props.onChange Called with the new team ID.
+ */
+function TeamPicker( { label, help, side, value, onChange } ) {
+	const [ search, setSearch ] = useState( '' );
+	const options = useSelect(
+		( select ) => {
+			const core = select( coreStore );
+			/**
+			 * Filters which teams the match editor's team picker asks for.
+			 *
+			 * @param {Object} query REST query for `clanbite_team` posts.
+			 * @param {string} side  `home` or `away`.
+			 */
+			const query = window.wp.hooks.applyFilters(
+				'clanbite.matches.teamPickerQuery',
+				{
+					per_page: 20,
+					status: 'publish',
+					orderby: search ? 'relevance' : 'title',
+					order: search ? 'desc' : 'asc',
+					_fields: 'id,title',
+					...( search && { search } ),
+				},
+				side
+			);
+			const found =
+				core.getEntityRecords( 'postType', 'clanbite_team', query ) ||
+				[];
+			// The chosen team keeps its name even when the search no longer finds it.
+			const chosen = value
+				? core.getEntityRecord( 'postType', 'clanbite_team', value )
+				: null;
+			const teams =
+				chosen && ! found.some( ( team ) => team.id === chosen.id )
+					? [ chosen, ...found ]
+					: found;
+			return teams.map( ( team ) => ( {
+				value: String( team.id ),
+				label:
+					plainTitle(
+						team.title?.rendered || team.title?.raw || ''
+					) ||
+					/* translators: %d: team ID. */
+					sprintf( __( 'Team %d', 'clanbite' ), team.id ),
+			} ) );
+		},
+		[ search, value, side ]
+	);
+
+	return (
+		<ComboboxControl
+			label={ label }
+			help={ help }
+			value={ value ? String( value ) : null }
+			options={ options }
+			onChange={ ( next ) => onChange( parseInt( next, 10 ) || 0 ) }
+			onFilterValueChange={ setSearch }
+			__next40pxDefaultSize
+			__nextHasNoMarginBottom
+		/>
+	);
+}
+
+/**
+ * Choose when a match starts, in the site's own time zone. The match stores GMT.
+ *
+ * @param {Object} props
+ * @param {string} props.value    Stored time, `YYYY-MM-DD HH:MM:SS` in GMT.
+ * @param {Object} props.onChange Called with the new stored time.
+ */
+function MatchTime( { value, onChange } ) {
+	const wpDate = window.wp.date;
+	const { formats, timezone } = wpDate.getSettings();
+	const stored = /^\d{4}-\d\d-\d\d \d\d:\d\d/.test( value || '' )
+		? new Date( value.replace( ' ', 'T' ) + 'Z' )
+		: null;
+	const zone =
+		timezone.string ||
+		`UTC${ Number( timezone.offset ) < 0 ? '' : '+' }${ timezone.offset }`;
+
+	return (
+		<BaseControl
+			id="clanbite-match-time"
+			label={ __( 'Starts', 'clanbite' ) }
+			help={ sprintf(
+				/* translators: %s: time zone name, such as Europe/London. */
+				__( 'In the site’s time zone, %s.', 'clanbite' ),
+				zone
+			) }
+			__nextHasNoMarginBottom
+		>
+			<Dropdown
+				popoverProps={ { placement: 'left-start' } }
+				renderToggle={ ( { isOpen, onToggle } ) => (
+					<Button
+						id="clanbite-match-time"
+						variant="secondary"
+						onClick={ onToggle }
+						aria-expanded={ isOpen }
+						__next40pxDefaultSize
+					>
+						{ stored
+							? wpDate.dateI18n( formats.datetime, stored )
+							: __( 'Choose date and time', 'clanbite' ) }
+					</Button>
+				) }
+				renderContent={ () => (
+					<DateTimePicker
+						currentDate={
+							stored
+								? wpDate.dateI18n( 'Y-m-d\\TH:i:s', stored )
+								: null
+						}
+						is12Hour={ /(?<!\\)a/i.test( formats.time ) }
+						onChange={ ( next ) =>
+							onChange(
+								next
+									? wpDate
+											.getDate( next )
+											.toISOString()
+											.slice( 0, 19 )
+											.replace( 'T', ' ' )
+									: ''
+							)
+						}
+					/>
+				) }
+			/>
+		</BaseControl>
+	);
+}
 
 function MatchMetaFields() {
 	const [ meta, setMeta ] = useEntityProp(
@@ -40,50 +245,62 @@ function MatchMetaFields() {
 	return (
 		<>
 			<PanelRow>
-				<TextControl
-					label={ __( 'Home team (post ID)', 'clanbite' ) }
-					help={ __( 'The ID of the team.', 'clanbite' ) }
-					type="number"
-					value={ home || '' }
-					onChange={ ( v ) =>
-						patch(
-							'clanbite_match_home_team_id',
-							parseInt( v, 10 ) || 0
-						)
+				<TeamPicker
+					side="home"
+					label={ __( 'Home team', 'clanbite' ) }
+					help={ __( 'Start typing a team’s name.', 'clanbite' ) }
+					value={ home }
+					onChange={ ( id ) =>
+						patch( 'clanbite_match_home_team_id', id )
 					}
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
 				/>
 			</PanelRow>
 			<PanelRow>
-				<TextControl
-					label={ __( 'Away team (post ID)', 'clanbite' ) }
-					help={ __( 'The ID of the team.', 'clanbite' ) }
-					type="number"
-					value={ away || '' }
-					onChange={ ( v ) =>
-						patch(
-							'clanbite_match_away_team_id',
-							parseInt( v, 10 ) || 0
-						)
-					}
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
-				/>
-			</PanelRow>
-			<PanelRow>
-				<TextControl
-					label={ __( 'Scheduled at (GMT)', 'clanbite' ) }
+				<TeamPicker
+					side="away"
+					label={ __( 'Away team', 'clanbite' ) }
 					help={ __(
-						'Enter the date and time as YYYY-MM-DD HH:MM:SS, in GMT.',
+						'Leave empty if they don’t have a team on this site.',
 						'clanbite'
 					) }
+					value={ away }
+					onChange={ ( id ) =>
+						setMeta( {
+							...meta,
+							clanbite_match_away_team_id: id,
+							// A team on this site replaces any outside opponent's details.
+							...( id && {
+								clanbite_match_away_external_label: '',
+								clanbite_match_away_external_logo_url: '',
+								clanbite_match_away_external_profile_url: '',
+							} ),
+						} )
+					}
+				/>
+			</PanelRow>
+			{ ! away && (
+				<PanelRow>
+					<TextControl
+						label={ __( 'Opponent’s name', 'clanbite' ) }
+						help={ __(
+							'For a team that isn’t on this site.',
+							'clanbite'
+						) }
+						value={ meta?.clanbite_match_away_external_label ?? '' }
+						onChange={ ( v ) =>
+							patch( 'clanbite_match_away_external_label', v )
+						}
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					/>
+				</PanelRow>
+			) }
+			<PanelRow>
+				<MatchTime
 					value={ scheduled }
 					onChange={ ( v ) =>
 						patch( 'clanbite_match_scheduled_at', v )
 					}
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
 				/>
 			</PanelRow>
 			<PanelRow>
@@ -100,7 +317,9 @@ function MatchMetaFields() {
 				<TextControl
 					label={ __( 'Home score', 'clanbite' ) }
 					type="number"
-					value={ homeScore || '' }
+					value={ homeScore }
+					// So typing replaces the 0 rather than adding to it.
+					onFocus={ ( event ) => event.target.select() }
 					onChange={ ( v ) =>
 						patch(
 							'clanbite_match_home_score',
@@ -115,7 +334,9 @@ function MatchMetaFields() {
 				<TextControl
 					label={ __( 'Away score', 'clanbite' ) }
 					type="number"
-					value={ awayScore || '' }
+					value={ awayScore }
+					// So typing replaces the 0 rather than adding to it.
+					onFocus={ ( event ) => event.target.select() }
 					onChange={ ( v ) =>
 						patch(
 							'clanbite_match_away_score',

@@ -18,6 +18,10 @@ Object.entries( window.clanbiteStats || {} ).forEach( ( [ name, stat ] ) => {
 			icon,
 			title: stat.variation.title,
 			description: stat.variation.description,
+			// An add-on files its own entry under its own inserter group.
+			...( stat.variation.category && {
+				category: stat.variation.category,
+			} ),
 			attributes: stat.variation.attributes,
 			scope: [ 'inserter', 'transform' ],
 			isActive: [ 'stat' ],

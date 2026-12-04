@@ -19,6 +19,8 @@ export function registerListBlock( metadata, type, icon ) {
 				name: variation.name,
 				title: variation.title,
 				description: variation.description,
+				// An add-on files its own entry under its own inserter group.
+				...( variation.category && { category: variation.category } ),
 				icon: variation.icon || icon,
 				attributes: variation.attributes,
 				scope: [ 'inserter', 'transform' ],

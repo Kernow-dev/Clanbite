@@ -170,6 +170,8 @@ class Matches extends Skeleton {
 		add_action( 'added_post_meta', array( $this, 'queue_result_check' ), 10, 3 );
 		add_action( 'updated_post_meta', array( $this, 'queue_result_check' ), 10, 3 );
 		add_action( 'rest_after_insert_clanbite_match', array( $this, 'store_sent_scores' ), 10, 2 );
+		add_action( 'added_post_meta', array( $this, 'keep_one_opponent' ), 5, 3 );
+		add_action( 'updated_post_meta', array( $this, 'keep_one_opponent' ), 5, 3 );
 		add_action( 'clanbite_match_result_retry', array( $this, 'record_result_if_finished' ) );
 		add_filter( 'single_template', array( $this, 'maybe_single_match_template' ) );
 		require_once __DIR__ . '/class-match-privacy.php';
@@ -460,7 +462,8 @@ class Matches extends Skeleton {
 				// restricted to team members, and even the redirect's address names both teams, so matches stay out of it.
 				'randomable'      => false,
 				'rewrite'         => array( 'slug' => 'matches' ),
-				'supports'        => array( 'title', 'editor', 'excerpt', 'thumbnail', 'author' ),
+				// `custom-fields` is what puts the match details in REST: without it the editor's Match details panel loads blank.
+				'supports'        => array( 'title', 'editor', 'excerpt', 'thumbnail', 'author', 'custom-fields' ),
 				'capability_type' => 'post',
 				'map_meta_cap'    => true,
 				'menu_icon'       => 'dashicons-calendar-alt',
@@ -933,23 +936,60 @@ class Matches extends Skeleton {
 	}
 
 	/**
+	 * A match has one away side: a team on this site, or an outside opponent. Never both.
+	 *
+	 * Enforced as each detail is written, whatever the order, so a save that stops part way or an old editor tab cannot leave an
+	 * outside opponent's name behind a linked team, to reappear when the team is cleared.
+	 *
+	 * @since 1.12.1
+	 *
+	 * @param int    $meta_id  Meta row ID (unused).
+	 * @param int    $post_id  Post ID.
+	 * @param string $meta_key Meta key.
+	 * @return void
+	 */
+	public function keep_one_opponent( $meta_id, $post_id, $meta_key ): void {
+		unset( $meta_id );
+		$outside = array( 'clanbite_match_away_external_label', 'clanbite_match_away_external_logo_url', 'clanbite_match_away_external_profile_url' );
+		if ( 'clanbite_match_away_team_id' !== $meta_key && ! in_array( $meta_key, $outside, true ) ) {
+			return;
+		}
+		$post_id = (int) $post_id;
+		if ( 'clanbite_match' !== get_post_type( $post_id ) ) {
+			return;
+		}
+		$away = (int) get_post_meta( $post_id, 'clanbite_match_away_team_id', true );
+		if ( $away < 1 || 'clanbite_team' !== get_post_type( $away ) ) {
+			return;
+		}
+		foreach ( $outside as $key ) {
+			if ( metadata_exists( 'post', $post_id, $key ) ) {
+				delete_post_meta( $post_id, $key );
+			}
+		}
+	}
+
+	/**
 	 * Store the scores the editor sent, including zeros.
 	 *
 	 * WordPress does not write a REST meta value that equals its registered default, so a 0 sent by the editor would otherwise
-	 * look like a score nobody entered.
+	 * look like a score nobody entered. The editor sends only the details that changed; when it marks a match finished it also
+	 * sends `clanbite_confirm_scores`, and any score never stored is then the 0 it showed. A stored score is never replaced here.
 	 *
 	 * @param \WP_Post         $post    Match.
 	 * @param \WP_REST_Request $request Request.
 	 * @return void
 	 */
 	public function store_sent_scores( $post, $request ): void {
-		$meta = $request['meta'];
-		if ( ! $post instanceof \WP_Post || ! is_array( $meta ) ) {
+		if ( ! $post instanceof \WP_Post ) {
 			return;
 		}
+		$meta      = is_array( $request['meta'] ) ? $request['meta'] : array();
+		$finishing = ! empty( $request['clanbite_confirm_scores'] )
+			&& self::STATUS_FINISHED === (string) get_post_meta( $post->ID, 'clanbite_match_status', true );
 		foreach ( array( 'clanbite_match_home_score', 'clanbite_match_away_score' ) as $key ) {
-			if ( isset( $meta[ $key ] ) && ! metadata_exists( 'post', $post->ID, $key ) ) {
-				add_post_meta( $post->ID, $key, absint( $meta[ $key ] ), true );
+			if ( ( isset( $meta[ $key ] ) || $finishing ) && ! metadata_exists( 'post', $post->ID, $key ) ) {
+				add_post_meta( $post->ID, $key, absint( $meta[ $key ] ?? 0 ), true );
 			}
 		}
 	}
@@ -1118,6 +1158,8 @@ class Matches extends Skeleton {
 		$asset = include $path;
 		$deps  = isset( $asset['dependencies'] ) && is_array( $asset['dependencies'] ) ? $asset['dependencies'] : array();
 		$ver   = isset( $asset['version'] ) ? (string) $asset['version'] : '1.0.0';
+		// The script reads these from `window.wp`: the team picker's filter, the match time, and saving only what changed.
+		$deps = array_values( array_unique( array_merge( $deps, array( 'wp-api-fetch', 'wp-date', 'wp-hooks' ) ) ) );
 
 		wp_enqueue_script(
 			'clanbite-match-editor',
