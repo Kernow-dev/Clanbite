@@ -24,6 +24,7 @@ module.exports = {
 		'css/clanbite-skeleton': src( 'css/clanbite-skeleton.css' ),
 		'css/clanbite-toasts': src( 'css/clanbite-toasts.css' ),
 		'css/clanbite-tokens': src( 'css/clanbite-tokens.css' ),
+		'js/admin/match-sources': src( 'js/admin/match-sources.js' ),
 		'js/admin/team-options-editor': src(
 			'js/admin/team-options-editor.js'
 		),

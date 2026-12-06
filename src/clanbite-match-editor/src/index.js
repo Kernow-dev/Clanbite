@@ -18,7 +18,7 @@ import {
 	Dropdown,
 	DateTimePicker,
 } from '@wordpress/components';
-import { useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
 /**
@@ -223,6 +223,50 @@ function MatchTime( { value, onChange } ) {
 	);
 }
 
+/**
+ * Which reporting server may send this match's events. Only the site owner sees it, and only once servers exist.
+ *
+ * @param {Object}   props          Props.
+ * @param {number}   props.value    Chosen server.
+ * @param {Function} props.onChange Called with a server ID, or 0.
+ * @return {?Object} Control.
+ */
+function ReportingServer( { value, onChange } ) {
+	const [ sources, setSources ] = useState( [] );
+	useEffect( () => {
+		window.wp
+			.apiFetch( { path: '/clanbite/v1/admin/match-sources' } )
+			.then( ( data ) => setSources( data.sources || [] ) )
+			// Anyone else is refused, and sees no control.
+			.catch( () => setSources( [] ) );
+	}, [] );
+	if ( ! sources.length ) {
+		return null;
+	}
+	return (
+		<PanelRow>
+			<SelectControl
+				__next40pxDefaultSize
+				__nextHasNoMarginBottom
+				label={ __( 'Reporting server', 'clanbite' ) }
+				help={ __(
+					'Only this server may report on the match.',
+					'clanbite'
+				) }
+				value={ String( value ) }
+				options={ [
+					{ value: '0', label: __( 'None chosen', 'clanbite' ) },
+					...sources.map( ( source ) => ( {
+						value: String( source.id ),
+						label: source.name,
+					} ) ),
+				] }
+				onChange={ ( next ) => onChange( Number( next ) ) }
+			/>
+		</PanelRow>
+	);
+}
+
 function MatchMetaFields() {
 	const [ meta, setMeta ] = useEntityProp(
 		'postType',
@@ -356,6 +400,12 @@ function MatchMetaFields() {
 					__nextHasNoMarginBottom
 				/>
 			</PanelRow>
+			<ReportingServer
+				value={ meta?.clanbite_match_report_source ?? 0 }
+				onChange={ ( id ) =>
+					patch( 'clanbite_match_report_source', id )
+				}
+			/>
 		</>
 	);
 }

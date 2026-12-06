@@ -1,0 +1,65 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/team-feed",
+	"version": "1.0.0",
+	"title": "Team feed",
+	"category": "clanbite-matches",
+	"icon": "rss",
+	"description": "A team\u2019s live matches, what is coming up and the latest from its games.",
+	"keywords": [
+		"team",
+		"feed",
+		"live"
+	],
+	"example": {
+		"viewportWidth": 500
+	},
+	"textdomain": "clanbite",
+	"usesContext": [
+		"postId",
+		"postType"
+	],
+	"supports": {
+		"html": false,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-buttons",
+		"clanbite-tokens"
+	],
+	"viewScript": "file:./view.js",
+	"render": "file:./render.php",
+	"attributes": {
+		"teamId": {
+			"type": "integer",
+			"default": 0
+		},
+		"perPage": {
+			"type": "number",
+			"default": 0
+		},
+		"paginationMode": {
+			"type": "string",
+			"default": ""
+		}
+	}
+}

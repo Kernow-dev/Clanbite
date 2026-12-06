@@ -71,3 +71,39 @@ function clanbite_locate_block_or_plugin_template( string $theme_template, strin
 
 	return (string) $resolved;
 }
+
+if ( ! function_exists( 'clanbite_flatten_nested_main' ) ) {
+	/**
+	 * Turn every `main` element inside another into a `div`, keeping its attributes.
+	 *
+	 * Classic themes usually open `main` in their header, and Clanbite's page markup has its own for themes that do not. A page may
+	 * only have one. Comments, scripts, styles, text areas and templates are left as they are.
+	 *
+	 * @since 1.13.0
+	 *
+	 * @param string $html Whole page.
+	 * @return string
+	 */
+	function clanbite_flatten_nested_main( string $html ): string {
+		$open = array();
+		$done = preg_replace_callback(
+			'#<!--.*?-->|<(script|style|textarea|template)\b[^>]*+>.*?</\1\s*>|<(/?)main(?=[\s/>])#is',
+			static function ( array $found ) use ( &$open ): string {
+				if ( ! isset( $found[2] ) ) {
+					return $found[0];
+				}
+				if ( '/' === $found[2] ) {
+					return $open ? '</' . array_pop( $open ) : $found[0];
+				}
+				$name   = $open ? 'div' : 'main';
+				$open[] = $name;
+
+				return '<' . $name;
+			},
+			$html
+		);
+
+		// A page too large for the pattern is sent as it was.
+		return null === $done ? $html : $done;
+	}
+}

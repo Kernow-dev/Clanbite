@@ -189,3 +189,86 @@ function clanbite_matches_get_next_match( int $team_id = 0, int $viewer_id = 0, 
 
 	return null;
 }
+
+/**
+ * Where a match's result stands when both teams confirm results.
+ *
+ * @since 1.13.0
+ *
+ * @param int $match_id Match post ID.
+ * @return string `awaiting`, `disputed`, `decided`, `appealed`, `confirmed`, `final`, or empty.
+ */
+function clanbite_matches_result_state( int $match_id ): string {
+	return \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::state( $match_id );
+}
+
+/**
+ * Whether a person may referee a match.
+ *
+ * @since 1.13.0
+ *
+ * @param int $match_id Match post ID.
+ * @param int $user_id  User ID.
+ * @return bool
+ */
+function clanbite_matches_user_can_referee( int $match_id, int $user_id ): bool {
+	return clanbite_matches() && \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::can_referee( $match_id, $user_id );
+}
+
+/**
+ * Until when a team may not send or accept challenges, after a referee found it had reported a false score.
+ *
+ * @since 1.13.0
+ *
+ * @param int $team_id Team post ID.
+ * @return int Unix time, or 0 when the team is not banned.
+ */
+function clanbite_team_challenge_banned_until( int $team_id ): int {
+	$until = (int) get_post_meta( $team_id, \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::TEAM_BAN_META, true );
+
+	return $until > time() ? $until : 0;
+}
+
+/**
+ * Add an event to a match from code, for add-ons that follow a game themselves. It is checked like any other: see
+ * {@see \Kernowdev\Clanbite\Extensions\Matches\Match_Events::normalize()}.
+ *
+ * Web requests from game servers should use the webhook instead, with a format added on `clanbite_match_report_adapters`.
+ *
+ * @since 1.13.0
+ *
+ * @param int                  $match_id    Match post ID.
+ * @param array<string, mixed> $event       `type`, `team`, `player`, `points`, `home`, `away`, `period`, `clock`, `label`.
+ * @param string               $authority   `official` (public, updates the match), `shared` (public, unofficial) or `private`.
+ * @param string|null          $external_id Your own ID for the event, so it is only stored once.
+ * @return int|\WP_Error Event ID.
+ */
+function clanbite_matches_add_event( int $match_id, array $event, string $authority = 'private', ?string $external_id = null ) {
+	$class = '\Kernowdev\Clanbite\Extensions\Matches\Match_Events';
+	$clean = $class::normalize( $match_id, $event, true );
+	if ( is_wp_error( $clean ) ) {
+		return $clean;
+	}
+
+	return $class::add(
+		$match_id,
+		$clean,
+		array(
+			'authority'   => in_array( $authority, array( 'official', 'shared' ), true ) ? $authority : 'private',
+			'external_id' => null === $external_id ? null : 'api:' . substr( $external_id, 0, 80 ),
+		)
+	);
+}
+
+/**
+ * A match's score and timeline as a viewer may see them. Check the viewer may see the match first.
+ *
+ * @since 1.13.0
+ *
+ * @param int      $match_id Match post ID.
+ * @param int|null $viewer   Viewer, or null for the current user.
+ * @return array<string, mixed> `teams`, `score`, `phase`, `unofficial`, `events`, `serverLog`.
+ */
+function clanbite_matches_get_events( int $match_id, ?int $viewer = null ): array {
+	return \Kernowdev\Clanbite\Extensions\Matches\Match_Events_View::view( $match_id, $viewer ?? get_current_user_id() );
+}

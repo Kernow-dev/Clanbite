@@ -1900,7 +1900,7 @@ function getExtensionToggleDisabledMessage(
  */
 function AdminHeader( { versionLabel } ) {
 	return (
-		<header className="clanbite-admin-header">
+		<div className="clanbite-admin-header">
 			<div className="clanbite-admin-header-inner">
 				<div className="clanbite-admin-header-brand">
 					<span className="clanbite-admin-logo-wrap">
@@ -1944,7 +1944,7 @@ function AdminHeader( { versionLabel } ) {
 					</a>
 				</div>
 			</div>
-		</header>
+		</div>
 	);
 }
 

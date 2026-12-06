@@ -1,0 +1,130 @@
+.clanbite-match-scorer {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+	padding: 1rem;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+	border-radius: var(--clanbite-radius-medium, 8px);
+	background: var(--clanbite-surface-alt, color-mix(in srgb, currentcolor 5%, transparent));
+
+	p {
+		margin: 0;
+	}
+
+	&[aria-busy="true"] button {
+		opacity: 0.6;
+	}
+
+	// Taps land where they are aimed, without the page zooming.
+	button {
+		min-height: 2.9rem;
+		touch-action: manipulation;
+	}
+
+	label {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+
+		span {
+			font-size: 0.85em;
+			font-weight: 600;
+		}
+	}
+
+	input,
+	select {
+		box-sizing: border-box;
+		width: 100%;
+		min-height: 2.9rem;
+		padding: 0.5rem 0.65rem;
+		border: 1px solid var(--clanbite-border, currentcolor);
+		border-radius: var(--clanbite-radius-small, 4px);
+		background: var(--clanbite-surface, transparent);
+		color: var(--clanbite-on-surface, inherit);
+		font: inherit;
+	}
+}
+
+.clanbite-match-scorer__title {
+	margin: 0;
+	font-size: 1.2em;
+}
+
+.clanbite-match-scorer__hint {
+	font-size: 0.9em;
+	opacity: 0.85;
+}
+
+.clanbite-match-scorer__play {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+}
+
+.clanbite-match-scorer__sides {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.6rem;
+}
+
+.clanbite-match-scorer__side {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
+	min-width: 0;
+	margin: 0;
+	padding: 0.65rem;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+	border-radius: var(--clanbite-radius-medium, 8px);
+
+	legend {
+		max-width: 100%;
+		padding: 0 0.35rem;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+}
+
+.clanbite-match-scorer__score {
+	font-size: 2.6em;
+	font-weight: 800;
+	line-height: 1;
+	text-align: center;
+}
+
+.clanbite-match-scorer__big {
+	min-height: 4.5rem;
+}
+
+.clanbite-match-scorer__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 0.5rem;
+
+	label {
+		flex: 1 1 7rem;
+	}
+}
+
+.clanbite-match-scorer__status:empty {
+	display: none;
+}
+
+.clanbite-match-scorer__error {
+	color: var(--clanbite-danger, #d63638);
+
+	&:empty {
+		display: none;
+	}
+}
+
+// What is offered follows the state of the match.
+.clanbite-match-scorer:not(.is-phase-waiting) .clanbite-match-scorer__start,
+.clanbite-match-scorer.is-phase-waiting .clanbite-match-scorer__play,
+.clanbite-match-scorer.is-phase-ended .clanbite-match-scorer__play,
+.clanbite-match-scorer:not(.is-phase-paused) .clanbite-match-scorer__resume,
+.clanbite-match-scorer.is-phase-paused .clanbite-match-scorer__pause {
+	display: none;
+}

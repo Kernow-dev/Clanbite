@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**433 PHP hooks and 37 JavaScript hooks**.
+**471 PHP hooks and 60 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -14,13 +14,13 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Avatars](#avatars) (43)
 - [Events](#events) (24)
 - [Extensions](#extensions) (27)
-- [General](#general) (78)
-- [Matches](#matches) (21)
+- [General](#general) (79)
+- [Matches](#matches) (58)
 - [Notifications](#notifications) (21)
 - [Players](#players) (101)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
 - [Teams](#teams) (93)
-- [JavaScript hooks](#javascript-hooks) (37)
+- [JavaScript hooks](#javascript-hooks) (60)
 
 ## Admin
 
@@ -77,6 +77,8 @@ Filter: `clanbite_admin_rest_manage_capability` — primitive capability require
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$capability` | `string` | Default `manage_options`. |
+
+*Also fired in:* `inc/extensions/matches/class-match-events-rest.php`
 
 #### `clanbite_admin_rest_settings_registry`
 
@@ -2035,6 +2037,19 @@ Extra JSON-LD @graph nodes for a team profile.
 | `$extra_graph` | `array<int, array<string, mixed>>` | Nodes. |
 | `$team_id` | `int` | Team post ID. |
 
+#### `clanbite_single_main_landmark`
+
+*Filter* · `clanbite.php`
+
+Filters whether a Clanbite PHP page on a classic theme is kept to one `main` landmark.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$one` | `bool` | Default true. |
+| `$template` | `string` | Template file chosen for the request. |
+
+**Since:** 1.13.0
+
 #### `clanbite_site_connections_enabled`
 
 *Filter* · `inc/functions-site-connections.php`
@@ -2426,6 +2441,113 @@ Filter: `clanbite_match_card_block_inner_markup` — inner HTML for the Match ca
 | `$attrs` | `array` | Block attributes. |
 | `$block` | `WP_Block` | Block instance. |
 
+#### `clanbite_match_event_item`
+
+*Filter* · `inc/extensions/matches/class-match-events-view.php`
+
+Filters how one match event is described on the timeline and in REST.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$item` | `array<string, mixed>` | What is shown. |
+| `$event` | `array<string, mixed>` | Stored event. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_event_recorded`
+
+*Action* · `inc/extensions/matches/class-match-events.php`
+
+Fires after a match event was stored.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$event_id` | `int` | Event ID. |
+| `$row` | `array<string, mixed>` | Stored fields, including `authority` and `source_id`. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_event_removed`
+
+*Action* · `inc/extensions/matches/class-match-events.php`
+
+Fires after a match event was taken back.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$event_id` | `int` | Event ID. |
+| `$user_id` | `int` | Who removed it. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_event_resolve_player`
+
+*Filter* · `inc/extensions/matches/class-match-events.php`
+
+Filters which player a reference names, for example to map game account IDs to members. The result must still be on a roster in the match.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$player` | `int` | User ID matched by ID or profile slug, or 0. |
+| `$reference` | `mixed` | What was sent (an integer or string). |
+| `$match_id` | `int` | Match post ID. |
+| `$source_id` | `int` | Reporting server, or 0 for a person. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_event_resolve_team`
+
+*Filter* · `inc/extensions/matches/class-match-events.php`
+
+Filters which team a reference names, for example to map a server's own team names. The result must still be a published team, and one that is in the match.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team` | `int` | Team ID matched by ID or slug, or 0. |
+| `$reference` | `mixed` | What was sent (an integer or string). |
+| `$source_id` | `int` | Reporting server, or 0 for a person. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_event_types`
+
+*Filter* · `inc/extensions/matches/class-match-events.php`
+
+Filters the kinds of match event, so an add-on can add its own (a goal, a bomb plant, a lap).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$types` | `array<string, array{label: string, kind: string, side: bool}>` | Keyed by type slug (max 32 characters). |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_evidence_max_bytes`
+
+*Filter* · `inc/extensions/matches/class-evidence-files.php`
+
+Filters the largest evidence picture accepted, in bytes.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$bytes` | `int` | Default 5 MB. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_evidence_trust_upload`
+
+*Filter* · `inc/extensions/matches/class-evidence-files.php`
+
+Filters whether a file that PHP did not receive as an upload may be taken (for tests and for code that hands over its own files). Real requests never need this.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$trust` | `bool` | Whether to trust the file. Default false. |
+| `$file` | `array<string, mixed>` | The `$_FILES` entry. |
+
+**Since:** 1.13.0
+
 #### `clanbite_match_list_block_inner_markup`
 
 *Filter* · `src/blocks/matches/match-list/render.php`
@@ -2437,6 +2559,112 @@ Filter: `clanbite_match_list_block_inner_markup` — inner HTML for the Match li
 | `$markup` | `string` | Default inner markup. |
 | `$attributes` | `array` | Block attributes. |
 | `$block` | `WP_Block` | Block instance. |
+
+#### `clanbite_match_report_adapters`
+
+*Filter* · `inc/extensions/matches/class-report-webhook.php`
+
+Filters the report formats. Add one to support a particular game or server plugin: its `normalise` callback receives the decoded request and the source, and returns a list of events in Clanbite's format (each with `id`, `type` and either `match` or `home_team` and `away_team`). Everything it returns is checked exactly like the native format.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$adapters` | `array<string, array{label: string, normalise: callable\|null}>` | Keyed by slug. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_report_event`
+
+*Filter* · `inc/extensions/matches/class-report-webhook.php`
+
+Filters one event of a report before it is checked, for example to translate a field, add the match it belongs to, or drop it. Return the event, or false to ignore it. It still has to pass every check afterwards.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$raw` | `array<string, mixed>` | The event, in Clanbite's format. |
+| `$source` | `array<string, mixed>` | The reporting source, without its secret. |
+| `$index` | `int` | Its place in the report. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_report_ignored`
+
+*Action* · `inc/extensions/matches/class-report-webhook.php`
+
+Fires when an event in a report was not taken, with the reason (`no_matching_match`, `unknown_team`, `duplicate` and so on).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$source` | `array<string, mixed>` | The reporting source, without its secret. |
+| `$index` | `int` | Its place in the report. |
+| `$reason` | `string` | Why it was ignored. |
+| `$raw` | `array<string, mixed>` | The event as sent. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_report_listener_enabled`
+
+*Filter* · `inc/extensions/matches/class-report-sources.php`
+
+Filters whether the match report webhook listens.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | The Matches setting, false unless the owner ticked it. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_report_may_report`
+
+*Filter* · `inc/extensions/matches/class-report-webhook.php`
+
+Filters whether a reporting source may report on a match now.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$may` | `bool` | Whether it may. |
+| `$source` | `array<string, mixed>` | Source, without its secret. |
+| `$match_id` | `int` | Match post ID. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_report_rate_limit`
+
+*Filter* · `inc/extensions/matches/class-report-webhook.php`
+
+Filters how many deliveries a source may make a minute.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Default 120. |
+| `$source` | `array<string, mixed>` | Source, without its secret. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_report_received`
+
+*Action* · `inc/extensions/matches/class-report-webhook.php`
+
+Fires after a report from a reporting source was processed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$source` | `array<string, mixed>` | The reporting source, without its secret. |
+| `$accepted` | `int` | Events taken. |
+| `$ignored` | `int` | Events ignored. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_report_require_https`
+
+*Filter* · `inc/extensions/matches/class-report-webhook.php`
+
+Filters whether reports must arrive over HTTPS. Local and development sites are excused.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$required` | `bool` | Whether to refuse plain HTTP. |
+
+**Since:** 1.13.0
 
 #### `clanbite_match_rest_prepare`
 
@@ -2450,6 +2678,74 @@ Filter: `clanbite_match_rest_prepare` — shaped match row for REST (`collection
 | `$post` | `WP_Post` | Match post. |
 | `$request` | `WP_REST_Request` | Request instance. |
 | `$context` | `string` | `collection` or `single`. |
+
+#### `clanbite_match_result_appealed`
+
+*Action* · `inc/extensions/matches/class-result-disputes.php`
+
+Fires after a team appealed a referee's decision.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$team` | `int` | Appealing team ID. |
+| `$user_id` | `int` | Who appealed. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_result_confirmed`
+
+*Action* · `inc/extensions/matches/class-result-disputes.php`
+
+Fires when both teams reported the same score and it became the result.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$home` | `int` | Home score. |
+| `$away` | `int` | Away score. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_result_decided`
+
+*Action* · `inc/extensions/matches/class-result-disputes.php`
+
+Fires when a referee's or the site owner's decision becomes the result. Use it for consequences of your own, such as taking points from a team found to have reported falsely.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$decision` | `array<string, mixed>` | `home`, `away`, `reason`, `finding`, `fault_team`, `ban_days`, `user`, `time`. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_result_disputed`
+
+*Action* · `inc/extensions/matches/class-result-disputes.php`
+
+Fires when a match result becomes disputed and needs a referee.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$reason` | `string` | `mismatch` (the reports differ) or `no_reply` (one team did not answer in time). |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_result_evidence_added`
+
+*Action* · `inc/extensions/matches/class-result-disputes.php`
+
+Fires after a team added evidence to a disputed match result.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$team` | `int` | Team ID. |
+| `$user_id` | `int` | Who added it. |
+
+**Since:** 1.13.0
 
 #### `clanbite_match_result_recorded`
 
@@ -2469,6 +2765,20 @@ is repeated: make what you do safe to repeat.
 
 **Since:** 1.11.0
 
+#### `clanbite_match_result_reported`
+
+*Action* · `inc/extensions/matches/class-result-disputes.php`
+
+Fires after a team reported a match score. The score is not included: the other team may not know it yet.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$team` | `int` | Reporting team ID. |
+| `$user_id` | `int` | Who reported. |
+
+**Since:** 1.13.0
+
 #### `clanbite_match_saved`
 
 *Action* · `inc/extensions/matches/class-extension-matches.php`
@@ -2483,6 +2793,30 @@ scheduled/updated and its visibility may affect who should see it.
 | `$post_id` | `int` | Match post ID. |
 | `$post` | `WP_Post` | Match post object. |
 | `$extension` | `Matches` | Matches extension instance. |
+
+#### `clanbite_match_scorer_authority`
+
+*Filter* · `inc/extensions/matches/class-match-events-view.php`
+
+Filters who may use the live scorer, and with what authority.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$authority` | `string` | `official`, `shared` or empty. |
+| `$match_id` | `int` | Match post ID. |
+| `$user_id` | `int` | User ID. |
+
+**Since:** 1.13.0
+
+#### `clanbite_match_team_report_sources_enabled`
+
+*Filter* · `inc/extensions/matches/class-report-sources.php`
+
+Filters whether team managers may add their own reporting servers.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | The Matches setting, false unless the owner ticked it (and the listener is on). |
 
 #### `clanbite_matches_defaults`
 
@@ -2515,6 +2849,18 @@ Filter: `clanbite_matches_rest_query_args` — arguments passed to `WP_Query` fo
 | --- | --- | --- |
 | `$args` | `array<string, mixed>` | Query arguments (invalid combinations may trigger SQL errors). |
 | `$request` | `WP_REST_Request` | REST request instance. |
+
+#### `clanbite_matches_result_confirmation_enabled`
+
+*Filter* · `inc/extensions/matches/class-result-disputes.php`
+
+Filters whether match results are confirmed by both teams.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | The Matches setting. |
+
+**Since:** 1.13.0
 
 #### `clanbite_matches_results`
 
@@ -2551,6 +2897,153 @@ Filters the league standings.
 | `$args` | `array<string, mixed>` | Arguments. |
 
 **Since:** 1.10.0
+
+#### `clanbite_matches_user_can_referee`
+
+*Filter* · `inc/extensions/matches/class-result-disputes.php`
+
+Filters who may referee a match.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$can` | `bool` | Whether they may. |
+| `$match_id` | `int` | Match post ID. |
+| `$user_id` | `int` | User ID. |
+
+**Since:** 1.13.0
+
+#### `clanbite_referee_desk_queue`
+
+*Filter* · `inc/extensions/matches/class-referee-desk.php`
+
+Filters the matches on the referee desk for a person.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$rows` | `array<int, array<string, mixed>>` | Rows: `id`, `title`, `url`, `teams`, `state`, `label`, `note`, `when`. |
+| `$user_id` | `int` | The person looking. |
+
+**Since:** 1.13.0
+
+#### `clanbite_team_feed`
+
+*Filter* · `inc/extensions/matches/class-team-feed.php`
+
+Filters a team's feed before it is sent or shown.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$feed` | `array<string, mixed>` | Feed. |
+| `$team` | `int` | Team post ID. |
+| `$viewer` | `int` | Viewer (0 for anyone). |
+
+**Since:** 1.13.0
+
+#### `clanbite_team_feed_api_enabled`
+
+*Filter* · `inc/extensions/matches/class-team-feed.php`
+
+Filters whether other sites may read team feeds.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | The Matches setting, false unless the owner ticked it. |
+
+**Since:** 1.13.0
+
+#### `clanbite_team_feed_paging`
+
+*Filter* · `inc/extensions/matches/class-team-feed.php`
+
+Filters how a team feed pages its entries.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$paging` | `array{perPage: int, mode: string}` | `perPage` (1 to 100) and `mode` (`loadMore`, `scroll` or `pages`). |
+| `$attributes` | `array<string, mixed>` | Block attributes. |
+
+**Since:** 1.13.0
+
+#### `clanbite_team_feed_push_allowed_url`
+
+*Filter* · `inc/extensions/matches/class-team-feed-push.php`
+
+Filters whether an address may receive a team's updates. Private network addresses are refused when sending, whatever this says.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$ok` | `bool` | Whether the address is allowed. |
+| `$url` | `string` | The address. |
+
+#### `clanbite_team_feed_push_body`
+
+*Filter* · `inc/extensions/matches/class-team-feed-push.php`
+
+Filters what is pushed to a team's subscriber. Only what a signed-out visitor could read in the team feed belongs here.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$body` | `array<string, mixed>` | The payload: `type`, `site`, `team`, `cursor`, `more`, `entries`, `removed`. |
+| `$team` | `int` | Team post ID. |
+| `$subscriber` | `array<string, mixed>` | The subscriber, without its secret. |
+
+#### `clanbite_team_feed_push_delivered`
+
+*Action* · `inc/extensions/matches/class-team-feed-push.php`
+
+Fires after a team's update was delivered to a subscriber.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team` | `int` | Team post ID. |
+| `$subscriber` | `array<string, mixed>` | The subscriber, without its secret. |
+| `$body` | `array<string, mixed>` | What was sent. |
+
+#### `clanbite_team_feed_push_enabled`
+
+*Filter* · `inc/extensions/matches/class-team-feed-push.php`
+
+Filters whether this site pushes team feed updates to the sites and bots team managers add.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | The Matches setting, false unless the owner ticked it. |
+
+#### `clanbite_team_feed_push_failed`
+
+*Action* · `inc/extensions/matches/class-team-feed-push.php`
+
+Fires after a delivery to a team's subscriber failed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team` | `int` | Team post ID. |
+| `$subscriber` | `array<string, mixed>` | The subscriber, without its secret. |
+| `$error` | `string` | What went wrong. |
+
+#### `clanbite_team_feed_rate_limit`
+
+*Filter* · `inc/extensions/matches/class-team-feed.php`
+
+Filters how often one address may read team feeds, per minute.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Default 120. |
+
+**Since:** 1.13.0
+
+#### `clanbite_team_feed_wait_places`
+
+*Filter* · `inc/extensions/matches/class-team-feed.php`
+
+Filters how many readers may wait for news at once on the whole site. 0 turns waiting off.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$places` | `int` | Default 5. |
+
+**Since:** 1.13.0
 
 #### `clanbite_viewer_can_see_match`
 
@@ -5369,6 +5862,204 @@ Fires after a list entry's button (such as follow or remove) succeeded.
 | `button` | `{HTMLElement}` | The button. |
 | `result` | `{Object}` | Server response. |
 
+#### `clanbite.matches.eventRecorded`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-scorer/view.js`
+
+Fires after a scorer recorded a match event.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matchId` | `{number}` | Match ID. |
+| `sent` | `{Object}` | Event fields sent. |
+| `view` | `{Object}` | The feed as this viewer may see it. |
+
+#### `clanbite.matches.eventRemoved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-scorer/view.js`
+
+Fires after a scorer took a match event back.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matchId` | `{number}` | Match ID. |
+| `eventId` | `{number}` | Event removed. |
+| `view` | `{Object}` | The feed as this viewer may see it. |
+
+#### `clanbite.matches.eventRequest`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-scorer/view.js`
+
+Filters what the live scorer sends for one tap.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `event` | `{Object}` | Event fields. |
+| `matchId` | `{number}` | Match ID. |
+
+#### `clanbite.matches.reportSourceCreated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/admin/match-sources.js`
+
+Fires after the site owner added a reporting server.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `id` | `{number}` | Server ID. |
+
+#### `clanbite.matches.reportSourceDeleted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/admin/match-sources.js`
+
+Fires after the site owner removed a reporting server.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `id` | `{number}` | Server ID. |
+
+#### `clanbite.matches.reportSourceRotated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/admin/match-sources.js`
+
+Fires after the site owner replaced a reporting server’s secret.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `id` | `{number}` | Server ID. |
+
+#### `clanbite.matches.reportSourceUpdated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/admin/match-sources.js`
+
+Fires after the site owner changed a reporting server.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `id` | `{number}` | Server ID. |
+
+#### `clanbite.matches.resultAppealed`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-result/view.js`
+
+Fires after a team appealed a decision.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matchId` | `{number}` | Match ID. |
+| `result` | `{Object}` | The result as this viewer may see it. |
+
+#### `clanbite.matches.resultDecided`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-result/view.js`
+
+Fires after a referee decided a result.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matchId` | `{number}` | Match ID. |
+| `result` | `{Object}` | The result as this viewer may see it. |
+
+#### `clanbite.matches.resultEvidenceAdded`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-result/view.js`
+
+Fires after a team added evidence to a disputed result.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matchId` | `{number}` | Match ID. |
+| `result` | `{Object}` | The result as this viewer may see it. |
+
+#### `clanbite.matches.resultReported`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-result/view.js`
+
+Fires after a team reported a match score.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matchId` | `{number}` | Match ID. |
+| `result` | `{Object}` | The result as this viewer may see it. |
+
+#### `clanbite.matches.resultRequest`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-result/view.js`
+
+Filters what the Match result block sends.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `body` | `{Object}` | Request body. |
+| `kind` | `{string}` | `report`, `evidence`, `decision` or `appeal`. |
+| `matchId` | `{number}` | Match ID. |
+
+#### `clanbite.matches.teamFeedInterval`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-feed/view.js`
+
+Filters how often a team's feed page asks for news.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `milliseconds` | `{number}` | Default 15000; never less than 5000. |
+| `teamId` | `{number}` | Team ID. |
+
+#### `clanbite.matches.teamFeedPageChanged`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-feed/view.js`
+
+Fires after a team feed showed more entries or another page.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `teamId` | `{number}` | Team ID. |
+| `page` | `{number}` | The page now shown (the last one loaded, when loading more). |
+
+#### `clanbite.matches.teamFeedSubscriberCreated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-report-servers/view.js`
+
+Fires after a team manager added an address that receives the team's feed updates.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `subscriber` | `{Object}` | The new subscriber (no secret; it is shown once to the manager). |
+
+#### `clanbite.matches.teamFeedSubscriberDeleted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-report-servers/view.js`
+
+Fires after a team manager removed a feed subscriber.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `subscriber` | `{number}` | Subscriber ID. |
+| `result` | `{Object}` | The REST route's answer. |
+
+#### `clanbite.matches.teamFeedSubscriberSecretRotated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-report-servers/view.js`
+
+Fires after a team manager gave a feed subscriber a new secret.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `subscriber` | `{number}` | Subscriber ID. |
+
+#### `clanbite.matches.teamFeedSubscriberUpdated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-report-servers/view.js`
+
+Fires after a team manager turned a feed subscriber on or off.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `result` | `{Object}` | The subscriber as the REST route returned it (no secret). |
+
 #### `clanbite.matches.teamPickerQuery`
 
 *Filter (JavaScript, `wp.hooks`)* · `src/clanbite-match-editor/src/index.js`
@@ -5379,6 +6070,62 @@ Filters which teams the match editor's team picker asks for.
 | --- | --- | --- |
 | `query` | `{Object}` | REST query for `clanbite_team` posts. |
 | `side` | `{string}` | `home` or `away`. |
+
+#### `clanbite.matches.teamReportSourceCreated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-report-servers/view.js`
+
+Fires after a team manager added a reporting server.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `source` | `{Object}` | The new server (no secret; the secret is shown once to the manager). |
+
+#### `clanbite.matches.teamReportSourceDeleted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-report-servers/view.js`
+
+Fires after a team manager removed a reporting server.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `source` | `{number}` | Reporting server ID. |
+| `result` | `{Object}` | The REST route's answer. |
+
+#### `clanbite.matches.teamReportSourceSecretRotated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-report-servers/view.js`
+
+Fires after a team manager gave a reporting server a new secret.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `source` | `{number}` | Reporting server ID. |
+
+#### `clanbite.matches.teamReportSourceUpdated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/team-report-servers/view.js`
+
+Fires after a team manager turned a team reporting server on or off.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `result` | `{Object}` | The server as the REST route returned it (no secret). |
+
+#### `clanbite.matches.timelineInterval`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-timeline/view.js`
+
+Filters how often a live match page asks for news.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `milliseconds` | `{number}` | Default 10000; never less than 3000. |
+| `matchId` | `{number}` | Match ID. |
 
 #### `clanbite.notifications.accessibleConfirm`
 

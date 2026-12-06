@@ -31,6 +31,25 @@ class Maintenance {
 	}
 
 	/**
+	 * The table match events are kept in, for the live scorer, the timeline and reporting servers.
+	 *
+	 * @return void
+	 */
+	private static function run_7(): void {
+		\Kernowdev\Clanbite\Extensions\Matches\Match_Events::create_table();
+	}
+
+	/**
+	 * The history table of match results, and the Match referee role, for confirming results with both teams (1.13.0).
+	 *
+	 * @return void
+	 */
+	private static function run_6(): void {
+		\Kernowdev\Clanbite\Extensions\Matches\Result_Log::create_table();
+		\Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::add_role();
+	}
+
+	/**
 	 * Clanbite's avatar image sizes were never registered, so saving the settings replaced the chosen sizes with
 	 * WordPress's 150 pixel thumbnail and every avatar was served that small. The settings go back to Clanbite's sizes, and
 	 * the missing sizes of existing avatars are made in the background.

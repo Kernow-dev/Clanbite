@@ -4,7 +4,7 @@ Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.12.1
+Stable tag: 1.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,6 +49,21 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 * Invite players when you create a team or at any time afterwards, and they join when they accept (needs the Notifications extension)
 * Team pages with avatar, cover, motto, country, roster and win, loss and draw records
 * Create and manage teams from the front of your site
+
+= Match results, live scoring and disputes =
+
+* Both teams confirm a result before it counts (optional), with a time limit, and a referee can settle a dispute
+* A tamper-evident history of every report, confirmation and decision
+* A live scorer for team admins and referees, and a public match timeline that updates as it happens
+* **Report webhook** (off until you turn it on): a game server or Discord bot can send scores and events to your site, signed and checked, and anything that doesn't match a real match or player is ignored
+* Team managers can add their own reporting servers, and teams can push their feed to other sites as it changes (both off until you allow them)
+* A referee desk lists results waiting for a decision, and teams can add pictures as private evidence
+* Developers can add support for any game with an adapter
+
+= Team feeds =
+
+* Every team gets a **Feed** tab with its public matches, results and live scores, with a posts-per-page setting and pagination, a Load more button or load on scroll
+* An optional feed API (off by default) that other sites can read, so a rival's site or a stats page can follow your team in near real time
 
 = Matches, events and RSVPs =
 
@@ -116,6 +131,15 @@ When it is on:
 * **Images:** a challenger's or opponent's logo may be loaded from their site, so a visitor's browser contacts it.
 
 These sites are run by their own owners, under their own terms and privacy policies. Nothing is sent to the author of Clanbite.
+
+= Sites you choose to send team updates to (off until you turn it on) =
+
+Only after a site administrator turns on **Push team feed updates to other sites** under Clanbite → Settings → Matches, and a team manager adds an https address on the team's Feed tab, your site sends that address updates about the team. Nothing is sent otherwise.
+
+* **What is sent:** a signed JSON message with your site address, the team's name and page address, and the same match events a signed-out visitor can read in the team's feed (match titles and addresses, scores and events). It is sent within seconds of each change, and again if a delivery failed.
+* **Who receives it:** only the address the team manager entered. The receiver sees your server's IP address. Addresses on private networks are refused, and one that keeps failing is switched off.
+
+These addresses belong to other people, under their own terms and privacy policies. Nothing is sent to the author of Clanbite.
 
 == Human-readable source code ==
 
@@ -207,6 +231,39 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 4. The Extensions settings screen: switch on only the features your community needs.
 
 == Changelog ==
+
+= 1.13.0 - 2026-12-06 =
+
+**New**
+* Confirmed match results. Off until you switch it on under Clanbite → Settings → Matches. Each team reports the score from the match page without seeing the other’s; matching scores are confirmed, different ones go to a referee.
+* A “Match referee” role. Referees see both reports and the evidence, give a written decision, and can find a report false and pause that team’s challenges. A team can appeal once to the site owner.
+* A Match result block for the match page, and a tamper-evident history of every report, piece of evidence and decision.
+* A live scorer for phones: referees score a match from the match page, and their scoring updates the match and records the result at full time.
+* A match timeline block with the live score, which updates on the page as the match is played.
+* A webhook that game servers and bots can report matches to. It is off until you turn it on. You add each server under Matches → Reporting servers, every report is checked against the matches, teams and players on your site, and anything that cannot be tied to them is ignored.
+* A Feed tab on each team page with its live matches, what is coming up and the latest results.
+* A team feed that other sites and apps can follow live. It is off until you allow it under Matches.
+* Feeds choose how many entries to show and how more are reached: a “Load more” button, load as you scroll, or numbered pages (Matches settings, or per Team feed block).
+* For developers: add support for a game or server with the `clanbite_match_report_adapters` filter; `clanbite_matches_add_event()` and `clanbite_matches_get_events()`; `clanbite_lock_acquire()` and `clanbite_lock_release()`, locks that also work on SQLite. See README.md.
+
+* Team managers can add their own reporting servers from the team's Feed tab (off until the owner allows it under Matches). A team's server only adds the team's own unofficial scoring to that team's matches.
+* Teams can push their feed to other sites: a manager gives an https address and your site sends it signed updates within seconds. Off until the owner turns it on under Matches.
+* A Referee desk block and dashboard widget listing the results waiting for a decision.
+* Teams can add pictures (PNG, JPEG or WebP) as evidence on a disputed result. They are private to the two teams, referees and the site owner.
+
+**Improved**
+* Deleting the plugin can now remove all of its data: tick **Delete all Clanbite data when the plugin is deleted** under Clanbite → Settings → General. It is off by default, so nothing is lost unless you choose it.
+* Classic themes: Clanbite pages now have a single main area, and the create-team and create-event pages each have one main heading.
+* Results settled in the match editor, by confirmation or by a referee now also appear in the timeline and on team feeds.
+* Faster live pages: a team’s feed now takes about a dozen database queries instead of hundreds, and a long match timeline about a dozen instead of one for every entry.
+* Accessibility: a screen reader now announces only the live score when it changes, not the whole timeline; the live scorer says aloud what a second tap on Full time will do; event links in the calendar are easier to read.
+* Adding a reporting server now shows a ready-to-run example that sends a first report.
+
+**Fixed**
+* Sending a team challenge works again. The routes behind the challenge button were not being registered.
+* Signed-out visitors now see the Matches tab on team pages.
+* The reporting webhook now also works for sites behind a proxy that ends the secure connection.
+* On sites using SQLite, including the WordPress.org Live Preview, finished matches are now recorded for ranks and awards.
 
 = 1.12.1 - 2026-12-04 =
 * Match editor: saving now sends only what you changed, so it no longer undoes updates made to the match while it was open, and a linked away team can’t keep an outside opponent’s old details.
@@ -422,6 +479,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Unified maintenance step and database schema versioning for new installs.
 
 == Upgrade Notice ==
+
+= 1.13.0 =
+New, all optional: confirmed match results with referees, a live scorer and timeline, and a webhook for game servers. Back up first.
 
 = 1.12.1 =
 Fixes the match editor, which loaded blank, and adds team and date pickers. Add-ons can group all their blocks in the inserter.

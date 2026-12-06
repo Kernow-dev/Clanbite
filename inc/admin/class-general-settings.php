@@ -210,6 +210,7 @@ class General_Settings extends Abstract_Settings {
 			'login_redirect'                   => 'dashboard',
 			'login_redirect_url'               => '',
 			'connect_clanbite_sites'           => false,
+			'delete_data_on_uninstall'         => false,
 		);
 	}
 
@@ -272,6 +273,17 @@ class General_Settings extends Abstract_Settings {
 						'label'       => __( 'Connect with other Clanbite sites', 'clanbite' ),
 						'type'        => 'checkbox',
 						'description' => __( 'Off by default. Lets teams challenge teams on other Clanbite sites. To look up a challenger’s team, your site contacts the address they give, which shows that site your address. When you accept a challenge, your site sends them the match details, team names, time, links, logo address and your site address. While this is on, other sites can also check whether yours runs Clanbite (and which version), view a published team’s public details, get your public security key and send you signed matches. Other sites have their own owners and terms.', 'clanbite' ),
+						'default'     => false,
+					),
+				),
+			),
+			'data'        => array(
+				'title'  => __( 'Your data', 'clanbite' ),
+				'fields' => array(
+					'delete_data_on_uninstall' => array(
+						'label'       => __( 'Delete all Clanbite data when the plugin is deleted', 'clanbite' ),
+						'type'        => 'checkbox',
+						'description' => __( 'Off by default, so deleting the plugin never loses your community. When on, deleting Clanbite from the Plugins screen permanently removes teams, matches, challenges, events, RSVPs, notifications, match history, player profile details, settings and uploaded files. This cannot be undone: take a backup first. Add-ons have their own cleanup. Deactivating the plugin never deletes anything.', 'clanbite' ),
 						'default'     => false,
 					),
 				),

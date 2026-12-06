@@ -1,0 +1,32 @@
+.clanbite-referee-desk {
+	&__list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	&__item {
+		display: grid;
+		gap: 0.2rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--clanbite-border, currentcolor);
+		border-inline-start-width: 4px;
+		border-radius: 6px;
+
+		&.is-disputed,
+		&.is-appealed {
+			border-inline-start-color: var(--clanbite-danger, currentcolor);
+		}
+	}
+
+	&__match {
+		font-weight: 600;
+	}
+
+	&__note,
+	&__wait {
+		opacity: 0.85;
+	}
+}

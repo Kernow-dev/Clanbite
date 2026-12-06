@@ -97,6 +97,99 @@ The **Community number** block (`clanbite/stat`) shows one figure, with before a
 
 Register your own with `clanbite_register_stat()` on `clanbite_register_stats` (`label`, `value`, and optionally `subject`, `can_view`, `noun`, `controls`, `variation`). Count only what the viewer may see, and return `null`, not 0, when there is no figure. In code: `clanbite_get_stat_value()`, `clanbite_format_stat()`. Filter: `clanbite_stat_value`.
 
+## Named locks
+
+`clanbite_lock_acquire( $name, $wait = 0 )` and `clanbite_lock_release( $name )` let one request at a time do something, on MySQL, MariaDB and SQLite. Release in a `finally` block.
+
+## Live scoring, match timeline and server reports
+
+Events (start, score, kill, objective, penalty, rounds, pause, note, full time) feed the **Match timeline** block and the live score. The **Live scorer** block lets referees and administrators on neither team score from a phone; their scoring updates the match, and Full time records the result. With **Team admins may use the live scorer** on, team admins can score too, shown as unofficial and changing nothing.
+
+### Webhook for game servers and bots
+
+Off until **Clanbite → Settings → Matches → Accept reports from game servers and bots** is ticked. Add each server under **Matches → Reporting servers**; it gets an address and a secret shown once.
+
+```
+POST https://example.com/wp-json/clanbite/v1/match-reports/{source}
+Content-Type: application/json
+X-Clanbite-Timestamp: 1750000000
+X-Clanbite-Signature: sha256=<hex HMAC-SHA256 of "{timestamp}.{source}.{body}" with the secret>
+
+{ "match": 123, "events": [
+  { "id": "r1", "type": "match_start" },
+  { "id": "r2", "type": "score", "team": "home", "points": 1, "player": "nightowl", "period": 1 },
+  { "id": "r3", "type": "match_end", "home": 13, "away": 7 }
+] }
+```
+
+A token source sends `Authorization: Bearer <secret>` (or `X-Clanbite-Token`) instead of the two signature headers.
+
+| Field | Meaning |
+|---|---|
+| `id` | Required. Your own unique ID for the event (letters, digits, `._:-`, up to 90). A repeat is ignored, so retrying is safe. |
+| `match` | Match ID. Or `home_team` and `away_team` (IDs or slugs) when exactly one open match fits. |
+| `type` | `match_start`, `score`, `score_set`, `kill`, `objective`, `penalty`, `period_start`, `period_end`, `pause`, `resume`, `note`, `match_end`. |
+| `team` | `home`, `away`, a team ID or slug. Required for `score`, `kill`, `objective`, `penalty`. |
+| `player` | User ID or profile slug of someone on that team’s roster; otherwise left off. |
+| `points` | For `score` (default 1, -1000 to 1000). |
+| `home`, `away` | Whole score: required for `score_set`, optional for `match_end`. |
+| `period`, `clock` | Round number; seconds. |
+
+Up to 50 events and 64 KB per request, 120 requests a minute. The reply lists `accepted`, `ignored` (index and reason) and `warnings`.
+
+Security: HTTPS only (except local sites); signed requests expire after five minutes; only known fields are read, numbers are bounded and **no text from a server is stored**; an event must tie to an open match on the site (from one hour before to twelve after its start, or marked live), a team in it and a roster player. A source reports only on matches chosen for it in the match editor, unless set to any. **Trusted** sources (never a team’s own) update the match and settle its result, including a disputed one; others are private logs seen by referees, and fill in their own team’s result report.
+
+### Supporting a particular game
+
+```php
+add_filter( 'clanbite_match_report_adapters', function ( $adapters ) {
+	$adapters['my-game'] = array(
+		'label'     => 'My Game server plugin',
+		// Receives the decoded request; returns events in the format above. Everything is checked as usual.
+		'normalise' => fn( array $payload, array $source ) => array( array( 'id' => $payload['seq'], 'match' => $payload['tag'], 'type' => 'score', 'team' => $payload['winner'] ) ),
+	);
+	return $adapters;
+} );
+```
+
+Also: filters `clanbite_match_event_types`, `clanbite_match_event_resolve_team`, `clanbite_match_event_resolve_player` (map game account IDs), `clanbite_match_report_may_report`, `clanbite_match_scorer_authority`; actions `clanbite_match_event_recorded` / `_removed`; PHP `clanbite_matches_add_event()` and `clanbite_matches_get_events()`; REST `GET|POST clanbite/v1/matches/{id}/events`.
+
+## Team feeds
+
+Each team has a **Feed** tab (`/teams/{team}/activity/`, block **Team feed**): matches being played, what is coming up, and the latest events and results. Turn it off under **Matches → Team profile: Feed tab**.
+
+Other sites and apps can read the feeds once **Let other sites read team feeds** is ticked (off by default):
+
+```
+GET https://example.com/wp-json/clanbite/v1/teams/{team_id}/feed
+GET …/feed?after={cursor}&wait=25
+```
+
+The reply has `cursor`, `entries` (oldest first, each with its `match`, `type`, `title`, `side`, `player`, `points`, `score`, `time`, `unofficial`), `removed` (IDs taken back in the last day), `live`, `upcoming`, `more` and `retryAfter`. Keep the `cursor`, and ask for what came `after` it. With `wait`, the request is held until there is news, so updates arrive within about a second; only a few readers can wait at once (`clanbite_team_feed_wait_places`, default 5), so always pause for `retryAfter` seconds before asking again. 120 requests a minute per address. The feed holds only what the public may see: never server logs or restricted matches.
+
+```js
+let after = 0;
+for ( ;; ) {
+	const feed = await ( await fetch( `${ url }?after=${ after }&wait=25` ) ).json();
+	feed.entries.forEach( show );
+	after = feed.cursor;
+	await new Promise( ( r ) => setTimeout( r, feed.retryAfter * 1000 ) );
+}
+```
+
+Pages: without `after`, `GET …/feed?page=2&limit=10` returns the next older entries and `page`, `pages` and `total`. The Feed tab and the **Team feed** block take entries per page and how more are loaded (`loadMore`, `scroll` or `pages`) from **Matches → Settings**, or per block; each page has a real address (`?feed_page=2`), so numbered pages work without JavaScript.
+
+Filters: `clanbite_team_feed`, `clanbite_team_feed_api_enabled`, `clanbite_team_feed_rate_limit`, `clanbite_team_feed_paging`. Browser: action `clanbite.matches.teamFeedPageChanged`, filter `clanbite.matches.teamFeedInterval`.
+
+## Match results and disputes
+
+Off until **Clanbite → Settings → Matches → Both teams confirm results** is ticked; for matches between two teams on the site. Each team’s admins or editors report from the match page (**Match result** block, in the single match template) and cannot see the other score until both are in. Matching scores confirm the match; different scores, or no reply within the set hours, send it to a referee (the **Match referee** role, or an administrator, on neither team). A decision takes effect after the appeal window; one appeal per team goes to the site owner. The match’s status and scores, and so records, ranks and awards, change only once a result is confirmed or settled, and team managers cannot write them directly.
+
+- State: `clanbite_matches_result_state( $match_id )`. Referees: `clanbite_matches_user_can_referee()`, filter `clanbite_matches_user_can_referee`. Challenge bans: `clanbite_team_challenge_banned_until( $team_id )`.
+- REST: `GET clanbite/v1/matches/{id}/result`; `POST …/result/report|evidence|decision|appeal`. `Result_Rest::view()` decides what each viewer may know.
+- Actions: `clanbite_match_result_reported`, `_confirmed`, `_disputed`, `_evidence_added`, `_decided`, `_appealed`. Browser: `clanbite.matches.resultReported`, `resultEvidenceAdded`, `resultDecided`, `resultAppealed`; filter `clanbite.matches.resultRequest`.
+- History: `{prefix}clanbite_match_result_log`, each entry hashed with the one before (`Result_Log::verify()`), with a `signature` column reserved for matches between two sites.
+
 ## Matches, teams, events and onboarding blocks
 
 - **Match results** (recent results, form guide, head-to-head, a player's match history) and **League table** (team profile records or finished matches; sortable). Matches do not record line-ups, so a player's history is that of the teams they are in. Code: `clanbite_matches_get_results()`, `clanbite_matches_get_standings()`.
@@ -1717,3 +1810,12 @@ Old addresses are sent to the new ones. A slug that WordPress, another content t
 ## Settings screen fields (third-party extensions)
 
 `Abstract_Settings` field definitions also accept: type `password`; `hidden` (not shown, but its saved value is kept); `reload` (the screen reloads after a save that changed the field, for switches that add or remove tabs); and, inside a repeater, `in_table => false` (edited in the row's form, left out of the table). Call `$this->add_save_warning()` from a sanitiser to tell the owner why a value was not saved. The **Groups** tab only appears when `clanbite_groups_available()` is true (filter of the same name).
+
+
+## Team servers, feed push, referee desk and evidence pictures (1.13.0)
+
+- **Team reporting servers.** `Team_Report_Sources` adds `clanbite/v1/teams/{team}/report-sources` (GET, POST, PUT/DELETE `/{source}`, POST `/{source}/secret`) for managers of that team. Off by default (Matches setting `team_report_sources`, and the listener must be on; filter `clanbite_match_team_report_sources_enabled`). Max three per team, never trusted, only for matches the team plays in. Sources are still stored by `Report_Sources`; `Report_Sources::for_team()` lists a team's.
+- **Feed push.** `Team_Feed_Push` sends `POST` JSON to addresses a team's managers add (`clanbite/v1/teams/{team}/feed-subscribers`). Off by default (Matches setting `feed_push`, filter `clanbite_team_feed_push_enabled`). The body is `type`, `site`, `team`, `cursor`, `more`, `entries`, `removed` and is exactly what `Team_Feed::build()` gives a signed-out viewer. Verify with `X-Clanbite-Signature: t={time},v1={hex}` where `v1 = HMAC-SHA256( secret, "{t}.{body}" )`; reject old timestamps. Filters: `clanbite_team_feed_push_allowed_url`, `clanbite_team_feed_push_body`; actions `clanbite_team_feed_push_delivered` / `_failed`. Delivery runs on WP-Cron (`clanbite_team_feed_push`) with back-off, and a subscriber is switched off after eight failures.
+- **Referee desk.** Block `clanbite/referee-desk` and a dashboard widget read `Referee_Desk::queue( $user_id )` (filter `clanbite_referee_desk_queue`). Only matches the person may referee appear; appeals appear for administrators only.
+- **Evidence pictures.** `POST clanbite/v1/matches/{id}/result/evidence` also takes multipart `files[]` (PNG, JPEG, WebP; `Evidence_Files`). Pictures are re-encoded, stored under `uploads/clanbite-evidence/{match}/` with random names and served only through `/?clanbite_evidence={match}&file={id}` to people `Result_Rest::view()` lets see the evidence. Filter `clanbite_match_evidence_max_bytes`.
+- **Uninstall.** `uninstall.php` removes core data only when General → *Delete all Clanbite data when the plugin is deleted* was on.

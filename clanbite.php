@@ -3,7 +3,7 @@
  * Plugin Name: Clanbite: Team Management System
  * Plugin URI: https://clanbite.com
  * Description: Run your clan or esports club on WordPress: profiles, teams, matches, events, and challenges between Clanbite sites.
- * Version: 1.12.1
+ * Version: 1.13.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -73,14 +73,14 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.12.1';
+	public const VERSION = '1.13.0';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
 	 *
 	 * @var int
 	 */
-	public const MAINTENANCE_VERSION = 5;
+	public const MAINTENANCE_VERSION = 7;
 
 	/**
 	 * Singleton instance of plugin.
@@ -550,6 +550,18 @@ final class Main {
 		}
 
 		$canvas = str_ends_with( wp_normalize_path( $template ), '/template-canvas.php' );
+
+		/**
+		 * Filters whether a Clanbite PHP page on a classic theme is kept to one `main` landmark.
+		 *
+		 * @since 1.13.0
+		 *
+		 * @param bool   $one      Default true.
+		 * @param string $template Template file chosen for the request.
+		 */
+		if ( ! $canvas && ! wp_is_block_theme() && str_starts_with( wp_normalize_path( $template ), $plugins_dir ) && apply_filters( 'clanbite_single_main_landmark', true, $template ) ) {
+			ob_start( 'clanbite_flatten_nested_main' );
+		}
 		if ( wp_is_block_theme() && ( $canvas || str_starts_with( wp_normalize_path( $template ), $plugins_dir ) ) ) {
 			self::ensure_block_theme_head();
 		}

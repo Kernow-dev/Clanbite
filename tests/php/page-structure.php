@@ -39,6 +39,23 @@ foreach ( $files as $name => $markup ) {
 }
 $t->ok( 'there are page templates to check', $pages >= 10, $pages );
 
+// One h1: the team header has it on team pages; the create-team page has no header, so its own heading is it.
+$core = dirname( __DIR__, 2 ) . '/templates/teams/';
+foreach ( glob( $core . '*.html' ) as $file ) {
+	$markup = (string) file_get_contents( $file );
+	if ( str_contains( $markup, 'clanbite-team-profile-header' ) ) {
+		$t->ok( basename( $file ) . ' leaves the h1 to the team header', ! str_contains( $markup, '<h1' ) );
+	}
+}
+$t->ok( 'the create-team page has one h1 of its own', 1 === substr_count( (string) file_get_contents( $core . 'teams-create.html' ), '<h1' ) );
+
+// Classic themes open their own main around ours.
+$page = '<main id="theme"><div><main class="wp-block-group" data-x="1"><p>a</p></main></div></main>';
+$t->ok( 'a main inside the theme’s becomes a div', '<main id="theme"><div><div class="wp-block-group" data-x="1"><p>a</p></div></div></main>' === clanbite_flatten_nested_main( $page ), clanbite_flatten_nested_main( $page ) );
+$t->ok( 'a page with one main is untouched', '<body><main><p>a</p></main></body>' === clanbite_flatten_nested_main( '<body><main><p>a</p></main></body>' ) );
+$code = '<main><script>var s = "<main></main>";</script><!-- <main> --><textarea><main></textarea><mainly></mainly></main>';
+$t->ok( 'scripts, comments, text areas and other names are left alone', $code === clanbite_flatten_nested_main( $code ), clanbite_flatten_nested_main( $code ) );
+
 // The profile tab pages are assembled in PHP.
 $tab = clanbite_profile_tab_markup( '<!-- wp:paragraph --><p>x</p><!-- /wp:paragraph -->', true );
 $t->ok( 'a profile tab page has one main landmark', 1 === substr_count( $tab, '<main' ) );

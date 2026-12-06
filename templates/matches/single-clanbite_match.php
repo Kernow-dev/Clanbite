@@ -68,7 +68,10 @@ while ( have_posts() ) {
 					<p class="clanbite-match-venue"><?php echo esc_html( $venue ); ?></p>
 				<?php endif; ?>
 			</section>
-			<?php the_content(); ?>
+			<?php
+			echo do_blocks( '<!-- wp:clanbite/match-scorer /--><!-- wp:clanbite/match-timeline /--><!-- wp:clanbite/match-result /-->' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The blocks escape their own output.
+			the_content();
+			?>
 		</div>
 	</article>
 	<?php
