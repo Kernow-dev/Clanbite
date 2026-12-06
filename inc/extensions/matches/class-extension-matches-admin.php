@@ -69,11 +69,22 @@ class Admin extends Abstract_Settings {
 		return apply_filters(
 			'clanbite_matches_defaults',
 			array(
-				'list_per_page'      => 10,
-				'datetime_format'    => 'M j, Y g:i a',
-				'show_scores'        => true,
-				'default_list_limit' => 10,
-				'subpage_team'       => true,
+				'list_per_page'       => 10,
+				'datetime_format'     => 'M j, Y g:i a',
+				'show_scores'         => true,
+				'default_list_limit'  => 10,
+				'subpage_team'        => true,
+				'confirm_results'     => false,
+				'report_window_hours' => 48,
+				'appeal_window_hours' => 48,
+				'scorer_team_admins'  => false,
+				'report_listener'     => false,
+				'team_report_sources' => false,
+				'feed_push'           => false,
+				'feed_api'            => false,
+				'feed_per_page'       => 10,
+				'feed_pagination'     => 'loadMore',
+				'subpage_team_feed'   => true,
 			)
 		);
 	}
@@ -95,11 +106,103 @@ class Admin extends Abstract_Settings {
 				'profile_subpages' => array(
 					'title'  => __( 'Profile subpages', 'clanbite' ),
 					'fields' => array(
-						'subpage_team' => array(
+						'subpage_team_feed' => array(
+							'label'       => __( 'Team profile: Feed tab', 'clanbite' ),
+							'type'        => 'checkbox',
+							'description' => __( 'A page for each team with its live matches, what is coming up and the latest from its games.', 'clanbite' ),
+							'default'     => true,
+							'sanitize'    => 'rest_sanitize_boolean',
+						),
+						'subpage_team'      => array(
 							'label'       => __( 'Team profile: Matches tab', 'clanbite' ),
 							'type'        => 'checkbox',
 							'description' => __( 'When off, team pages have no Matches page, and its old address goes to the team’s page. If links don’t update, save your permalinks under Settings → Permalinks.', 'clanbite' ),
 							'default'     => true,
+							'sanitize'    => 'rest_sanitize_boolean',
+						),
+					),
+				),
+				'results'          => array(
+					'title'  => __( 'Results and disputes', 'clanbite' ),
+					'fields' => array(
+						'confirm_results'     => array(
+							'label'       => __( 'Both teams confirm results', 'clanbite' ),
+							'type'        => 'checkbox',
+							'description' => __( 'For matches between two teams on this site: each team’s admins report the score from the match page. Matching scores are confirmed; different ones go to a referee. Give people the “Match referee” role under Users.', 'clanbite' ),
+							'default'     => false,
+							'sanitize'    => 'rest_sanitize_boolean',
+						),
+						'report_window_hours' => array(
+							'label'       => __( 'Hours to reply', 'clanbite' ),
+							'type'        => 'number',
+							'description' => __( 'When one team has reported and the other stays silent this long, a referee decides.', 'clanbite' ),
+							'default'     => 48,
+							'sanitize'    => static fn( $value ): int => absint( $value ) > 0 ? absint( $value ) : 48,
+						),
+						'appeal_window_hours' => array(
+							'label'       => __( 'Hours to appeal', 'clanbite' ),
+							'type'        => 'number',
+							'description' => __( 'A referee’s decision takes effect after this long unless a team appeals to the site owner. 0 for no appeals.', 'clanbite' ),
+							'default'     => 48,
+							'sanitize'    => static fn( $value ): int => '' === $value || null === $value ? 48 : absint( $value ),
+						),
+					),
+				),
+				'live'             => array(
+					'title'  => __( 'Live scoring and server reports', 'clanbite' ),
+					'fields' => array(
+						'scorer_team_admins'  => array(
+							'label'       => __( 'Team admins may use the live scorer', 'clanbite' ),
+							'type'        => 'checkbox',
+							'description' => __( 'Referees and administrators on neither team can always score a match, and their scoring counts. With this on, a team’s own admins can score too: it shows as unofficial and never changes the result.', 'clanbite' ),
+							'default'     => false,
+							'sanitize'    => 'rest_sanitize_boolean',
+						),
+						'feed_api'            => array(
+							'label'       => __( 'Let other sites read team feeds', 'clanbite' ),
+							'type'        => 'checkbox',
+							'description' => __( 'Off, only a team’s own page can refresh its feed. On, other websites and apps can read it and follow it live. It holds only what anyone may already see.', 'clanbite' ),
+							'default'     => false,
+							'sanitize'    => 'rest_sanitize_boolean',
+						),
+						'feed_per_page'       => array(
+							'label'       => __( 'Team feed: entries per page', 'clanbite' ),
+							'type'        => 'number',
+							'description' => __( 'How many entries a team’s Feed shows at a time (1 to 100). A Team feed block can use its own number.', 'clanbite' ),
+							'default'     => 10,
+							'sanitize'    => static fn( $value ): int => max( 1, min( 100, (int) $value ) ),
+						),
+						'feed_pagination'     => array(
+							'label'       => __( 'Team feed: how more are loaded', 'clanbite' ),
+							'type'        => 'select',
+							'description' => __( 'A “Load more” button, load as you scroll, or numbered pages.', 'clanbite' ),
+							'default'     => 'loadMore',
+							'options'     => array(
+								'loadMore' => __( '“Load more” button', 'clanbite' ),
+								'scroll'   => __( 'Load as you scroll', 'clanbite' ),
+								'pages'    => __( 'Numbered pages', 'clanbite' ),
+							),
+							'sanitize'    => static fn( $value ): string => in_array( $value, array( 'loadMore', 'scroll', 'pages' ), true ) ? (string) $value : 'loadMore',
+						),
+						'report_listener'     => array(
+							'label'       => __( 'Accept reports from game servers and bots', 'clanbite' ),
+							'type'        => 'checkbox',
+							'description' => __( 'Off, the webhook address does not exist. On, only the servers you add under Reporting servers can send to it, and only about matches on this site. Adding a server shows a ready-to-run example.', 'clanbite' ),
+							'default'     => false,
+							'sanitize'    => 'rest_sanitize_boolean',
+						),
+						'feed_push'           => array(
+							'label'       => __( 'Push team feed updates to other sites', 'clanbite' ),
+							'type'        => 'checkbox',
+							'description' => __( 'Off by default. When on, managers of a team can give the address of another website or bot (https only) on the team’s Feed tab. Whenever the team’s feed has news, your site then sends that address a signed message within seconds, instead of waiting to be asked. It sends only what a signed-out visitor can already read in the team’s feed, and your site’s address. Addresses that fail repeatedly are switched off.', 'clanbite' ),
+							'default'     => false,
+							'sanitize'    => 'rest_sanitize_boolean',
+						),
+						'team_report_sources' => array(
+							'label'       => __( 'Let team managers add their own reporting servers', 'clanbite' ),
+							'type'        => 'checkbox',
+							'description' => __( 'Off by default, and only used while the setting above is on. Managers of a team can then add up to three servers or bots of their own from the team’s Feed tab. Their reports only ever count as the team’s own unofficial scoring, only for that team’s matches, and never settle a result.', 'clanbite' ),
+							'default'     => false,
 							'sanitize'    => 'rest_sanitize_boolean',
 						),
 					),

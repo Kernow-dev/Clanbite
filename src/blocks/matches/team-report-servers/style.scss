@@ -1,0 +1,58 @@
+.clanbite-team-servers {
+	margin-block: 1.5rem;
+
+	&__note,
+	&__meta {
+		color: var(--clanbite-muted, currentcolor);
+		opacity: 0.85;
+	}
+
+	&__list {
+		list-style: none;
+		margin: 0 0 1rem;
+		padding: 0;
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	&__item {
+		display: grid;
+		gap: 0.35rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--clanbite-border, currentcolor);
+		border-radius: 6px;
+	}
+
+	&__url {
+		overflow-wrap: anywhere;
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	&__secret {
+		margin-block: 0.75rem;
+		padding: 0.75rem 1rem;
+		border: 2px solid var(--clanbite-accent, currentcolor);
+		border-radius: 6px;
+
+		code {
+			display: block;
+			margin-block: 0.5rem;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	&__field {
+		display: grid;
+		gap: 0.25rem;
+		max-width: 28rem;
+	}
+
+	&__message.is-error {
+		color: var(--clanbite-danger, currentcolor);
+	}
+}

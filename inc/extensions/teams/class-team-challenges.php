@@ -196,6 +196,9 @@ final class Team_Challenges {
 	 * @return bool
 	 */
 	private function dependencies_available(): bool {
+		// register() runs while Teams is still starting, before the loader can hand it out, so ask again once it can.
+		$this->teams = $this->teams ?? clanbite_teams();
+
 		return $this->teams instanceof \Kernowdev\Clanbite\Extensions\Teams
 			&& function_exists( 'clanbite_matches' )
 			&& clanbite_matches() instanceof \Kernowdev\Clanbite\Extensions\Matches;
@@ -477,6 +480,16 @@ final class Team_Challenges {
 			$managed = function_exists( 'clanbite_teams_get_user_managed_team_ids' ) ? clanbite_teams_get_user_managed_team_ids( $uid ) : array();
 			if ( ! in_array( $challenger_team_id, $managed, true ) || $challenger_team_id === $team_id ) {
 				return new WP_Error( 'clanbite_challenge_team', __( 'Invalid challenger team.', 'clanbite' ), array( 'status' => 400 ) );
+			}
+		}
+
+		if ( $uid > 0 && function_exists( 'clanbite_team_challenge_banned_until' ) ) {
+			$sending = $challenger_team_id > 0
+				? array( $challenger_team_id )
+				: ( function_exists( 'clanbite_teams_get_user_managed_team_ids' ) ? clanbite_teams_get_user_managed_team_ids( $uid ) : array() );
+			$banned  = array_filter( $sending, static fn( $id ): bool => clanbite_team_challenge_banned_until( (int) $id ) > 0 );
+			if ( array() !== $sending && count( $banned ) === count( $sending ) ) {
+				return new WP_Error( 'clanbite_challenge_banned', __( 'Your team cannot send challenges at the moment.', 'clanbite' ), array( 'status' => 403 ) );
 			}
 		}
 
@@ -772,6 +785,13 @@ final class Team_Challenges {
 			return array(
 				'success' => false,
 				'message' => __( 'This challenge is no longer pending.', 'clanbite' ),
+			);
+		}
+
+		if ( function_exists( 'clanbite_team_challenge_banned_until' ) && clanbite_team_challenge_banned_until( $challenged_team_id ) > 0 ) {
+			return array(
+				'success' => false,
+				'message' => __( 'Your team cannot accept challenges at the moment.', 'clanbite' ),
 			);
 		}
 

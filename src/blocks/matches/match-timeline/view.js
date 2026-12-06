@@ -1,0 +1,95 @@
+/**
+ * Keeps the Match timeline block up to date while a match is being played.
+ *
+ * @param {Window} window Browser window.
+ */
+( function ( window ) {
+	'use strict';
+
+	const { document } = window;
+
+	/**
+	 * Show a new state of the match. The score and the list are updated where they stand, so the score keeps its place as a live
+	 * region and a screen reader reads out only what changed.
+	 *
+	 * @param {Element} block The timeline.
+	 * @param {Object}  view  The match as the server sees it, with its markup in `html`.
+	 */
+	function show( block, view ) {
+		const incoming = document.createElement( 'template' );
+		// The markup is built and escaped by the server.
+		incoming.innerHTML = view.html;
+		const parts = incoming.content.querySelectorAll( '[data-part]' );
+		const known = block.querySelector( '[data-part]' );
+		if ( ! known || ! parts.length ) {
+			block.replaceChildren( incoming.content );
+		} else {
+			const open = block.querySelector( 'details' )?.open;
+			parts.forEach( ( part ) => {
+				const here = block.querySelector(
+					`[data-part="${ part.dataset.part }"]`
+				);
+				if ( here && here.innerHTML !== part.innerHTML ) {
+					here.innerHTML = part.innerHTML;
+				} else if ( ! here ) {
+					block.append( part );
+				}
+			} );
+			const details = block.querySelector( 'details' );
+			if ( details && open ) {
+				details.open = true;
+			}
+		}
+		block.hidden = ! view.html;
+		block.dataset.follow = view.follow ? '1' : '0';
+	}
+
+	function watch( block ) {
+		const hooks = window.wp?.hooks;
+		/**
+		 * Filters how often a live match page asks for news.
+		 *
+		 * @param {number} milliseconds Default 10000; never less than 3000.
+		 * @param {number} matchId      Match ID.
+		 */
+		const every = hooks
+			? hooks.applyFilters(
+					'clanbite.matches.timelineInterval',
+					10000,
+					Number( block.dataset.matchId )
+				)
+			: 10000;
+		const ask = () => {
+			if ( document.hidden || block.dataset.follow !== '1' ) {
+				return;
+			}
+			window
+				.fetch( block.dataset.clanbiteEventsEndpoint, {
+					credentials: 'same-origin',
+					headers: block.dataset.nonce
+						? { 'X-WP-Nonce': block.dataset.nonce }
+						: {},
+				} )
+				.then( ( response ) =>
+					response.ok ? response.json() : null
+				)
+				.then( ( view ) => view && show( block, view ) )
+				.catch( () => {} );
+		};
+		window.setInterval( ask, Math.max( 3000, Number( every ) || 10000 ) );
+		// Someone coming back to the tab sees the news at once.
+		document.addEventListener( 'visibilitychange', ask );
+		// The live scorer on the same page has newer news than the next poll.
+		document.addEventListener( 'clanbite:match-events', ( event ) => {
+			if ( event.detail?.matchId === block.dataset.matchId ) {
+				show( block, event.detail.view );
+			}
+		} );
+	}
+
+	document
+		.querySelectorAll(
+			'.clanbite-match-timeline[data-clanbite-events-endpoint]'
+		)
+		.forEach( watch );
+} )( window );

@@ -127,12 +127,16 @@
 		white-space: nowrap;
 	}
 
+	// The link keeps the page's own text colour, which reads against
+	// the cell; the accent colours its underline.
 	a {
-		color: var(--cal-accent);
-		text-decoration: none;
+		color: inherit;
+		text-decoration: underline;
+		text-decoration-color: var(--cal-accent);
+		text-underline-offset: 0.15em;
 
 		&:hover {
-			text-decoration: underline;
+			text-decoration-thickness: 2px;
 		}
 	}
 }

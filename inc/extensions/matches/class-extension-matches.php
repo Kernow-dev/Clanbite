@@ -114,6 +114,9 @@ class Matches extends Skeleton {
 	 * @return void
 	 */
 	public function run_installer(): void {
+		\Kernowdev\Clanbite\Extensions\Matches\Result_Log::create_table();
+		\Kernowdev\Clanbite\Extensions\Matches\Match_Events::create_table();
+		\Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::add_role();
 		flush_rewrite_rules( false );
 	}
 
@@ -134,7 +137,11 @@ class Matches extends Skeleton {
 		);
 		foreach ( $ids as $post_id ) {
 			wp_delete_post( (int) $post_id, true );
+			\Kernowdev\Clanbite\Extensions\Matches\Result_Log::delete_match( (int) $post_id );
+			\Kernowdev\Clanbite\Extensions\Matches\Match_Events::delete_match( (int) $post_id );
 		}
+		delete_option( \Kernowdev\Clanbite\Extensions\Matches\Report_Sources::OPTION );
+		remove_role( \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::REFEREE_ROLE );
 		flush_rewrite_rules( false );
 	}
 
@@ -176,6 +183,19 @@ class Matches extends Skeleton {
 		add_filter( 'single_template', array( $this, 'maybe_single_match_template' ) );
 		require_once __DIR__ . '/class-match-privacy.php';
 		( new \Kernowdev\Clanbite\Extensions\Matches\Match_Privacy( $this ) )->register();
+		$disputes = new \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes( $this );
+		$disputes->register();
+		add_action( 'rest_api_init', array( new \Kernowdev\Clanbite\Extensions\Matches\Result_Rest( $this, $disputes ), 'register_routes' ) );
+		\Kernowdev\Clanbite\Extensions\Matches\Result_Privacy::register();
+		add_action( 'rest_api_init', array( new \Kernowdev\Clanbite\Extensions\Matches\Match_Events_Rest( $this ), 'register_routes' ) );
+		add_action( 'rest_api_init', array( new \Kernowdev\Clanbite\Extensions\Matches\Report_Webhook(), 'register_routes' ) );
+		( new \Kernowdev\Clanbite\Extensions\Matches\Report_Sources_Admin() )->register();
+		( new \Kernowdev\Clanbite\Extensions\Matches\Team_Feed( $this ) )->register();
+		( new \Kernowdev\Clanbite\Extensions\Matches\Team_Report_Sources() )->register();
+		( new \Kernowdev\Clanbite\Extensions\Matches\Referee_Desk() )->register();
+		\Kernowdev\Clanbite\Extensions\Matches\Evidence_Files::register();
+		( new \Kernowdev\Clanbite\Extensions\Matches\Team_Feed_Push( $this ) )->register();
+		add_action( 'clanbite_match_result_recorded', array( \Kernowdev\Clanbite\Extensions\Matches\Match_Events::class, 'record_result' ), 2, 2 );
 		add_filter( 'clanbite_team_create_form_steps', array( $this, 'register_team_create_matches_step' ), 25 );
 	}
 
@@ -283,8 +303,10 @@ class Matches extends Skeleton {
 		clanbite_register_team_subpage(
 			'matches',
 			array(
-				'label'    => __( 'Matches', 'clanbite' ),
-				'position' => 18,
+				'label'      => __( 'Matches', 'clanbite' ),
+				'position'   => 18,
+				// The page is public, so signed-out visitors see its tab.
+				'capability' => 'exist',
 			)
 		);
 	}
@@ -644,6 +666,20 @@ class Matches extends Skeleton {
 			)
 		);
 
+		// Which reporting server a match was given to: the site owner's choice, as a trusted server can settle the result.
+		register_post_meta(
+			'clanbite_match',
+			\Kernowdev\Clanbite\Extensions\Matches\Report_Sources::MATCH_META,
+			array(
+				'type'              => 'integer',
+				'single'            => true,
+				'default'           => 0,
+				'sanitize_callback' => 'absint',
+				'show_in_rest'      => true,
+				'auth_callback'     => static fn( $allowed, $meta_key, $post_id, $user_id ): bool => user_can( (int) $user_id, 'manage_options' ),
+			)
+		);
+
 		$attendees_visibility_schema = array(
 			'type' => 'string',
 			'enum' => array( 'public', 'hidden' ),
@@ -674,7 +710,11 @@ class Matches extends Skeleton {
 	 * @return bool
 	 */
 	public function meta_auth_edit_post( $allowed, $meta_key, $post_id ): bool {
-		unset( $allowed, $meta_key );
+		unset( $allowed );
+		// With results confirmed by both teams, a team manager cannot write one past the other team.
+		if ( \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::locks_detail( (int) $post_id, (string) $meta_key, get_current_user_id() ) ) {
+			return false;
+		}
 		return current_user_can( 'edit_post', (int) $post_id );
 	}
 
@@ -795,6 +835,10 @@ class Matches extends Skeleton {
 			$s       = (string) get_post_meta( $post_id, 'clanbite_match_status', true );
 			$choices = $this->get_status_choices();
 			echo esc_html( $choices[ $s ] ?? $s );
+			$result = \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::state_label( \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::state( $post_id ) );
+			if ( '' !== $result ) {
+				echo '<br /><strong>' . esc_html( $result ) . '</strong>';
+			}
 			return;
 		}
 		if ( 'clanbite_match_score' === $column ) {
@@ -923,15 +967,13 @@ class Matches extends Skeleton {
 			return false;
 		}
 		$lock = 'cb_result_' . substr( md5( $wpdb->prefix ), 0, 8 ) . '_' . $post_id;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A named lock, not data.
-		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
+		if ( ! clanbite_lock_acquire( $lock ) ) {
 			return false;
 		}
 		try {
 			return $this->record_result_while_locked( $post_id );
 		} finally {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A named lock, not data.
-			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+			clanbite_lock_release( $lock );
 		}
 	}
 
@@ -1542,6 +1584,11 @@ class Matches extends Skeleton {
 	public function register_match_templates(): void {
 		$this->register_extension_templates(
 			array(
+				'teams-activity'        => array(
+					'title'       => __( 'Team feed', 'clanbite' ),
+					'description' => __( 'A team’s live matches and latest news.', 'clanbite' ),
+					'path'        => clanbite()->path . 'templates/teams/teams-activity.html',
+				),
 				'single-clanbite_match' => array(
 					'title'       => __( 'Match', 'clanbite' ),
 					'description' => __( 'One match’s page.', 'clanbite' ),

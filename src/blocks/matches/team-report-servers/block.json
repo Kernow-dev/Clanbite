@@ -1,0 +1,52 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/team-report-servers",
+	"version": "1.0.0",
+	"title": "Team reporting servers",
+	"category": "clanbite-matches",
+	"icon": "networking",
+	"description": "Lets a team’s managers add the game servers or bots that report their matches. Shown only to the team’s managers, and only when the site owner allows it.",
+	"keywords": [
+		"team",
+		"server",
+		"webhook",
+		"bot"
+	],
+	"example": {
+		"viewportWidth": 500
+	},
+	"textdomain": "clanbite",
+	"usesContext": [
+		"postId",
+		"postType"
+	],
+	"supports": {
+		"html": false,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-buttons",
+		"clanbite-tokens"
+	],
+	"viewScript": "file:./view.js",
+	"render": "file:./render.php",
+	"attributes": {
+		"teamId": {
+			"type": "integer",
+			"default": 0
+		}
+	}
+}

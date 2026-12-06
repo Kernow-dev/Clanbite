@@ -200,6 +200,8 @@ $t->ok( 'players can be switched off from creating events', false === clanbite_p
 
 // Old `cp_` names stored in the database move to `clanbite_` once, without touching rows that already have the new name.
 global $wpdb;
+// Loaded only when an upgrade needs it, and everything below depends on it: fail here, before anything is changed.
+require_once dirname( __DIR__, 2 ) . '/inc/clanbite-legacy-prefix-migration.php';
 $lp_post  = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'ZZ legacy prefix' ) );
 $lp_user  = $owner;
 $lp_table = $wpdb->prefix . 'cp_zz_legacy';
@@ -208,6 +210,17 @@ $wpdb->query( "DROP TABLE IF EXISTS `{$lp_table}`, `{$lp_new}`" );
 $wpdb->query( "CREATE TABLE `{$lp_table}` ( id int )" );
 $wpdb->query( "INSERT INTO `{$lp_table}` VALUES (1)" );
 $lp_saved_installed = get_option( 'clanbite_installed_extensions' );
+$t->cleanup(
+	static function () use ( $lp_saved_installed, $lp_post, $lp_table, $lp_new, $lp_user ): void {
+		global $wpdb;
+		update_option( 'clanbite_installed_extensions', $lp_saved_installed );
+		$wpdb->query( "DROP TABLE IF EXISTS `{$lp_table}`, `{$lp_new}`" );
+		delete_option( 'cp_zz_option' );
+		delete_option( 'clanbite_zz_option' );
+		delete_user_meta( $lp_user, 'clanbite_player_tagline' );
+		wp_delete_post( $lp_post, true );
+	}
+);
 update_post_meta( $lp_post, 'cp_team_wins', '7' );
 update_post_meta( $lp_post, '_cp_mentions', 'a' );
 update_post_meta( $lp_post, 'cp_zz_both', 'old' );
@@ -225,10 +238,4 @@ $t->ok( 'user meta keys are renamed', 'hi' === get_user_meta( $lp_user, 'clanbit
 $t->ok( 'options are renamed', 'x' === get_option( 'clanbite_zz_option' ) && false === get_option( 'cp_zz_option' ) );
 $t->ok( 'custom tables are renamed with their rows', 1 === (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$lp_new}`" ) && null === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $lp_table ) ) );
 $t->ok( 'the migration marks itself done and does not run twice', '1' === get_option( CLANBITE_LEGACY_PREFIX_MIGRATION_OPTION ) );
-$wpdb->query( "DROP TABLE IF EXISTS `{$lp_new}`" );
-delete_option( 'clanbite_zz_option' );
-delete_user_meta( $lp_user, 'clanbite_player_tagline' );
-update_option( 'clanbite_installed_extensions', $lp_saved_installed );
-wp_delete_post( $lp_post, true );
-
 exit( $t->finish() );

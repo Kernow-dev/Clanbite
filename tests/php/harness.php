@@ -58,14 +58,25 @@ final class Clanbite_Test_Harness {
 	}
 
 	/**
+	 * Run the cleanups once. Also registered for shutdown, so a test that dies part way still puts the site back.
+	 *
+	 * @return void
+	 */
+	public function run_cleanups(): void {
+		$cleanups       = array_reverse( $this->cleanups );
+		$this->cleanups = array();
+		foreach ( $cleanups as $fn ) {
+			$fn();
+		}
+	}
+
+	/**
 	 * Run cleanups and print the summary.
 	 *
 	 * @return int Exit code.
 	 */
 	public function finish(): int {
-		foreach ( array_reverse( $this->cleanups ) as $fn ) {
-			$fn();
-		}
+		$this->run_cleanups();
 		echo "\n{$this->passed} passed, " . count( $this->failures ) . " failed\n";
 
 		return array() === $this->failures ? 0 : 1;
@@ -75,3 +86,4 @@ final class Clanbite_Test_Harness {
 require_once ABSPATH . 'wp-admin/includes/user.php';
 
 $t = new Clanbite_Test_Harness();
+register_shutdown_function( array( $t, 'run_cleanups' ) );
