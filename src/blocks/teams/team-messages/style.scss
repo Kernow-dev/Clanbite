@@ -1,0 +1,226 @@
+.clanbite-messages {
+	display: grid;
+	grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+	gap: 1.5rem;
+	margin-block: 1rem;
+
+	@media (max-width: 760px) {
+		grid-template-columns: 1fr;
+	}
+
+	&__heading {
+		margin-top: 0;
+	}
+
+	&__empty,
+	&__meta,
+	&__snippet,
+	&__system {
+		color: color-mix(in srgb, currentcolor 85%, transparent);
+	}
+
+	&__threads {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.4rem;
+	}
+
+	&__thread {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		width: 100%;
+		text-align: start;
+
+		&.is-open {
+			outline: 2px solid var(--clanbite-accent, currentcolor);
+		}
+
+		img,
+		.clanbite-messages__logo {
+			width: 40px;
+			height: 40px;
+			border-radius: 50%;
+			object-fit: cover;
+			flex: none;
+			background: var(--clanbite-surface-alt, rgb(128 128 128 / 20%));
+		}
+	}
+
+	&__thread-text {
+		display: grid;
+		min-width: 0;
+		flex: 1;
+
+		strong,
+		.clanbite-messages__snippet {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	&__badge {
+		min-width: 1.5rem;
+		padding: 0.1rem 0.4rem;
+		border-radius: 999px;
+		text-align: center;
+		border: 2px solid currentcolor;
+		font-weight: 700;
+		font-size: 0.8rem;
+	}
+
+	&__blocks {
+		margin-top: 1rem;
+
+		ul {
+			list-style: none;
+			padding: 0;
+		}
+	}
+
+	&__agreed {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		list-style: none;
+		padding: 0;
+
+		li {
+			padding: 0.2rem 0.6rem;
+			border: 1px solid var(--clanbite-border, currentcolor);
+			border-radius: 999px;
+		}
+	}
+
+	&__banner {
+		margin-block: 0.75rem;
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--clanbite-border, currentcolor);
+		border-radius: 6px;
+		display: grid;
+		gap: 0.5rem;
+		justify-items: start;
+	}
+
+	&__error {
+		color: var(--clanbite-danger, currentcolor);
+		font-weight: 600;
+	}
+
+	&__log {
+		margin: 1rem 0;
+		padding: 0.5rem;
+		max-height: 28rem;
+		overflow-y: auto;
+		border: 1px solid var(--clanbite-border, currentcolor);
+		border-radius: 6px;
+	}
+
+	&__messages {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	&__message {
+		display: grid;
+		gap: 0.25rem;
+		max-width: 85%;
+		padding: 0.5rem 0.75rem;
+		border-radius: 8px;
+		background: var(--clanbite-surface-alt, rgb(128 128 128 / 15%));
+		justify-self: start;
+
+		&.is-mine {
+			justify-self: end;
+			border: 1px solid var(--clanbite-accent, currentcolor);
+		}
+
+		&.is-outcome,
+		&.is-open,
+		&.is-response {
+			justify-self: center;
+			max-width: 100%;
+			text-align: center;
+		}
+	}
+
+	&__who {
+		font-size: 0.85rem;
+	}
+
+	&__body {
+		margin: 0;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+
+	&__proposal {
+		display: grid;
+		gap: 0.4rem;
+		justify-items: start;
+		padding: 0.5rem;
+		border: 1px dashed var(--clanbite-border, currentcolor);
+		border-radius: 6px;
+
+		&.is-accepted {
+			border-color: var(--clanbite-success, currentcolor);
+		}
+
+		&.is-declined,
+		&.is-withdrawn {
+			text-decoration: line-through;
+		}
+	}
+
+	&__pictures {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+
+		img {
+			width: 160px;
+			height: 120px;
+			object-fit: cover;
+			border-radius: 4px;
+		}
+	}
+
+	&__delivery.is-failed {
+		color: var(--clanbite-danger, currentcolor);
+	}
+
+	&__composer,
+	&__proposal-form {
+		display: grid;
+		gap: 0.5rem;
+		justify-items: start;
+		margin-bottom: 0.75rem;
+
+		textarea,
+		input[type="text"] {
+			width: 100%;
+		}
+	}
+
+	&__field {
+		display: grid;
+		gap: 0.25rem;
+		margin: 0;
+	}
+
+	&__tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-top: 1rem;
+	}
+}

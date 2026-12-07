@@ -359,6 +359,7 @@ final class Cross_Site_Match_Sync {
 			'away_external_profile_url' => $opponent_url,
 			'scheduled_at'              => $scheduled_gmt,
 			'visibility'                => $matches::VISIBILITY_PUBLIC,
+			'thread'                    => (string) get_post_meta( $challenge_id, 'clanbite_challenge_thread_uuid', true ),
 		);
 
 		/**
@@ -395,7 +396,7 @@ final class Cross_Site_Match_Sync {
 			$header = 'v1:' . (string) $ts . ':' . self::base64url_encode( $sig );
 		}
 
-		$url      = trailingslashit( $origin ) . 'wp-json/clanbite/v1/sync-peer-match';
+		$url = trailingslashit( $origin ) . 'wp-json/clanbite/v1/sync-peer-match';
 		// The origin was checked when the challenge was made, but a name can point somewhere else later (DNS rebinding), so the push
 		// refuses private and loopback addresses too. Local and development sites keep the plain request so two local sites can talk.
 		$post     = in_array( wp_get_environment_type(), array( 'local', 'development' ), true ) ? 'wp_remote_post' : 'wp_safe_remote_post';
@@ -455,6 +456,67 @@ final class Cross_Site_Match_Sync {
 		 * @param array  $body           Outbound payload.
 		 */
 		do_action( 'clanbite_cross_site_sync_push_succeeded', $challenge_id, $match_id, $peer_match_id, $origin, $body );
+	}
+
+	/**
+	 * Sign a JSON body for another Clanbite site (Ed25519, the same keys and header as match sync).
+	 *
+	 * @param array<string, mixed> $body Body. `ts` is added when missing.
+	 * @return array{json: string, header: string}|\WP_Error The exact JSON to send and the `X-Clanbite-Sync` header.
+	 */
+	public static function sign_body( array $body ) {
+		if ( ! self::sodium_available() || ! self::ensure_site_signing_keys() ) {
+			return new WP_Error( 'clanbite_sync_no_crypto', __( 'This server can’t sign messages for other sites.', 'clanbite' ) );
+		}
+		$body['ts'] = $body['ts'] ?? time();
+		$json       = wp_json_encode( $body );
+		$sk         = self::get_site_secret_key_binary();
+		if ( ! is_string( $json ) || '' === $sk ) {
+			return new WP_Error( 'clanbite_sync_encode', __( 'Could not prepare the message.', 'clanbite' ) );
+		}
+		$sig = sodium_crypto_sign_detached( (string) $body['ts'] . "\n" . $json, $sk );
+
+		return array(
+			'json'   => $json,
+			'header' => 'v1:' . (string) $body['ts'] . ':' . self::base64url_encode( $sig ),
+		);
+	}
+
+	/**
+	 * Check a signed request from another Clanbite site and return what it says.
+	 *
+	 * The signature is checked against the public key that site publishes, so `source_site` in the body is trustworthy afterwards.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return array<string, mixed>|WP_Error Decoded body, with `source_site` normalised.
+	 */
+	public static function verify_request( WP_REST_Request $request ) {
+		if ( ! clanbite_site_connections_enabled() ) {
+			return Public_Rest::connections_off_error();
+		}
+		$body   = json_decode( $request->get_body(), true );
+		$header = $request->get_header( 'x-clanbite-sync' );
+		$parts  = is_string( $header ) ? explode( ':', trim( $header ), 3 ) : array();
+		if ( ! is_array( $body ) || 3 !== count( $parts ) || 'v1' !== $parts[0] || ! self::sodium_available() ) {
+			return new WP_Error( 'clanbite_sync_bad_header', __( 'Invalid sync signature header.', 'clanbite' ), array( 'status' => 403 ) );
+		}
+		$ts  = (int) $parts[1];
+		$sig = self::base64url_decode( $parts[2] );
+		if ( $ts < 1 || SODIUM_CRYPTO_SIGN_BYTES !== strlen( $sig ) || ! isset( $body['ts'] ) || (int) $body['ts'] !== $ts || abs( time() - $ts ) > self::SIGNATURE_MAX_AGE ) {
+			return new WP_Error( 'clanbite_sync_ts', __( 'Invalid sync timestamp.', 'clanbite' ), array( 'status' => 403 ) );
+		}
+		$site = isset( $body['source_site'] ) ? trailingslashit( esc_url_raw( (string) $body['source_site'] ) ) : '';
+		$pk   = '/' === $site ? '' : self::fetch_peer_public_key( $site );
+		if ( '' === $pk ) {
+			return new WP_Error( 'clanbite_sync_peer_key', __( 'Couldn’t get the other site’s security key.', 'clanbite' ), array( 'status' => 403 ) );
+		}
+		$canonical = wp_json_encode( $body );
+		if ( ! is_string( $canonical ) || ! sodium_crypto_sign_verify_detached( $sig, (string) $ts . "\n" . $canonical, $pk ) ) {
+			return new WP_Error( 'clanbite_sync_sig', __( 'Invalid sync signature.', 'clanbite' ), array( 'status' => 403 ) );
+		}
+		$body['source_site'] = $site;
+
+		return $body;
 	}
 
 	/**
@@ -520,7 +582,7 @@ final class Cross_Site_Match_Sync {
 
 			$ts     = (int) $parts[1];
 			$sig_in = self::base64url_decode( $parts[2] );
-			if ( $ts < 1 || '' === $sig_in ) {
+			if ( $ts < 1 || SODIUM_CRYPTO_SIGN_BYTES !== strlen( $sig_in ) ) {
 				return new WP_Error(
 					'clanbite_sync_ts',
 					__( 'Invalid sync timestamp.', 'clanbite' ),
@@ -777,6 +839,10 @@ final class Cross_Site_Match_Sync {
 		 * @param int   $home_team_id Local home team ID.
 		 */
 		do_action( 'clanbite_cross_site_sync_incoming_created', $match_id, $body, $home_team_id );
+
+		if ( ! empty( $body['thread'] ) && class_exists( \Kernowdev\Clanbite\Extensions\Teams\Challenge_Threads::class ) ) {
+			\Kernowdev\Clanbite\Extensions\Teams\Challenge_Threads::link_match( (string) $body['thread'], $source_site, $match_id, $source_match_id );
+		}
 
 		return new WP_REST_Response(
 			array(

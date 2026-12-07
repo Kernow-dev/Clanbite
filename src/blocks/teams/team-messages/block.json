@@ -1,0 +1,52 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/team-messages",
+	"version": "1.0.0",
+	"title": "Team messages",
+	"category": "clanbite-teams",
+	"icon": "email",
+	"description": "A team’s conversations with the teams it plays: accept or decline challenges, agree who hosts and when, and block teams that send spam. Shown only to the team’s captains.",
+	"keywords": [
+		"message",
+		"challenge",
+		"chat",
+		"captain"
+	],
+	"example": {
+		"viewportWidth": 500
+	},
+	"textdomain": "clanbite",
+	"usesContext": [
+		"postId",
+		"postType"
+	],
+	"supports": {
+		"html": false,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-buttons",
+		"clanbite-tokens"
+	],
+	"viewScript": "file:./view.js",
+	"render": "file:./render.php",
+	"attributes": {
+		"teamId": {
+			"type": "integer",
+			"default": 0
+		}
+	}
+}

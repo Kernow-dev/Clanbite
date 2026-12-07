@@ -133,7 +133,7 @@ import { __, sprintf } from '@wordpress/i18n';
 			} );
 			toggle.addEventListener( 'click', () =>
 				act( async () => {
-					const result = await call( '/' + source.id, 'PUT', {
+					const result = await call( '/' + source.id, 'POST', {
 						enabled: ! source.enabled,
 					} );
 					/**
@@ -416,7 +416,7 @@ import { __, sprintf } from '@wordpress/i18n';
 			);
 			toggle.addEventListener( 'click', () =>
 				act( async () => {
-					const result = await call( '/' + item.id, 'PUT', {
+					const result = await call( '/' + item.id, 'POST', {
 						enabled: ! item.enabled,
 					} );
 					/**

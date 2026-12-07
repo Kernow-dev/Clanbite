@@ -31,6 +31,16 @@ class Maintenance {
 	}
 
 	/**
+	 * The tables of challenge conversations and the blocks teams make (1.13.1).
+	 *
+	 * @return void
+	 */
+	private static function run_8(): void {
+		\Kernowdev\Clanbite\Extensions\Teams\Challenge_Threads::create_tables();
+		update_option( \Kernowdev\Clanbite\Extensions\Teams\Challenge_Threads::DB_OPTION, \Kernowdev\Clanbite\Extensions\Teams\Challenge_Threads::DB_VERSION, true );
+	}
+
+	/**
 	 * The table match events are kept in, for the live scorer, the timeline and reporting servers.
 	 *
 	 * @return void

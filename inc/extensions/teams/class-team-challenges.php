@@ -557,6 +557,24 @@ final class Team_Challenges {
 			}
 		}
 
+		// A team or site the challenged team has blocked gets the same answer as a team that is not taking challenges.
+		if ( class_exists( Challenge_Blocks::class ) ) {
+			$peer_site = '';
+			$peer_team = 0;
+			if ( 'remote' === ( $snapshot['source'] ?? '' ) ) {
+				$peer_site = (string) ( $snapshot['origin'] ?? '' );
+				$peer_team = (int) ( $snapshot['remoteTeamId'] ?? 0 );
+			} elseif ( $challenger_team_id > 0 ) {
+				$peer_team = $challenger_team_id;
+			} elseif ( '' !== $opponent_url ) {
+				$parts     = wp_parse_url( $opponent_url );
+				$peer_site = is_array( $parts ) && ! empty( $parts['host'] ) ? ( ( $parts['scheme'] ?? 'https' ) . '://' . $parts['host'] . ( ! empty( $parts['port'] ) ? ':' . $parts['port'] : '' ) ) : '';
+			}
+			if ( ( '' !== $peer_site || $peer_team > 0 ) && Challenge_Blocks::is_blocked( $team_id, $peer_site, $peer_team ) ) {
+				return new WP_Error( 'clanbite_challenge_not_accepting', __( 'This team is not accepting challenges.', 'clanbite' ), array( 'status' => 400 ) );
+			}
+		}
+
 		$scheduled_gmt = '';
 		if ( '' !== $proposed ) {
 			$matches = clanbite_matches();
@@ -955,10 +973,19 @@ final class Team_Challenges {
 		 */
 		do_action( 'clanbite_team_challenge_declined', $challenge_id, $challenged_team_id, $user_id );
 
-		return array(
+		// Send the captain to the conversation, where one note can say why.
+		$thread   = class_exists( Challenge_Threads::class ) ? Challenge_Threads::by_challenge( $challenge_id ) : null;
+		$redirect = $thread ? Challenge_Thread_Tab::thread_url( $challenged_team_id, (int) $thread['id'] ) : '';
+
+		$result = array(
 			'success' => true,
 			'message' => __( 'Challenge declined.', 'clanbite' ),
 		);
+		if ( '' !== $redirect ) {
+			$result['redirect'] = $redirect;
+		}
+
+		return $result;
 	}
 
 	/**

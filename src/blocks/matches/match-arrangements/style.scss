@@ -1,0 +1,20 @@
+.clanbite-match-arrangements {
+	&__details {
+		display: grid;
+		gap: 0.25rem 1.5rem;
+		grid-template-columns: max-content 1fr;
+		margin: 0.5rem 0;
+
+		div {
+			display: contents;
+		}
+
+		dt {
+			font-weight: 600;
+		}
+
+		dd {
+			margin: 0;
+		}
+	}
+}

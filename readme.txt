@@ -1,37 +1,24 @@
-=== Clanbite: Team Management System ===
+=== Clanbite: Gaming Clan & Esports Team Website ===
 Contributors: kernowdev
 Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.13.0
+Stable tag: 1.13.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Run your clan or esports club on WordPress: profiles, teams, matches, events, and challenges between Clanbite sites.
+Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
 
 == Description ==
 
-Clanbite turns WordPress into a community site for gaming clans, esports teams and clubs. Players get profiles, teams get their own pages, matches and events go on the calendar, and other Clanbite communities can challenge yours.
+Clanbite is for running a gaming clan or esports team from your own WordPress site. Each player gets a profile and each team gets a page with its roster and record. Matches, results and events go on a calendar everyone can see.
 
-It runs on your own website, so you decide how it looks and where your community’s information is kept.
+It sits alongside Discord rather than replacing it. Chat stays there. Rosters, match history and results live here, where they stay put and anyone can find them.
+
+The plugin is free, including live scoring, referees for disputed results and challenges between sites. Forums, points, ranks, a shop and a support desk are optional add-ons, sold separately at [clanbite.com](https://clanbite.com/shop/).
 
 [Website](https://clanbite.com) | [Developer docs](https://developer.clanbite.com) | [GitHub](https://github.com/Kernow-dev/Clanbite) | [Report a bug](https://github.com/Kernow-dev/Clanbite/issues)
-
-= Team challenges between websites =
-
-Two Clanbite sites can send each other challenges and share matches, once both site owners turn this on.
-
-1. A rival visits your team page, clicks **Challenge**, and enters the address of their Clanbite site.
-2. Clanbite looks up their team and pulls in its public details.
-3. Your team admins get a notification and can accept or decline.
-4. Accept, and the match is created on your site **and sent to theirs**, so both communities have it listed.
-
-Matches sent between sites are signed with Ed25519 keys that each site creates for itself, so there are no API keys or shared passwords to swap.
-
-Opponents who don't use Clanbite can still challenge you by filling in their team's details, and each team chooses whether it accepts challenges.
-
-*Connections between sites are off by default: turn on **Connect with other Clanbite sites** under Clanbite → Settings → General. Two-way match listings need that, plus the Teams and Matches extensions, HTTPS and the PHP sodium extension, on both sites.*
 
 = Player profiles =
 
@@ -50,6 +37,14 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 * Team pages with avatar, cover, motto, country, roster and win, loss and draw records
 * Create and manage teams from the front of your site
 
+= Matches, events and RSVPs =
+
+* Publish matches with teams, times and scores, then show them as cards or lists
+* Month, week, day and list calendar views
+* In-person and virtual events with RSVPs
+* Events for teams, and for groups when a groups add-on is installed
+* Personal player events with invitations and privacy settings (friend features need the Social Kit add-on)
+
 = Match results, live scoring and disputes =
 
 * Both teams confirm a result before it counts (optional), with a time limit, and a referee can settle a dispute
@@ -58,6 +53,7 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 * **Report webhook** (off until you turn it on): a game server or Discord bot can send scores and events to your site, signed and checked, and anything that doesn't match a real match or player is ignored
 * Team managers can add their own reporting servers, and teams can push their feed to other sites as it changes (both off until you allow them)
 * A referee desk lists results waiting for a decision, and teams can add pictures as private evidence
+* Team captains talk to the captains of teams they play, on this site or another, to agree who hosts and when, with a block button for spam
 * Developers can add support for any game with an adapter
 
 = Team feeds =
@@ -65,13 +61,20 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 * Every team gets a **Feed** tab with its public matches, results and live scores, with a posts-per-page setting and pagination, a Load more button or load on scroll
 * An optional feed API (off by default) that other sites can read, so a rival's site or a stats page can follow your team in near real time
 
-= Matches, events and RSVPs =
+= Team challenges between websites =
 
-* Publish matches with teams, times and scores, then show them as cards or lists
-* Month, week, day and list calendar views
-* In-person and virtual events with RSVPs
-* Events for teams, and for groups when a groups add-on is installed
-* Personal player events with invitations and privacy settings (friend features need the Social Kit add-on)
+Two Clanbite sites can send each other challenges and share matches, once both site owners turn this on.
+
+1. A rival visits your team page, clicks **Challenge**, and enters the address of their Clanbite site.
+2. Clanbite looks up their team and pulls in its public details.
+3. Your team admins get a notification and can accept or decline.
+4. Accept, and the match is created on your site **and sent to theirs**, so both communities have it listed.
+
+Matches sent between sites are signed with Ed25519 keys that each site creates for itself, so there are no API keys or shared passwords to swap.
+
+Opponents who don't use Clanbite can still challenge you by filling in their team's details, and each team chooses whether it accepts challenges.
+
+*Connections between sites are off by default: turn on **Connect with other Clanbite sites** under Clanbite → Settings → General. Two-way match listings need that, plus the Teams and Matches extensions, HTTPS and the PHP sodium extension, on both sites.*
 
 = Notifications =
 
@@ -129,6 +132,7 @@ When it is on:
 * **Accepting a challenge from another Clanbite site:** your server sends that site the match and challenge reference numbers, their team's number on their site, your team's name, page address and logo address, the match time and visibility, your site address, and a signature. It copies the match onto their site.
 * **Requests from other sites:** they can ask your site whether it runs Clanbite (including the version), for a published team's public details and for your public signing key. They can send a signed match; your server then requests the sender's public signing key from their site to check it.
 * **Images:** a challenger's or opponent's logo may be loaded from their site, so a visitor's browser contacts it.
+* **Conversations about a challenge:** once a team is challenged by a team on another Clanbite site, or challenges one, your server sends that site signed messages about it: that the challenge exists (with the challenger's name and message, and the team's name, page address and logo address), whether it was accepted or declined, and what the captains write to each other, including proposals for who hosts and when, and any pictures they attach (up to 1 MB each). Messages are sent only to the site of the team in that challenge, and are stored on both sites. Each side can delete its own copy only. A team or site can be blocked, after which nothing from it is stored.
 
 These sites are run by their own owners, under their own terms and privacy policies. Nothing is sent to the author of Clanbite.
 
@@ -176,6 +180,12 @@ For PHP architecture, hooks, and REST, see the bundled `README.md`.
 5. Add Clanbite blocks to your pages and navigation. The User Navigation and Notification Bell blocks are a good start.
 
 == Frequently Asked Questions ==
+
+= What is free and what is paid? =
+The Clanbite plugin and everything described above is free. The add-ons (Forums, Social Kit, Points, Ranks, Awards, Shop and Support Desk) are separate plugins sold at [clanbite.com](https://clanbite.com/shop/); each shows its own price and licence there. Clanbite works fully without them.
+
+= Do I still need Discord? =
+Probably, for chat. Clanbite keeps your rosters, results, match history and calendar on your own site. The Social Kit add-on can send your site's activity to Discord or Slack.
 
 = Is Clanbite only for gaming? =
 
@@ -232,6 +242,24 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 
 == Changelog ==
 
+= 1.13.1 - 2026-12-07 =
+
+**New**
+* Conversations between team captains. When a team challenges another, on this site or on another Clanbite site, both teams' captains get a private conversation under the team's new **Messages** tab. They see accepted or declined (with a reason), agree who hosts, when to play and details such as the map, send pictures, and are notified of replies. Between two sites the messages are signed and delivered within seconds, and each site keeps its own copy.
+* Block a team to stop it challenging or writing to yours. Administrators can block a whole site. A blocked sender is told nothing.
+* A team named in a challenge from another site must confirm it was theirs before replying, so nobody can start a conversation in a team's name.
+* A **Match arrangements** block on the match page shows who hosts and any other agreed details, with a link back to the conversation for the two teams' captains.
+* The Messages tab shows how many messages are waiting.
+* A team that declines a challenge can add one note saying why, from the conversation it is sent to after declining.
+* For developers: `Challenge_Threads`, signed messages to other Clanbite sites with `Cross_Site_Match_Sync::sign_body()`, and the hooks listed in HOOKS.md.
+
+**Improved**
+* Plugin page: a clearer name and opening, a plain statement of what is free and what is paid, and a shorter path to the features people look for.
+* Pictures added as evidence on a disputed result, and pictures in conversations, can now be opened (they were refused by mistake when the page was loaded).
+
+**Fixed**
+* A badly formed signature sent to the match sync address caused an error instead of being refused.
+
 = 1.13.0 - 2026-12-06 =
 
 **New**
@@ -246,6 +274,8 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Feeds choose how many entries to show and how more are reached: a “Load more” button, load as you scroll, or numbered pages (Matches settings, or per Team feed block).
 * For developers: add support for a game or server with the `clanbite_match_report_adapters` filter; `clanbite_matches_add_event()` and `clanbite_matches_get_events()`; `clanbite_lock_acquire()` and `clanbite_lock_release()`, locks that also work on SQLite. See README.md.
 
+* Conversations between team captains. When one team challenges another, on this site or another Clanbite site, both captains get a private conversation under the team's new **Messages** tab. They see accepted or declined (with a reason), propose and agree who hosts, when to play and other details such as the map, send pictures, and are told of replies by notification. Between two sites the messages are signed and delivered within seconds, and each side keeps its own copy.
+* Block a team, or (for administrators) a whole site, to stop challenges and messages from pests and spam.
 * Team managers can add their own reporting servers from the team's Feed tab (off until the owner allows it under Matches). A team's server only adds the team's own unofficial scoring to that team's matches.
 * Teams can push their feed to other sites: a manager gives an https address and your site sends it signed updates within seconds. Off until the owner turns it on under Matches.
 * A Referee desk block and dashboard widget listing the results waiting for a decision.
@@ -479,6 +509,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Unified maintenance step and database schema versioning for new installs.
 
 == Upgrade Notice ==
+
+= 1.13.1 =
+Conversations between team captains about a challenge, with blocking, and a fix for a crash on a badly signed message. Back up first.
 
 = 1.13.0 =
 New, all optional: confirmed match results with referees, a live scorer and timeline, and a webhook for game servers. Back up first.
