@@ -62,7 +62,8 @@ final class Evidence_Files {
 	 * @return void
 	 */
 	public static function register(): void {
-		add_action( 'init', array( self::class, 'maybe_serve' ), 1 );
+		// After everything (teams, matches) has loaded, before WordPress picks a template or redirects.
+		add_action( 'template_redirect', array( self::class, 'maybe_serve' ), 1 );
 		add_action( 'before_delete_post', array( self::class, 'match_deleted' ) );
 	}
 
@@ -97,9 +98,10 @@ final class Evidence_Files {
 	 *
 	 * @param int                  $match_id Match post ID.
 	 * @param array<string, mixed> $file     One entry of `$_FILES`: `name`, `tmp_name`, `size`, `error`.
+	 * @param string               $area     Folder under uploads. Default `clanbite-evidence`.
 	 * @return array{id: string, name: string, mime: string, size: int}|WP_Error
 	 */
-	public static function store( int $match_id, array $file ) {
+	public static function store( int $match_id, array $file, string $area = 'clanbite-evidence' ) {
 		$tmp  = (string) ( $file['tmp_name'] ?? '' );
 		$name = sanitize_file_name( wp_basename( (string) ( $file['name'] ?? 'picture' ) ) );
 
@@ -139,7 +141,7 @@ final class Evidence_Files {
 			return new WP_Error( 'no_editor', __( 'This server cannot process pictures, so pictures cannot be added. Add a link instead.', 'clanbite' ), array( 'status' => 501 ) );
 		}
 		list( $mime, $ext ) = self::TYPES[ (int) $info[2] ];
-		$folder             = self::folder( $match_id, true );
+		$folder             = self::folder( $match_id, true, $area );
 		if ( '' === $folder ) {
 			return new WP_Error( 'no_folder', __( 'The picture could not be saved.', 'clanbite' ), array( 'status' => 500 ) );
 		}
@@ -175,15 +177,16 @@ final class Evidence_Files {
 	 *
 	 * @param int                                     $match_id Match post ID.
 	 * @param array<int, array<string, mixed>|string> $files    Entries as stored (with `id`), or picture IDs.
+	 * @param string                                  $area     Folder under uploads. Default `clanbite-evidence`.
 	 * @return void
 	 */
-	public static function delete( int $match_id, array $files ): void {
+	public static function delete( int $match_id, array $files, string $area = 'clanbite-evidence' ): void {
 		foreach ( $files as $file ) {
 			$id = is_array( $file ) ? (string) ( $file['id'] ?? '' ) : (string) $file;
 			if ( 1 !== preg_match( '/^[a-f0-9]{32}$/', $id ) ) {
 				continue;
 			}
-			$path = self::path( $match_id, $id );
+			$path = self::path( $match_id, $id, $area );
 			if ( '' !== $path ) {
 				wp_delete_file( $path );
 			}
@@ -272,10 +275,11 @@ final class Evidence_Files {
 	 *
 	 * @param int    $match_id Match post ID.
 	 * @param string $id       Picture ID.
+	 * @param string $area     Folder under uploads. Default `clanbite-evidence`.
 	 * @return string Empty when it is not there.
 	 */
-	public static function path( int $match_id, string $id ): string {
-		$folder = self::folder( $match_id, false );
+	public static function path( int $match_id, string $id, string $area = 'clanbite-evidence' ): string {
+		$folder = self::folder( $match_id, false, $area );
 		if ( '' === $folder || 1 !== preg_match( '/^[a-f0-9]{32}$/', $id ) ) {
 			return '';
 		}
@@ -292,16 +296,17 @@ final class Evidence_Files {
 	/**
 	 * A match's folder.
 	 *
-	 * @param int  $match_id Match post ID.
-	 * @param bool $create   Make it, and the protection, when missing.
+	 * @param int    $match_id Match post ID (or other owner ID).
+	 * @param bool   $create   Make it, and the protection, when missing.
+	 * @param string $area     Folder under uploads. Default `clanbite-evidence`.
 	 * @return string Empty on failure.
 	 */
-	private static function folder( int $match_id, bool $create ): string {
+	public static function folder( int $match_id, bool $create, string $area = 'clanbite-evidence' ): string {
 		$uploads = wp_upload_dir( null, false );
 		if ( ! empty( $uploads['error'] ) || $match_id < 1 ) {
 			return '';
 		}
-		$root   = trailingslashit( (string) $uploads['basedir'] ) . 'clanbite-evidence';
+		$root   = trailingslashit( (string) $uploads['basedir'] ) . sanitize_file_name( $area );
 		$folder = $root . '/' . $match_id;
 		if ( $create && ! is_dir( $folder ) ) {
 			wp_mkdir_p( $folder );

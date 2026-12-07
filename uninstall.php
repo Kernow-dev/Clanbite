@@ -35,7 +35,7 @@ function clanbite_uninstall_site(): void {
 	}
 
 	// Tables owned by core.
-	foreach ( array( 'clanbite_event_rsvps', 'clanbite_match_events', 'clanbite_match_result_log', 'clanbite_notifications' ) as $table ) {
+	foreach ( array( 'clanbite_event_rsvps', 'clanbite_match_events', 'clanbite_match_result_log', 'clanbite_notifications', 'clanbite_challenge_threads', 'clanbite_challenge_thread_messages', 'clanbite_challenge_blocks' ) as $table ) {
 		$wpdb->query( "DROP TABLE IF EXISTS `{$wpdb->prefix}{$table}`" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.DirectDatabaseQuery.SchemaChange -- Fixed table list.
 	}
 
@@ -77,14 +77,16 @@ function clanbite_uninstall_site(): void {
 	wp_clear_scheduled_hook( 'clanbite_match_result_retry' );
 	wp_clear_scheduled_hook( 'clanbite_rebuild_avatar_sizes' );
 
-	// Uploaded files: Clanbite's own folder only.
+	// Uploaded files: Clanbite's own folders only (pictures from conversations and match evidence).
 	$uploads = wp_upload_dir( null, false );
-	$folder  = trailingslashit( (string) $uploads['basedir'] ) . 'clanbite';
-	if ( is_dir( $folder ) ) {
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		if ( WP_Filesystem() ) {
-			global $wp_filesystem;
-			$wp_filesystem->delete( $folder, true );
+	foreach ( array( 'clanbite', 'clanbite-threads', 'clanbite-evidence' ) as $clanbite_folder ) {
+		$folder = trailingslashit( (string) $uploads['basedir'] ) . $clanbite_folder;
+		if ( is_dir( $folder ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			if ( WP_Filesystem() ) {
+				global $wp_filesystem;
+				$wp_filesystem->delete( $folder, true );
+			}
 		}
 	}
 }

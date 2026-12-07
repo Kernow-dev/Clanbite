@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**471 PHP hooks and 60 JavaScript hooks**.
+**481 PHP hooks and 66 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -19,8 +19,8 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Notifications](#notifications) (21)
 - [Players](#players) (101)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
-- [Teams](#teams) (93)
-- [JavaScript hooks](#javascript-hooks) (60)
+- [Teams](#teams) (103)
+- [JavaScript hooks](#javascript-hooks) (66)
 
 ## Admin
 
@@ -4710,6 +4710,142 @@ Filter team join permission.
 | `$options` | `array` | Team options. |
 | `$extension` | `Teams` | Teams extension instance. |
 
+#### `clanbite_challenge_blocked`
+
+*Action* · `inc/extensions/teams/class-challenge-blocks.php`
+
+Fires after a team or site was blocked.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team_id` | `int` | The blocking team (0 for the whole site). |
+| `$peer_site` | `string` | Blocked site key (empty for this site). |
+| `$peer_team_id` | `int` | Blocked team (0 for every team of the site). |
+| `$user_id` | `int` | Who blocked. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_sender_blocked`
+
+*Filter* · `inc/extensions/teams/class-challenge-blocks.php`
+
+Filters whether a sender is blocked from a team.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$blocked` | `bool` | Whether the sender is blocked. |
+| `$team_id` | `int` | The receiving team on this site. |
+| `$peer_site` | `string` | The sender's site (empty for this site). |
+| `$peer_team_id` | `int` | The sender's team. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_thread_accept_site`
+
+*Filter* · `inc/extensions/teams/class-challenge-thread-peer.php`
+
+Filters whether messages from a site are accepted at all, after its signature is known to be good.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$allow` | `bool` | Whether to accept. Default true. |
+| `$site` | `string` | The sending site. |
+| `$body` | `array<string, mixed>` | The request. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_thread_agreed`
+
+*Action* · `inc/extensions/teams/class-challenge-threads.php`
+
+Fires after what two teams agreed was written to the match.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match` | `int` | Match post ID. |
+| `$agreed` | `array<string, mixed>` | What was agreed: `host` (`home`, `away` or `neutral`), `time`, `custom`. |
+| `$thread` | `array<string, mixed>` | The thread. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_thread_delivery`
+
+*Action* · `inc/extensions/teams/class-challenge-thread-peer.php`
+
+Fires after an attempt to deliver a thread message to the other site.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$delivered` | `bool` | Whether it was delivered. |
+| `$message` | `array<string, mixed>` | The message. |
+| `$thread` | `array<string, mixed>` | The thread. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_thread_message_added`
+
+*Action* · `inc/extensions/teams/class-challenge-threads.php`
+
+Fires after a message was added to a challenge thread, written here or received from the other site.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$thread` | `array<string, mixed>` | The thread. |
+| `$message` | `array<string, mixed>` | The message. |
+| `$outgoing` | `bool` | True when written on this site. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_thread_outbound_payload`
+
+*Filter* · `inc/extensions/teams/class-challenge-thread-peer.php`
+
+Filters what is sent to the other site for a thread message, before it is signed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$body` | `array<string, mixed>` | The payload. |
+| `$thread` | `array<string, mixed>` | The thread. |
+| `$message` | `array<string, mixed>` | The message. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_thread_poll_seconds`
+
+*Filter* · `src/blocks/teams/team-messages/render.php`
+
+Filters how often (in seconds) the Messages tab checks for new messages while it is open. 0 turns checking off.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$seconds` | `int` | Default 8. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_thread_rate_limit`
+
+*Filter* · `inc/extensions/teams/class-challenge-threads.php`
+
+Filters how many messages one person may send in a thread in ten minutes.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Default 30. |
+
+**Since:** 1.13.1
+
+#### `clanbite_challenge_thread_site_rate_limit`
+
+*Filter* · `inc/extensions/teams/class-challenge-thread-peer.php`
+
+Filters how many thread messages one other site may send in an hour.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Default 300. |
+
+**Since:** 1.13.1
+
 #### `clanbite_create_team_post_status`
 
 *Filter* · `inc/extensions/teams/class-extension-teams.php`
@@ -5815,6 +5951,79 @@ Fires after a settings tab was saved.
 | `result` | `{*}` | Server response. |
 | `optionKey` | `{string}` | Option that was saved. |
 | `values` | `{Object}` | What was sent. |
+
+#### `clanbite.challengeThreads.blocked`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-messages/view.js`
+
+Fires after a captain blocked a team (or an administrator a whole site) from a conversation.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `thread` | `{number}` | Conversation ID. |
+| `scope` | `{string}` | `team` or `site`. |
+
+#### `clanbite.challengeThreads.confirmed`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-messages/view.js`
+
+Fires after a captain confirmed their team sent a challenge it was named in.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `thread` | `{number}` | Conversation ID. |
+
+#### `clanbite.challengeThreads.deleted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-messages/view.js`
+
+Fires after a captain deleted their team's copy of a conversation.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `thread` | `{number}` | Conversation ID. |
+| `result` | `{Object}` | The REST route's answer. |
+
+#### `clanbite.challengeThreads.messageSent`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-messages/view.js`
+
+Fires after a captain wrote a message, proposal or answer in a challenge conversation.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `thread` | `{number}` | Conversation ID. |
+| `kind` | `{string}` | `text`, `proposal` or `response`. |
+| `result` | `{Object}` | The conversation, with the new message last. |
+
+#### `clanbite.challengeThreads.outcomeGiven`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-messages/view.js`
+
+Fires after a captain accepted or declined a challenge from the conversation.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `thread` | `{number}` | Conversation ID. |
+| `answer` | `{string}` | `accept` or `decline`. |
+| `result` | `{Object}` | The conversation after the answer. |
+
+#### `clanbite.challengeThreads.unblocked`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-messages/view.js`
+
+Fires after a captain lifted a block on a team or site.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `block` | `{number}` | Block ID. |
+| `result` | `{Object}` | The REST route's answer. |
 
 #### `clanbite.components.registered`
 

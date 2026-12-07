@@ -221,6 +221,7 @@ class Teams extends Skeleton {
 		add_action( 'wp_enqueue_scripts', array( $this, 'maybe_enqueue_team_manage_form_assets' ), 20 );
 
 		Team_Challenges::instance()->register();
+		( new \Kernowdev\Clanbite\Extensions\Teams\Challenge_Threads() )->register();
 	}
 
 	/**
@@ -5100,6 +5101,11 @@ class Teams extends Skeleton {
 				'title'       => __( 'Manage a team', 'clanbite' ),
 				'description' => __( 'The page for managing a team, when teams have their own pages.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-manage.html',
+			),
+			'teams-messages'       => array(
+				'title'       => __( 'Team messages', 'clanbite' ),
+				'description' => __( 'A team’s conversations with the teams it plays.', 'clanbite' ),
+				'path'        => clanbite()->path . 'templates/teams/teams-messages.html',
 			),
 			'teams-events'         => array(
 				'title'       => __( 'Team events', 'clanbite' ),

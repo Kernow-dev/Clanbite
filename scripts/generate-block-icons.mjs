@@ -36,6 +36,8 @@ const MAP = {
 	'match-timeline': 'ClockIcon',
 	'team-feed': 'RssIcon',
 	'referee-desk': 'ScaleIcon',
+	'team-messages': 'ChatBubbleLeftRightIcon',
+	'match-arrangements': 'ClipboardDocumentCheckIcon',
 	'team-report-servers': 'ServerStackIcon',
 	'notification-bell': 'BellAlertIcon',
 	'player-avatar': 'UserCircleIcon',
