@@ -71,10 +71,14 @@ if ( ! $url ) {
 	return;
 }
 
+clanbite_enqueue_live_media();
+
 $wrapper_attributes = get_block_wrapper_attributes(
 	array(
-		'class' => $wrapper_classes,
-		'style' => sprintf( 'min-height:%s;', $min_height ),
+		'class'                    => $wrapper_classes,
+		'style'                    => sprintf( 'min-height:%s;', $min_height ),
+		'data-clanbite-cover-type' => 'team',
+		'data-clanbite-cover-id'   => (string) $team_id,
 	),
 	$block
 );

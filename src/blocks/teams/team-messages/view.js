@@ -4,6 +4,7 @@
  * Every read and write goes through the REST routes, which check again who is asking.
  */
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { createGamePicker } from '../../shared/game-picker';
 
 ( function ( window ) {
 	'use strict';
@@ -64,6 +65,9 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 		const state = {
 			threads: [],
 			blocks: [],
+			askOpen: false,
+			hasGames: false,
+			requests: [],
 			blocksOpen: false,
 			listSig: '',
 			open: Number( root.dataset.open ) || 0,
@@ -117,6 +121,9 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 				state.blocks = (
 					await call( `teams/${ team }/thread-blocks` )
 				).blocks;
+				const asked = await call( `teams/${ team }/game-requests` );
+				state.requests = asked.requests;
+				state.hasGames = asked.hasGames;
 			} catch ( error ) {
 				state.error = error.message;
 			}
@@ -124,6 +131,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 			const sig = JSON.stringify( [
 				state.threads,
 				state.blocks,
+				state.requests,
 				state.open,
 			] );
 			if ( sig !== state.listSig ) {
@@ -315,6 +323,152 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 				blocks.append( ul );
 				listPane.append( blocks );
 			}
+			listPane.append( requestPanel() );
+		}
+
+		/**
+		 * The form where a captain asks the site owner for a game, a game mode or a map.
+		 *
+		 * @return {HTMLElement} The panel.
+		 */
+		function requestPanel() {
+			const kind = el(
+				'select',
+				{ id: `clanbite-messages-ask-kind-${ team }` },
+				[
+					el( 'option', {
+						value: 'game',
+						text: __( 'A game', 'clanbite' ),
+					} ),
+					...( state.hasGames
+						? [
+								el( 'option', {
+									value: 'mode',
+									text: __( 'A game mode', 'clanbite' ),
+								} ),
+								el( 'option', {
+									value: 'map',
+									text: __( 'A map', 'clanbite' ),
+								} ),
+							]
+						: [] ),
+				]
+			);
+			// The game a mode or map is for: found by typing, as there may be thousands.
+			let forGame = null;
+			const forGameBox = el( 'p', {
+				class: 'clanbite-messages__ask-game',
+				role: 'status',
+			} );
+			const forGamePicker = createGamePicker( {
+				rest,
+				nonce: root.dataset.nonce,
+				label: __( 'For which game', 'clanbite' ),
+				onPick: ( game ) => {
+					forGame = game;
+					forGameBox.textContent = game.name;
+				},
+			} );
+			const name = el( 'input', {
+				type: 'text',
+				id: `clanbite-messages-ask-name-${ team }`,
+				maxlength: '80',
+				required: true,
+			} );
+			const note = el( 'textarea', {
+				id: `clanbite-messages-ask-note-${ team }`,
+				rows: '2',
+				maxlength: '300',
+			} );
+			const gameField = el(
+				'div',
+				{ class: 'clanbite-messages__field', hidden: true },
+				[ forGamePicker, forGameBox ]
+			);
+			kind.addEventListener( 'change', () => {
+				gameField.hidden = kind.value === 'game';
+			} );
+			const field = ( input, text ) =>
+				el( 'p', { class: 'clanbite-messages__field' }, [
+					el( 'label', { for: input.id, text } ),
+					input,
+				] );
+			const form = el( 'form', { class: 'clanbite-messages__request' }, [
+				field( kind, __( 'Ask the site for', 'clanbite' ) ),
+				gameField,
+				field( name, __( 'Name', 'clanbite' ) ),
+				field( note, __( 'Why (optional)', 'clanbite' ) ),
+				button( __( 'Send request', 'clanbite' ), 'primary', {
+					type: 'submit',
+				} ),
+			] );
+			form.addEventListener( 'submit', ( event ) => {
+				event.preventDefault();
+				attempt( async () => {
+					const result = await call(
+						`teams/${ team }/game-requests`,
+						'POST',
+						{
+							kind: kind.value,
+							game:
+								kind.value === 'game' || ! forGame
+									? 0
+									: forGame.id,
+							name: name.value,
+							note: note.value,
+						}
+					);
+					/**
+					 * Fires after a captain asked the site owner for a game, game mode or map.
+					 *
+					 * @param {number} team   Team post ID.
+					 * @param {Object} result The request.
+					 */
+					hooks?.doAction(
+						'clanbite.challengeThreads.gameRequested',
+						team,
+						result
+					);
+					state.note = __(
+						'Request sent. You will be told when the site owner answers.',
+						'clanbite'
+					);
+					await loadList();
+				} );
+			} );
+			const labels = {
+				pending: __( 'waiting', 'clanbite' ),
+				approved: __( 'added', 'clanbite' ),
+				declined: __( 'declined', 'clanbite' ),
+			};
+			const panel = el(
+				'details',
+				{ class: 'clanbite-messages__ask', open: state.askOpen },
+				[
+					el( 'summary', {
+						text: __( 'Ask for a game, mode or map', 'clanbite' ),
+					} ),
+					state.note
+						? el( 'p', { role: 'status', text: state.note } )
+						: null,
+					form,
+					state.requests.length
+						? el(
+								'ul',
+								{ class: 'clanbite-messages__requests' },
+								state.requests.slice( 0, 8 ).map( ( r ) =>
+									el( 'li', {
+										text: `${ r.name }: ${ labels[ r.status ] || r.status }`,
+									} )
+								)
+							)
+						: null,
+				]
+			);
+			panel.addEventListener( 'toggle', () => {
+				state.askOpen = panel.open;
+			} );
+			return panel;
 		}
 
 		const statusLabel = ( item ) =>
@@ -350,6 +504,19 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 					} )
 				);
 			}
+			[
+				[ 'game', __( 'Game', 'clanbite' ) ],
+				[ 'mode', __( 'Game mode', 'clanbite' ) ],
+				[ 'map', __( 'Map', 'clanbite' ) ],
+			].forEach( ( [ key, label ] ) => {
+				if ( data.agreed[ key ] ) {
+					bits.push(
+						el( 'li', {
+							text: `${ label }: ${ data.agreed[ key ] }`,
+						} )
+					);
+				}
+			} );
 			Object.entries( data.agreed.custom || {} ).forEach(
 				( [ label, value ] ) =>
 					bits.push( el( 'li', { text: `${ label }: ${ value }` } ) )
@@ -535,6 +702,18 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 						Date.parse( data.value.replace( ' ', 'T' ) + 'Z' ) /
 							1000
 					)
+				);
+			}
+			if ( [ 'game', 'mode', 'map' ].includes( data.type ) ) {
+				return sprintf(
+					/* translators: 1: Game, Game mode or Map, 2: its name. */
+					__( 'Proposes %1$s: %2$s', 'clanbite' ),
+					{
+						game: __( 'the game', 'clanbite' ),
+						mode: __( 'the game mode', 'clanbite' ),
+						map: __( 'the map', 'clanbite' ),
+					}[ data.type ],
+					data.value
 				);
 			}
 			return `${ data.label }: ${ data.value }`;
@@ -909,15 +1088,65 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 						value: 'time',
 						text: __( 'A time', 'clanbite' ),
 					} ),
+					...( data.hasGames
+						? [
+								el( 'option', {
+									value: 'game',
+									text: __( 'A game', 'clanbite' ),
+								} ),
+								el( 'option', {
+									value: 'mode',
+									text: __( 'A game mode', 'clanbite' ),
+								} ),
+								el( 'option', {
+									value: 'map',
+									text: __( 'A map', 'clanbite' ),
+								} ),
+							]
+						: [] ),
 					el( 'option', {
 						value: 'custom',
 						text: __(
-							'Something else (map, server, rules…)',
+							'Something else (server, rules…)',
 							'clanbite'
 						),
 					} ),
 				]
 			);
+			// A game is found by typing its name; a mode or map comes from the match's game, when it has one.
+			let chosenGame = null;
+			const chosenText = el( 'p', {
+				class: 'clanbite-messages__chosen',
+				role: 'status',
+			} );
+			const gamePicker = createGamePicker( {
+				rest,
+				nonce: root.dataset.nonce,
+				label: __( 'Game', 'clanbite' ),
+				onPick: ( game ) => {
+					chosenGame = game;
+					chosenText.textContent = game.name;
+				},
+			} );
+			const pick = el( 'select', {
+				id: `clanbite-messages-pick-${ data.id }`,
+			} );
+			const pickText = el( 'input', {
+				type: 'text',
+				maxlength: '80',
+				id: `clanbite-messages-picktext-${ data.id }`,
+			} );
+			const fillPick = () => {
+				pick.replaceChildren();
+				const list =
+					type.value === 'mode'
+						? data.matchGame?.modes
+						: data.matchGame?.maps;
+				( list || [] ).forEach( ( name ) =>
+					pick.append( el( 'option', { value: name, text: name } ) )
+				);
+				return ( list || [] ).length > 0;
+			};
 			const fields = el( 'div', { class: 'clanbite-messages__fields' } );
 			const host = el(
 				'select',
@@ -975,11 +1204,26 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 							time
 						),
 					];
+				} else if ( type.value === 'game' ) {
+					shown = [ gamePicker, chosenText ];
+				} else if ( [ 'mode', 'map' ].includes( type.value ) ) {
+					const kindLabel =
+						type.value === 'mode'
+							? __( 'Game mode', 'clanbite' )
+							: __( 'Map', 'clanbite' );
+					shown = [
+						fillPick()
+							? field( pick.id, kindLabel, pick )
+							: field( pickText.id, kindLabel, pickText ),
+					];
 				} else {
 					shown = [
 						field(
 							label.id,
-							__( 'What is it? (for example Map)', 'clanbite' ),
+							__(
+								'What is it? (for example Server)',
+								'clanbite'
+							),
 							label
 						),
 						field(
@@ -1017,6 +1261,14 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 				let extra;
 				if ( type.value === 'host' ) {
 					extra = { type: 'host', value: host.value };
+				} else if ( [ 'game', 'mode', 'map' ].includes( type.value ) ) {
+					extra = {
+						type: type.value,
+						value:
+							type.value === 'game'
+								? chosenGame?.name || ''
+								: pick.value || pickText.value,
+					};
 				} else if ( type.value === 'time' ) {
 					const picked = new Date( time.value );
 					extra = {
@@ -1170,10 +1422,12 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 			}
 		}
 
+		let lastTick = 0;
 		const tick = async () => {
 			if ( document.hidden ) {
 				return;
 			}
+			lastTick = Date.now();
 			try {
 				if ( state.open && state.thread ) {
 					const before = state.thread.messages.length;
@@ -1209,8 +1463,51 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 			} else {
 				drawThread();
 			}
+			// Instant: a signal on the captain's own channel (Clanbite realtime) reloads at once. While that connection is up the timer
+			// below is only a safety net, so it checks once a minute instead.
+			// "Sam is typing…" above the message box of the open conversation.
+			window.clanbite?.typing?.bind( {
+				root,
+				fields: '[id^="clanbite-messages-text-"]',
+				channel: () =>
+					state.open ? `clanbite.thread.${ state.open }` : null,
+				status: () => {
+					const compose = threadPane.querySelector(
+						'.clanbite-messages__compose'
+					);
+					if ( ! compose ) {
+						return null;
+					}
+					let note = threadPane.querySelector(
+						'.clanbite-messages__typing'
+					);
+					if ( ! note ) {
+						note = document.createElement( 'p' );
+						note.className = 'clanbite-messages__typing';
+						compose.before( note );
+					}
+					return note;
+				},
+			} );
+			const realtime = window.clanbite?.realtime;
+			const userChannel = window.clanbiteRealtime?.userChannel;
+			if ( realtime && userChannel ) {
+				realtime.on( userChannel, 'thread', tick );
+				realtime.onStatus( ( status ) => {
+					if ( status === 'connected' ) {
+						tick();
+					}
+				} );
+			}
 			if ( poll > 0 ) {
-				timer = window.setInterval( tick, poll * 1000 );
+				timer = window.setInterval( () => {
+					if (
+						! window.clanbite?.realtime?.connected ||
+						Date.now() - lastTick > 60000
+					) {
+						tick();
+					}
+				}, poll * 1000 );
 				window.addEventListener( 'pagehide', () =>
 					window.clearInterval( timer )
 				);

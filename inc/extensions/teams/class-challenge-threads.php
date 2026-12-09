@@ -57,6 +57,8 @@ final class Challenge_Threads {
 		add_action( 'clanbite_team_challenge_accepted', array( $this, 'challenge_accepted' ), 20, 3 );
 		add_action( 'clanbite_team_challenge_declined', array( $this, 'challenge_declined' ), 20, 3 );
 		add_action( 'before_delete_post', array( $this, 'team_deleted' ) );
+		add_action( 'clanbite_challenge_thread_message_added', array( $this, 'signal_message' ), 30 );
+		add_action( 'clanbite_register_realtime_channels', array( $this, 'register_channel' ) );
 		add_filter( 'clanbite_notification_types', array( $this, 'notification_types' ) );
 		add_filter( 'clanbite_team_subpages', array( $this, 'tab_label' ) );
 		self::register_messages();
@@ -197,14 +199,25 @@ final class Challenge_Threads {
 		$registry = is_array( $registry ) ? $registry : array();
 		$user     = get_current_user_id();
 		if ( $user > 0 && isset( $registry[ Challenge_Thread_Tab::ACTION ] ) ) {
-			$count = self::unread_total( $user );
-			if ( $count > 0 ) {
-				/* translators: 1: tab name, 2: number of unread messages. */
-				$registry[ Challenge_Thread_Tab::ACTION ]['label'] = sprintf( __( '%1$s (%2$d)', 'clanbite' ), __( 'Messages', 'clanbite' ), $count );
-			}
+			$registry[ Challenge_Thread_Tab::ACTION ]['label'] = self::tab_text( self::unread_total( $user ) );
 		}
 
 		return $registry;
+	}
+
+	/**
+	 * The Messages tab's text: its name, with how many messages are waiting when there are any.
+	 *
+	 * @param int $count Unread messages.
+	 * @return string
+	 */
+	public static function tab_text( int $count ): string {
+		if ( $count < 1 ) {
+			return __( 'Messages', 'clanbite' );
+		}
+
+		/* translators: 1: tab name, 2: number of unread messages. */
+		return sprintf( __( '%1$s (%2$d)', 'clanbite' ), __( 'Messages', 'clanbite' ), $count );
 	}
 
 	/**
@@ -468,6 +481,10 @@ final class Challenge_Threads {
 		if ( $upto > (int) ( $reads[ $thread_id ] ?? 0 ) ) {
 			$reads[ $thread_id ] = $upto;
 			update_user_meta( $user_id, self::READS_META, array_slice( $reads, -300, null, true ) );
+			// Their Messages count (in every tab they have open) goes down at once.
+			if ( function_exists( 'clanbite_realtime_publish_to_user' ) ) {
+				clanbite_realtime_publish_to_user( $user_id, 'unread', array( 'thread' => $thread_id ) );
+			}
 		}
 	}
 
@@ -490,6 +507,51 @@ final class Challenge_Threads {
 		}
 
 		return '';
+	}
+
+	/**
+	 * Register `clanbite.thread.{thread_id}` so the two captains see when the other is typing. Only the conversation's own captains may
+	 * listen or type.
+	 *
+	 * @return void
+	 */
+	public function register_channel(): void {
+		if ( ! function_exists( 'clanbite_register_realtime_channel' ) ) {
+			return;
+		}
+		clanbite_register_realtime_channel(
+			'clanbite.thread.{thread_id}',
+			array(
+				'label'     => __( 'Someone is typing in a challenge conversation.', 'clanbite' ),
+				'typing'    => true,
+				'authorize' => static function ( int $user_id, array $params ): bool {
+					$thread = self::get( absint( $params['thread_id'] ?? 0 ) );
+
+					return null !== $thread && '' !== self::side_of( $thread, $user_id );
+				},
+			)
+		);
+	}
+
+	/**
+	 * Tell both teams' captains' browsers a conversation has something new (the open conversation then reloads at once).
+	 *
+	 * Only the conversation's ID is sent. What was said is read over REST, which checks who is asking.
+	 *
+	 * @param array<string, mixed> $thread The thread.
+	 * @return void
+	 */
+	public function signal_message( array $thread ): void {
+		if ( ! function_exists( 'clanbite_realtime_publish_to_user' ) ) {
+			return;
+		}
+		$teams = array( (int) $thread['local_team_id'] );
+		if ( '' === $thread['peer_site'] && (int) $thread['peer_team_id'] > 0 ) {
+			$teams[] = (int) $thread['peer_team_id'];
+		}
+		foreach ( array_unique( array_merge( ...array_map( array( self::class, 'captains' ), $teams ) ) ) as $user_id ) {
+			clanbite_realtime_publish_to_user( (int) $user_id, 'thread', array( 'thread' => (int) $thread['id'] ) );
+		}
 	}
 
 	/**
@@ -543,6 +605,15 @@ final class Challenge_Threads {
 				$out = array(
 					'type'  => 'time',
 					'value' => gmdate( 'Y-m-d H:i:s', $when ),
+				);
+			} elseif ( in_array( $type, array( 'game', 'mode', 'map' ), true ) ) {
+				$value = mb_substr( sanitize_text_field( (string) ( $data['value'] ?? '' ) ), 0, 80 );
+				if ( '' === $value ) {
+					return new WP_Error( 'bad_proposal', __( 'Choose one from the list.', 'clanbite' ), array( 'status' => 400 ) );
+				}
+				$out = array(
+					'type'  => $type,
+					'value' => $value,
 				);
 			} elseif ( 'custom' === $type ) {
 				$label = mb_substr( sanitize_text_field( (string) ( $data['label'] ?? '' ) ), 0, 60 );
@@ -835,6 +906,8 @@ final class Challenge_Threads {
 			$agreed['host'] = 'neutral' === $data['value'] ? 'neutral' : ( ( 'proposer' === $data['value'] ) === ( 'a' === $proposer ) ? 'home' : 'away' );
 		} elseif ( 'time' === $data['type'] ) {
 			$agreed['time'] = (string) $data['value'];
+		} elseif ( in_array( $data['type'], array( 'game', 'mode', 'map' ), true ) ) {
+			$agreed[ $data['type'] ] = (string) $data['value'];
 		} else {
 			$agreed['custom']                   = (array) ( $agreed['custom'] ?? array() );
 			$agreed['custom'][ $data['label'] ] = (string) $data['value'];
@@ -857,6 +930,24 @@ final class Challenge_Threads {
 		}
 		if ( isset( $agreed['host'] ) ) {
 			update_post_meta( $match, 'clanbite_match_host_side', (string) $agreed['host'] );
+		}
+
+		// A game, mode or map is set only if this site has it; anything it does not have is kept as a plain detail.
+		if ( class_exists( \Kernowdev\Clanbite\Extensions\Matches\Games::class ) && ( isset( $agreed['game'] ) || isset( $agreed['mode'] ) || isset( $agreed['map'] ) ) ) {
+			$missed = \Kernowdev\Clanbite\Extensions\Matches\Games::apply_to_match( $match, array_intersect_key( $agreed, array_flip( array( 'game', 'mode', 'map' ) ) ) );
+			if ( array() !== $missed ) {
+				$details = get_post_meta( $match, 'clanbite_match_agreed_details', true );
+				$details = is_array( $details ) ? $details : array();
+				$labels  = array(
+					'game' => __( 'Game', 'clanbite' ),
+					'mode' => __( 'Game mode', 'clanbite' ),
+					'map'  => __( 'Map', 'clanbite' ),
+				);
+				foreach ( $missed as $key => $value ) {
+					$details[ $labels[ $key ] ] = $value;
+				}
+				update_post_meta( $match, 'clanbite_match_agreed_details', $details );
+			}
 		}
 		if ( ! empty( $agreed['custom'] ) ) {
 			update_post_meta( $match, 'clanbite_match_agreed_details', (array) $agreed['custom'] );

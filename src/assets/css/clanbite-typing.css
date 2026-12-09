@@ -1,0 +1,61 @@
+/*
+ * "Someone is typing" with three bouncing dots, the way chat apps show it.
+ * Restyle with --clanbite-typing-color.
+ */
+.clanbite-typing {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 1.6em;
+	font-size: 0.85rem;
+	color: var(--clanbite-typing-color, var(--clanbite-muted, inherit));
+}
+
+.clanbite-typing__dots {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	padding: 0.35rem 0.55rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+.clanbite-typing__dots span {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: currentcolor;
+	opacity: 0.45;
+	animation: clanbite-typing-bounce 1.2s infinite ease-in-out;
+}
+
+.clanbite-typing__dots span:nth-child(2) {
+	animation-delay: 0.15s;
+}
+
+.clanbite-typing__dots span:nth-child(3) {
+	animation-delay: 0.3s;
+}
+
+@keyframes clanbite-typing-bounce {
+
+	0%,
+	60%,
+	100% {
+		opacity: 0.45;
+		transform: translateY(0);
+	}
+
+	30% {
+		opacity: 1;
+		transform: translateY(-4px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.clanbite-typing__dots span {
+		animation: none;
+		opacity: 0.75;
+	}
+}

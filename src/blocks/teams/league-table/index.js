@@ -42,15 +42,23 @@ const panels = [
 			{
 				key: 'winPoints',
 				label: __( 'Points for a win', 'clanbite' ),
+				help: __(
+					'-1 uses the points of the sport chosen under Clanbite → Settings → Matches.',
+					'clanbite'
+				),
 				type: 'range',
-				min: 0,
+				min: -1,
 				max: 10,
 			},
 			{
 				key: 'drawPoints',
 				label: __( 'Points for a draw', 'clanbite' ),
+				help: __(
+					'-1 uses the points of the sport chosen under Clanbite → Settings → Matches.',
+					'clanbite'
+				),
 				type: 'range',
-				min: 0,
+				min: -1,
 				max: 10,
 			},
 			{

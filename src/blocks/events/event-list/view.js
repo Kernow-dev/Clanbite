@@ -93,25 +93,25 @@ const { state, actions } = store( 'clanbite-event-list', {
 		perPage: 20,
 		timeScope: 'all',
 		pageLabel: '',
-		isLoading() {
+		get isLoading() {
 			return Boolean( state.loading );
 		},
-		totalPages() {
+		get totalPages() {
 			const pp = Number( state.perPage ) || 20;
 			const t = Number( state.total ) || 0;
 			return Math.max( 1, Math.ceil( t / pp ) );
 		},
-		showPagination() {
+		get showPagination() {
 			if ( state.loading ) {
 				return false;
 			}
-			return state.totalPages() > 1;
+			return state.totalPages > 1;
 		},
-		isFirstPage() {
+		get isFirstPage() {
 			return state.page <= 1;
 		},
-		isLastPage() {
-			return state.page >= state.totalPages();
+		get isLastPage() {
+			return state.page >= state.totalPages;
 		},
 	},
 	callbacks: {
@@ -137,7 +137,7 @@ const { state, actions } = store( 'clanbite-event-list', {
 			if ( ctx.ssrHydrated ) {
 				state.total = Number( ctx.ssrTotal ) || 0;
 				state.loading = false;
-				const tp = state.totalPages();
+				const tp = state.totalPages;
 				const pfx = ( ctx.i18n || {} ).pageLabel || '';
 				state.pageLabel = `${ pfx } ${ state.page } / ${ tp }`;
 				return;
@@ -163,7 +163,7 @@ const { state, actions } = store( 'clanbite-event-list', {
 			actions.fetchList();
 		},
 		nextPage() {
-			if ( state.page >= state.totalPages() ) {
+			if ( state.page >= state.totalPages ) {
 				return;
 			}
 			state.page += 1;
@@ -199,7 +199,7 @@ const { state, actions } = store( 'clanbite-event-list', {
 				state.total = Number( data.total ) || 0;
 				const items = Array.isArray( data.items ) ? data.items : [];
 				renderItems( root, items, i18n );
-				const tp = state.totalPages();
+				const tp = state.totalPages;
 				const pfx = i18n.pageLabel || '';
 				state.pageLabel = `${ pfx } ${ state.page } / ${ tp }`;
 			} catch ( e ) {

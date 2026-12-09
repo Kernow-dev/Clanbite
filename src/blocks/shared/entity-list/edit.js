@@ -4,6 +4,7 @@
  * Sources come from the server (`window.clanbiteListSources`), so one registered by an add-on appears here with no extra
  * JavaScript, together with its own settings.
  */
+import { GameControl } from '../game-control';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	BlockControls,
@@ -191,6 +192,18 @@ export function createListEdit( blockName, type ) {
 										[ control.key ]: String( next ),
 									},
 								} );
+							if ( control.type === 'game' ) {
+								return (
+									<GameControl
+										key={ control.key }
+										label={ control.label }
+										value={ Number( value ) || 0 }
+										onChange={ ( next ) =>
+											change( next || '' )
+										}
+									/>
+								);
+							}
 							if ( control.type === 'toggle' ) {
 								return (
 									<ToggleControl

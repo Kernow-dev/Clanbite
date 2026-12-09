@@ -28,6 +28,8 @@ const allowPopupOpen = ( name, root ) =>
 	window.clanbite?.popups?.allowOpen( name, root ) !== false;
 
 let notificationPollTimer = null;
+/** Checks for new notifications right now (set once polling starts). */
+let notificationPollNow = null;
 
 /**
  * Simple fetch wrapper for REST API calls.
@@ -862,6 +864,23 @@ const { actions } = store( 'clanbite/notification-bell', {
 			 * @param {Array}  providers Array of sync provider objects.
 			 * @param {string} channel   The channel name ('clanbite.notifications').
 			 */
+			// Instant delivery when a realtime transport is active: a signal on the person's own channel makes the bell check at once, and
+			// while the connection is up the safety poll slows right down. Without one, nothing changes and the bell polls as usual.
+			const realtime = window.clanbite?.realtime;
+			const userChannel = window.clanbiteRealtime?.userChannel;
+			if ( realtime && userChannel && ! ctx._realtimeBound ) {
+				ctx._realtimeBound = true;
+				realtime.on( userChannel, 'notification', () => {
+					notificationPollNow?.();
+				} );
+				// Back online after a gap: catch up on what was missed.
+				realtime.onStatus( ( state ) => {
+					if ( state === 'connected' ) {
+						notificationPollNow?.();
+					}
+				} );
+			}
+
 			const providers =
 				window.wp?.hooks?.applyFilters?.(
 					'sync.providers',
@@ -932,7 +951,11 @@ let lastActivity = Date.now();
  */
 function pollDelay( wanted, news ) {
 	const idle = ! news && Date.now() - lastActivity > IDLE_AFTER_MS;
-	const delay = idle ? Math.max( wanted, IDLE_DELAY_MS ) : wanted;
+	let delay = idle ? Math.max( wanted, IDLE_DELAY_MS ) : wanted;
+	// A live realtime connection delivers new notifications itself; the poll is only a safety net.
+	if ( window.clanbite?.realtime?.connected ) {
+		delay = Math.max( delay, 60000 );
+	}
 
 	/**
 	 * Filters the delay before the notification bell checks again.
@@ -1090,6 +1113,13 @@ function startPolling( ctx ) {
 
 		// Schedule next poll.
 		notificationPollTimer = setTimeout( poll, ctx.pollInterval );
+	};
+
+	notificationPollNow = () => {
+		if ( notificationPollTimer ) {
+			clearTimeout( notificationPollTimer );
+		}
+		poll();
 	};
 
 	// Start polling immediately.

@@ -291,8 +291,30 @@
 				} )
 				.catch( () => {} );
 		};
+		// Instant: a signal on the team's channel (Clanbite realtime) refreshes at once. While that connection is up the timer is only
+		// a safety net, so it refreshes once a minute instead.
+		let lastRefresh = 0;
+		const realtime = window.clanbite?.realtime;
+		if ( realtime && window.clanbiteRealtime?.ready ) {
+			realtime.on(
+				`clanbite.team.${ block.dataset.teamId }`,
+				'feed',
+				() => {
+					lastRefresh = Date.now();
+					refresh();
+				}
+			);
+		}
 		window.setInterval(
-			refresh,
+			() => {
+				if (
+					! window.clanbite?.realtime?.connected ||
+					Date.now() - lastRefresh > 60000
+				) {
+					lastRefresh = Date.now();
+					refresh();
+				}
+			},
 			Math.max( 5000, Number( every ) || 15000 )
 		);
 		document.addEventListener( 'visibilitychange', refresh );

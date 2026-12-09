@@ -18,6 +18,7 @@ import {
 	Dropdown,
 	DateTimePicker,
 } from '@wordpress/components';
+import apiFetch from '@wordpress/api-fetch';
 import { useEffect, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 
@@ -267,6 +268,104 @@ function ReportingServer( { value, onChange } ) {
 	);
 }
 
+/**
+ * Game, game mode and map of a match. There can be thousands of games, so the game is found by typing its name.
+ *
+ * @param {Object}   props       Props.
+ * @param {Object}   props.meta  The match's details.
+ * @param {Function} props.patch Changes one detail.
+ * @return {Element} The fields.
+ */
+function GameFields( { meta, patch } ) {
+	const gameId = Number( meta?.clanbite_match_game ) || 0;
+	const [ options, setOptions ] = useState( [] );
+	const [ game, setGame ] = useState( null );
+	const search = ( text ) =>
+		apiFetch( {
+			path: `/clanbite/v1/games/search?q=${ encodeURIComponent(
+				text || ''
+			) }&limit=20`,
+		} )
+			.then( ( result ) =>
+				setOptions(
+					result.games.map( ( g ) => ( {
+						value: g.id,
+						label: g.name,
+					} ) )
+				)
+			)
+			.catch( () => {} );
+	useEffect( () => {
+		search( '' );
+	}, [] );
+	useEffect( () => {
+		if ( ! gameId ) {
+			setGame( null );
+			return;
+		}
+		apiFetch( {
+			path: `/clanbite/v1/games/search?include=${ gameId }`,
+		} )
+			.then( ( result ) => setGame( result.games[ 0 ] || null ) )
+			.catch( () => setGame( null ) );
+	}, [ gameId ] );
+	const all =
+		game && ! options.some( ( o ) => o.value === game.id )
+			? [ { value: game.id, label: game.name }, ...options ]
+			: options;
+	const list = ( items ) => [
+		{ value: '', label: __( 'Not set', 'clanbite' ) },
+		...items.map( ( value ) => ( { value, label: value } ) ),
+	];
+	return (
+		<>
+			<PanelRow>
+				<ComboboxControl
+					label={ __( 'Game', 'clanbite' ) }
+					value={ gameId || null }
+					options={ [
+						{ value: 0, label: __( 'Not set', 'clanbite' ) },
+						...all,
+					] }
+					onChange={ ( v ) => {
+						patch( 'clanbite_match_game', Number( v ) || 0 );
+						// A mode or map belongs to one game.
+						patch( 'clanbite_match_mode', '' );
+						patch( 'clanbite_match_map', '' );
+					} }
+					onFilterValueChange={ search }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+			</PanelRow>
+			{ game && game.modes.length > 0 && (
+				<PanelRow>
+					<SelectControl
+						label={ __( 'Game mode', 'clanbite' ) }
+						value={ meta?.clanbite_match_mode ?? '' }
+						options={ list( game.modes ) }
+						onChange={ ( v ) => patch( 'clanbite_match_mode', v ) }
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					/>
+				</PanelRow>
+			) }
+			{ game && game.maps.length > 0 && (
+				<PanelRow>
+					<SelectControl
+						label={ __( 'Map', 'clanbite' ) }
+						value={ meta?.clanbite_match_map ?? '' }
+						options={ list( game.maps ) }
+						onChange={ ( v ) => patch( 'clanbite_match_map', v ) }
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					/>
+				</PanelRow>
+			) }
+		</>
+	);
+}
+
 function MatchMetaFields() {
 	const [ meta, setMeta ] = useEntityProp(
 		'postType',
@@ -285,7 +384,6 @@ function MatchMetaFields() {
 	const homeScore = meta?.clanbite_match_home_score ?? 0;
 	const awayScore = meta?.clanbite_match_away_score ?? 0;
 	const venue = meta?.clanbite_match_venue ?? '';
-
 	return (
 		<>
 			<PanelRow>
@@ -391,6 +489,7 @@ function MatchMetaFields() {
 					__nextHasNoMarginBottom
 				/>
 			</PanelRow>
+			<GameFields meta={ meta } patch={ patch } />
 			<PanelRow>
 				<TextControl
 					label={ __( 'Venue', 'clanbite' ) }

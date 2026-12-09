@@ -17,8 +17,8 @@ $rows    = clanbite_matches_get_standings(
 	array(
 		'source'      => (string) ( $attributes['source'] ?? 'record' ),
 		'rank_by'     => (string) ( $attributes['rankBy'] ?? 'points' ),
-		'win_points'  => (int) ( $attributes['winPoints'] ?? 3 ),
-		'draw_points' => (int) ( $attributes['drawPoints'] ?? 1 ),
+		'win_points'  => (int) ( $attributes['winPoints'] ?? -1 ),
+		'draw_points' => (int) ( $attributes['drawPoints'] ?? -1 ),
 		// The editor shows every team, so the table has something in it before anybody has played.
 		'min_played'  => $preview ? 0 : (int) ( $attributes['minPlayed'] ?? 1 ),
 	)

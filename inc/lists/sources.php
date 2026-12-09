@@ -211,6 +211,14 @@ function clanbite_register_core_list_sources(): void {
 			'description' => __( 'Everyone in the community. Needs public player profiles.', 'clanbite' ),
 			'query'       => static fn( array $context ): array => clanbite_list_page_players( null, $context ),
 			'can_view'    => static fn(): bool => clanbite_list_can_view_all_players(),
+			'controls'    => class_exists( \Kernowdev\Clanbite\Extensions\Matches\Games::class ) ? array(
+				array(
+					'key'     => 'game',
+					'label'   => __( 'Only players of this game', 'clanbite' ),
+					'type'    => 'game',
+					'default' => '',
+				),
+			) : array(),
 			'variation'   => array(
 				array(
 					'name'        => 'newest-players',
@@ -370,6 +378,14 @@ function clanbite_register_core_list_sources(): void {
 			'label'       => __( 'All teams', 'clanbite' ),
 			'description' => __( 'Every published team.', 'clanbite' ),
 			'query'       => static fn( array $context ): array => clanbite_list_page_posts( 'clanbite_team', null, $context ),
+			'controls'    => class_exists( \Kernowdev\Clanbite\Extensions\Matches\Games::class ) ? array(
+				array(
+					'key'     => 'game',
+					'label'   => __( 'Only teams that play this game', 'clanbite' ),
+					'type'    => 'game',
+					'default' => '',
+				),
+			) : array(),
 			'variation'   => array(
 				array(
 					'name'        => 'team-directory',
@@ -425,3 +441,133 @@ function clanbite_register_core_list_sources(): void {
 	);
 }
 add_action( 'clanbite_register_list_sources', 'clanbite_register_core_list_sources' );
+
+
+/**
+ * The game a visitor asked for in the address (`?game=`, a game's address name or its number), or the game whose page is open.
+ *
+ * @since 1.14.0
+ *
+ * @return int Game ID, 0 for none.
+ */
+function clanbite_list_requested_game_id(): int {
+	if ( ! class_exists( \Kernowdev\Clanbite\Extensions\Matches\Games::class ) ) {
+		return 0;
+	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A read-only filter chosen in a search form.
+	$asked = isset( $_GET['game'] ) ? sanitize_title( wp_unslash( $_GET['game'] ) ) : '';
+	if ( '' !== $asked ) {
+		$game = \Kernowdev\Clanbite\Extensions\Matches\Games::get( ctype_digit( $asked ) ? (int) $asked : $asked );
+
+		return $game ? (int) $game['id'] : 0;
+	}
+	// A site with many games has a box to type a name in instead of a list.
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A read-only filter chosen in a search form.
+	$typed = isset( $_GET['game_search'] ) ? sanitize_text_field( wp_unslash( $_GET['game_search'] ) ) : '';
+	if ( '' !== $typed ) {
+		$found = \Kernowdev\Clanbite\Extensions\Matches\Games::find_by_name( $typed ) ?? ( \Kernowdev\Clanbite\Extensions\Matches\Games::search( $typed, 1 )[0] ?? null );
+
+		return $found ? (int) $found['id'] : 0;
+	}
+
+	return is_singular( 'clanbite_game' ) ? (int) get_queried_object_id() : 0;
+}
+
+/**
+ * What a visitor chose in the Team filter block (`?game=`, `?country=`), or the game whose page is open, narrows every list of teams
+ * and of players.
+ *
+ * @since 1.14.0
+ *
+ * @param mixed                $source_args Source settings.
+ * @param array<string, mixed> $args        List settings.
+ * @return array<string, string>
+ */
+function clanbite_list_teams_request_filters( $source_args, $args ): array {
+	$source_args = is_array( $source_args ) ? $source_args : array();
+	$source      = (string) ( $args['source'] ?? '' );
+	if ( ! in_array( $source, array( 'teams', 'players' ), true ) ) {
+		return $source_args;
+	}
+	$game = clanbite_list_requested_game_id();
+	if ( $game > 0 ) {
+		$source_args['game'] = (string) $game;
+	}
+	if ( 'teams' === $source ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- A read-only filter chosen in a search form.
+		$country = isset( $_GET['country'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_GET['country'] ) ) ) : '';
+		if ( '' !== $country && function_exists( 'clanbite_players_get_countries' ) && isset( clanbite_players_get_countries()[ $country ] ) ) {
+			$source_args['country'] = $country;
+		}
+	}
+
+	return $source_args;
+}
+add_filter( 'clanbite_list_source_args', 'clanbite_list_teams_request_filters', 10, 2 );
+
+/**
+ * Apply the game and country of a list of teams to its query.
+ *
+ * @since 1.14.0
+ *
+ * @param mixed                $query   `WP_Query` arguments.
+ * @param array<string, mixed> $context Query context.
+ * @return array<string, mixed>
+ */
+function clanbite_list_teams_query_filters( $query, $context ): array {
+	$query = is_array( $query ) ? $query : array();
+	if ( 'teams' !== ( $context['source'] ?? '' ) ) {
+		return $query;
+	}
+	$args = (array) ( $context['args'] ?? array() );
+	$meta = array();
+	if ( absint( $args['game'] ?? 0 ) > 0 ) {
+		$meta[] = array(
+			'key'   => 'clanbite_team_game',
+			'value' => absint( $args['game'] ),
+		);
+	}
+	if ( ! empty( $args['country'] ) ) {
+		$meta[] = array(
+			'key'   => 'clanbite_team_country',
+			'value' => strtoupper( sanitize_text_field( (string) $args['country'] ) ),
+		);
+	}
+	if ( array() !== $meta ) {
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A short, indexed lookup on two team details.
+		$query['meta_query'] = array_merge( array( 'relation' => 'AND' ), (array) ( $query['meta_query'] ?? array() ), $meta );
+	}
+
+	return $query;
+}
+add_filter( 'clanbite_list_post_query_args', 'clanbite_list_teams_query_filters', 10, 2 );
+
+/**
+ * Apply the game of a list of players to its query.
+ *
+ * @since 1.14.0
+ *
+ * @param mixed                $query   `WP_User_Query` arguments.
+ * @param array<string, mixed> $context Query context.
+ * @return array<string, mixed>
+ */
+function clanbite_list_players_query_filters( $query, $context ): array {
+	$query = is_array( $query ) ? $query : array();
+	$game  = absint( ( (array) ( $context['args'] ?? array() ) )['game'] ?? 0 );
+	if ( 'players' === ( $context['source'] ?? '' ) && $game > 0 ) {
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A single indexed lookup on the player's games.
+		$query['meta_query'] = array_merge(
+			array( 'relation' => 'AND' ),
+			(array) ( $query['meta_query'] ?? array() ),
+			array(
+				array(
+					'key'   => 'clanbite_player_game',
+					'value' => $game,
+				),
+			)
+		);
+	}
+
+	return $query;
+}
+add_filter( 'clanbite_list_user_query_args', 'clanbite_list_players_query_filters', 10, 2 );

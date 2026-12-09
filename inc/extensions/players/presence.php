@@ -39,6 +39,8 @@ function clanbite_players_touch_last_active(): void {
 	// The meta is already cached with the user, so a request inside the five minutes costs no query.
 	if ( time() - (int) get_user_meta( $user_id, CLANBITE_LAST_ACTIVE_META, true ) >= 5 * MINUTE_IN_SECONDS ) {
 		update_user_meta( $user_id, CLANBITE_LAST_ACTIVE_META, time() );
+		// Pages already open show the dot at once, and keep it for as long as this visit counts.
+		clanbite_players_signal_presence( $user_id, 'online' );
 	}
 }
 add_action( 'template_redirect', 'clanbite_players_touch_last_active' );
@@ -53,6 +55,7 @@ add_action( 'template_redirect', 'clanbite_players_touch_last_active' );
  */
 function clanbite_players_forget_last_active( $user_id ): void {
 	delete_user_meta( (int) $user_id, CLANBITE_LAST_ACTIVE_META );
+	clanbite_players_signal_presence( (int) $user_id, 'offline' );
 }
 add_action( 'wp_logout', 'clanbite_players_forget_last_active' );
 
@@ -231,6 +234,29 @@ function clanbite_avatar_shows_online( array $args, int $user_id ): bool {
 }
 
 /**
+ * Whether one avatar carries the parts of the online indicator, so it can switch on and off while the page is open.
+ *
+ * Unlike {@see clanbite_avatar_shows_online()} this does not depend on the player being online right now.
+ *
+ * @since 1.14.0
+ *
+ * @param array<string, mixed> $args    Avatar arguments.
+ * @param int                  $user_id Player.
+ * @return bool
+ */
+function clanbite_avatar_can_track_online( array $args, int $user_id ): bool {
+	if ( 'player' !== ( $args['type'] ?? '' ) || false === ( $args['show_online'] ?? null ) ) {
+		return false;
+	}
+	// The viewer's own menu would always say they are online.
+	if ( null === ( $args['show_online'] ?? null ) && 'user_nav' === ( $args['context'] ?? '' ) ) {
+		return false;
+	}
+
+	return clanbite_players_online_trackable( $user_id, (int) ( $args['viewer_id'] ?? get_current_user_id() ) );
+}
+
+/**
  * Tell live-updating avatars (feed and forums) whether each author is online.
  *
  * Add-ons send authors to the browser with an `avatar_badge` object, which their avatars read.
@@ -292,3 +318,66 @@ function clanbite_register_presence_sources(): void {
 	);
 }
 add_action( 'clanbite_register_list_sources', 'clanbite_register_presence_sources' );
+
+/**
+ * How many seconds a visit counts as being online (the same window avatars use).
+ *
+ * @since 1.14.0
+ *
+ * @return int
+ */
+function clanbite_players_online_window_seconds(): int {
+	// phpcs:ignore WordPress.NamingConventions.ValidHookName -- Documented where it is first applied, in clanbite_players_is_online_to().
+	return max( 5, (int) apply_filters( 'clanbite_players_online_window', 15 ) ) * MINUTE_IN_SECONDS;
+}
+
+/**
+ * Whether this viewer may be told when a player comes online or goes offline: the indicator is on, and the player's own choice
+ * ("Who can see when you are online") includes the viewer. It says nothing about whether the player is online right now.
+ *
+ * @since 1.14.0
+ *
+ * @param int      $user_id   Player.
+ * @param int|null $viewer_id Person looking (0 when signed out). Default: the current user.
+ * @return bool
+ */
+function clanbite_players_online_trackable( int $user_id, ?int $viewer_id = null ): bool {
+	if ( $user_id < 1 || 'off' === clanbite_players_online_indicator_style() ) {
+		return false;
+	}
+	$viewer_id  = null === $viewer_id ? get_current_user_id() : $viewer_id;
+	$visibility = clanbite_players_get_online_visibility( $user_id );
+
+	return 'only_me' !== $visibility && clanbite_players_viewer_in_audience( $visibility, $user_id, $viewer_id );
+}
+
+/**
+ * Tell the people who may see it that a player came online or went offline (Clanbite realtime).
+ *
+ * Only members of the player's chosen audience may listen to the channel, and nothing is sent for "only me".
+ *
+ * @since 1.14.0
+ *
+ * @param int    $user_id Player.
+ * @param string $event   `online` or `offline`.
+ * @return void
+ */
+function clanbite_players_signal_presence( int $user_id, string $event ): void {
+	if ( ! function_exists( 'clanbite_realtime_publish' ) || 'only_me' === clanbite_players_get_online_visibility( $user_id ) || 'off' === clanbite_players_online_indicator_style() ) {
+		return;
+	}
+	clanbite_realtime_publish( 'clanbite.presence.' . $user_id, $event, array( 'ttl' => 'online' === $event ? clanbite_players_online_window_seconds() : 0 ) );
+}
+
+add_action(
+	'clanbite_register_realtime_channels',
+	static function (): void {
+		clanbite_register_realtime_channel(
+			'clanbite.presence.{user_id}',
+			array(
+				'label'     => __( 'A player came online or went offline (only for people the player lets see it).', 'clanbite' ),
+				'authorize' => static fn( int $viewer_id, array $params ): bool => clanbite_players_online_trackable( absint( $params['user_id'] ?? 0 ), $viewer_id ),
+			)
+		);
+	}
+);

@@ -5,7 +5,7 @@
  * settings look and behave the same.
  *
  * A field is `{ key, type, label, help, options, min, max, placeholder, when }`. `type` is `text` (default), `textarea`,
- * `id` (a whole number, empty for 0), `toggle`, `select` or `range`. `when` shows the field only while other attributes
+ * `id` (a whole number, empty for 0), `game` (search for a game; stores its ID), `toggle`, `select` or `range`. `when` shows the field only while other attributes
  * match: `{ display: 'list' }` or `{ display: [ 'list', 'form' ] }`.
  */
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
@@ -18,6 +18,7 @@ import {
 	RangeControl,
 } from '@wordpress/components';
 import { ServerPreview } from './server-preview';
+import { GameControl } from './game-control';
 
 const matches = ( when, attributes ) =>
 	Object.entries( when || {} ).every( ( [ key, expected ] ) =>
@@ -30,6 +31,16 @@ function Field( { field, attributes, setAttributes } ) {
 	const set = ( next ) => setAttributes( { [ key ]: next } );
 	const shared = { label, help, __nextHasNoMarginBottom: true };
 
+	if ( type === 'game' ) {
+		return (
+			<GameControl
+				label={ label }
+				help={ help }
+				value={ Number( value ) || 0 }
+				onChange={ set }
+			/>
+		);
+	}
 	if ( type === 'toggle' ) {
 		return (
 			<ToggleControl

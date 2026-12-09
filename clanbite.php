@@ -3,7 +3,7 @@
  * Plugin Name: Clanbite: Gaming Clan & Esports Team Website
  * Plugin URI: https://clanbite.com
  * Description: Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
- * Version: 1.13.1
+ * Version: 1.14.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -73,7 +73,7 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.13.1';
+	public const VERSION = '1.14.0';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
@@ -721,6 +721,73 @@ final class Main {
 			$this->url . 'assets/dist/js/clanbite-copy-text.js',
 			array( 'clanbite-components' ),
 			$this->asset_version( 'assets/dist/js/clanbite-copy-text.js' ),
+			true
+		);
+
+		// Realtime (clanbite.realtime.subscribe): the browser half of inc/realtime.php; a transport adapter supplies the connection.
+		wp_register_script(
+			'clanbite-realtime',
+			$this->url . 'assets/dist/js/clanbite-realtime.js',
+			array( 'wp-hooks' ),
+			$this->asset_version( 'assets/dist/js/clanbite-realtime.js' ),
+			true
+		);
+
+		// Live avatars and covers (inc/realtime-media.php): swaps a picture when its owner changes it.
+		wp_register_script(
+			'clanbite-live-media',
+			$this->url . 'assets/dist/js/clanbite-live-media.js',
+			array( 'wp-hooks', 'clanbite-realtime' ),
+			$this->asset_version( 'assets/dist/js/clanbite-live-media.js' ),
+			true
+		);
+		wp_add_inline_script( 'clanbite-live-media', 'window.clanbiteLiveMedia = ' . wp_json_encode( array( 'rest' => esc_url_raw( rest_url( 'clanbite/v1/' ) ) ) ) . ';', 'before' );
+
+		// "Someone is typing…" for any text field (clanbite.typing.bind), through a server route so a name cannot be forged.
+		wp_register_script(
+			'clanbite-typing',
+			$this->url . 'assets/dist/js/clanbite-typing.js',
+			array( 'wp-hooks', 'wp-i18n', 'clanbite-realtime' ),
+			$this->asset_version( 'assets/dist/js/clanbite-typing.js' ),
+			true
+		);
+		wp_register_style( 'clanbite-typing', $this->url . 'assets/dist/css/clanbite-typing.css', array(), $this->asset_version( 'assets/dist/css/clanbite-typing.css' ) );
+		wp_add_inline_script(
+			'clanbite-typing',
+			'window.clanbiteTyping = ' . wp_json_encode(
+				array(
+					'rest'  => esc_url_raw( rest_url( 'clanbite/v1/' ) ),
+					'nonce' => wp_create_nonce( 'wp_rest' ),
+				)
+			) . ';',
+			'before'
+		);
+
+		// Live counts in navigation (the team nav's Messages tab).
+		wp_register_script(
+			'clanbite-live-nav',
+			$this->url . 'assets/dist/js/clanbite-live-nav.js',
+			array( 'wp-hooks', 'clanbite-realtime' ),
+			$this->asset_version( 'assets/dist/js/clanbite-live-nav.js' ),
+			true
+		);
+		wp_add_inline_script(
+			'clanbite-live-nav',
+			'window.clanbiteLiveNav = ' . wp_json_encode(
+				array(
+					'rest'  => esc_url_raw( rest_url( 'clanbite/v1/' ) ),
+					'nonce' => wp_create_nonce( 'wp_rest' ),
+				)
+			) . ';',
+			'before'
+		);
+
+		// "Something new, refresh" prompts for feeds, topics and tickets (inc/realtime.php).
+		wp_register_script(
+			'clanbite-live-refresh',
+			$this->url . 'assets/dist/js/clanbite-live-refresh.js',
+			array( 'wp-hooks', 'wp-i18n', 'clanbite-realtime', 'clanbite-toasts' ),
+			$this->asset_version( 'assets/dist/js/clanbite-live-refresh.js' ),
 			true
 		);
 

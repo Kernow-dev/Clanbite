@@ -16,6 +16,9 @@ if ( ! is_user_logged_in() ) {
 // Action results ("Friend request accepted", "Action failed") appear as shared Clanbite popups.
 clanbite_enqueue_toasts();
 
+// Instant delivery when the site has a realtime transport (a no-op otherwise: the bell then polls).
+clanbite_enqueue_realtime();
+
 // The shared popup lifecycle client (hooks `clanbite.popup.toggled` / `clanbite.popup.shouldOpen`).
 clanbite_enqueue_component( 'popups' );
 

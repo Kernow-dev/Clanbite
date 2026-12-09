@@ -1,0 +1,129 @@
+== Changelog: 1.8.1 and earlier ==
+
+Newer releases are listed in readme.txt.
+
+= 1.8.1 - 2026-11-26 =
+* Changed: a new Clanbite logo, with a simpler admin menu icon that stays clear at small sizes.
+* Changed: the settings screen header shows the new logo, which includes the name, in place of the separate title.
+* Fixed: when several requests arrived together after an update, each could check the add-ons at once, so an add-on being turned back on could run its activation steps more than once.
+
+= 1.8.0 - 2026-11-25 =
+* New: Clanbite can run the Clanbite Support Desk add-on (a private support desk with tickets, support staff and purchase-based support).
+
+= 1.7.1 - 2026-11-25 =
+* Important, if you use Clanbite add-ons and are updating from 1.6.10 or earlier: install the free Clanbite Add-on Manager (1.0.1 or later on PHP 8.2 or 8.3) from https://clanbite.com/add-on-manager/ **before** updating, or your add-ons will stop receiving updates until you do.
+* Changed: Clanbite now works on PHP 8.2 or later (1.7.0 needed PHP 8.4), so sites on PHP 8.2 and 8.3 can get the security fixes in 1.7.0. Some add-on releases still need PHP 8.4.
+* Changed: added answers about requirements, privacy and reporting security problems to the FAQ, and filled in the changelog.
+
+= 1.7.0 - 2026-11-25 =
+* Important, if you use Clanbite add-ons: install the free Clanbite Add-on Manager from https://clanbite.com/add-on-manager/ **before** updating, or your add-ons will stop receiving updates until you do. Your licence activation is kept.
+* Changed: installing, licensing and updating add-ons has been removed from Clanbite, as WordPress.org does not allow a directory plugin to install or update plugins from another server. The Licence tab now comes from the Add-on Manager, and Clanbite no longer contacts the add-on server.
+* For developers: the licence and updater code has moved to the Add-on Manager. Its `clanbite_*` functions, hooks and `clanbite/v1/admin/license` routes are only available while the manager is active, and the `Kernowdev\Clanbite\Updates` classes no longer exist. The add-on compatibility classes are now in `Kernowdev\Clanbite\Compat`.
+* Changed: connections with other Clanbite sites (two-way team challenges and match listings) are now off until a site administrator turns on "Connect with other Clanbite sites" under Clanbite → Settings → General. If you used them, turn it on after updating.
+* Changed: the challenge form only looks up another site when the challenger chooses "Look up team" or sends the challenge, and explains what that does.
+* Security: events, including players' "Only me" events, could be read through the WordPress REST API (`/wp/v2/clanbite_event`) without signing in. That route is now limited to users who can edit other people's content.
+* Security: match visibility now also applies to WordPress REST and search, match pages, archives, feeds, link previews and sitemaps. Restricted matches could be read through these.
+* Security: events in request-to-join and invite-only groups are only for the group, even if marked Public, including their RSVPs and attendee lists; banned players cannot see a group's events (needs the matching Clanbite Social Kit update).
+* Security: event list totals and searches no longer count events the viewer cannot see.
+* Fixed: turning scheduled events off for a team or group did not stay off.
+* Fixed: the tabs on the front-end team management screen did not work, because their script was missing from the plugin package.
+* New: team admins can invite players at any time from the Roster tab of the team management screen: search by name or username, send an invitation, and see who has not replied yet. Needs the Notifications extension.
+* Changed: an invitation can no longer be accepted once its sender may no longer invite or the team has turned invitations off. On one-team sites it waits until the player has left their other team.
+* Fixed: after declining an invitation, a player could not be invited again by the same person.
+* Fixed: a player who turned team invites off could still be found and invited.
+* Fixed: a team that turned challenges off kept accepting them.
+* Security: team admins and editors can no longer change a team's author, status, address, password, parent or publish date, through the REST API, wp-admin or any other route. Please update.
+* Security: stored team roster roles can no longer be edited through WordPress' custom field permissions.
+* Security: the team manage screen can only change or remove people already on the roster; new members join by accepting an invitation. Teams site admins can still add people, and developers can use the `clanbite_team_manage_can_add_member_directly` filter.
+* Security: turning off front-end editing for a team now also applies to team owners whose WordPress role (such as Author) previously kept access through the REST API and wp-admin.
+* Changed: Clanbite now requires PHP 8.4 or later.
+* Fixed: the Player settings block in the block inserter had no icon like the other blocks.
+* New: shared skeleton loaders. `clanbite_render_skeleton()` (and `clanbite.skeletons.render()` in the browser) draws loading placeholders for avatars, lines, text, blocks, list items and cards with one look, themed through `--clanbite-skeleton-*` CSS properties and extended with `clanbite_register_skeleton()`. The avatar skeleton matches the real avatar's size and shape. A `clanbite-skeleton-surface` class gives images the same shimmer while they load. The event calendar's month, week, day and list loading placeholders now use them too, so the whole plugin family shares one loading look.
+* Fixed: the “Developers” button in the Clanbite admin header opened the main website instead of the developer documentation (developer.clanbite.com).
+* Changed: the whole notification in the bell dropdown and on the notifications page is now clickable, not just its title. Keyboard focus, middle-click and “mark as read” work as before.
+* Changed: built with the latest WordPress build tools.
+
+= 1.6.10 - 2026-11-21 =
+* Changed: every script and stylesheet the plugin serves is now built with `@wordpress/scripts` and minified for production (smaller downloads, same behaviour); no setting or API changes.
+
+= 1.6.9 - 2026-11-20 =
+* Fixed: a notification bell on a page left open for a long time (or after the nonce expired) kept failing with 403 errors until the page was reloaded. It now asks WordPress for a fresh nonce and carries on, and stops asking when the visitor is signed out.
+
+= 1.6.8 - 2026-11-19 =
+* Fixed: the 1.6.7 package could not load (a development file its autoloader listed was missing), which caused a critical error on update. This release is built with production dependencies only. No other changes.
+
+= 1.6.7 - 2026-11-19 =
+* Changed: every stored name that still used the old `cp_` prefix (extension slugs, the group post type, meta keys, options and the add-ons' tables) now uses `clanbite_`. A one-time upgrade moves existing data across; nothing needs doing by hand. Add-ons that read the old names must update. The player Events page now picks an event with `?clanbite_event_view=`, and the event-post visibility filter is `clanbite_event_post_viewer_can_see`.
+* Improved: blocks now look like the front end in the block editor (server-rendered previews with sample content where a site has none).
+* Maintenance: the developer-docs workflow is pinned to a reviewed commit, passes only the secrets it needs, and a manual republish now requires a published release tag.
+
+= 1.6.6 - 2026-11-18 =
+* New: the official Clanbite Shop add-on is recognised as a first-party extension (`clanbite_shop`).
+
+= 1.6.5 - 2026-11-17 =
+* Fix: block stylesheets (of Clanbite and every add-on) are now versioned by their build time, so a browser or CDN that cached the old CSS loads the new one after an update.
+
+= 1.6.4 =
+* New: players can create their own events and invite friends. Each event has a privacy setting: Anyone, Friends or Only me. Invited friends get a notification and can RSVP; the player's Events tab shows their own calendar (events they created or were invited to) and, to visitors, only the events their privacy setting allows.
+* Settings: a new **Events** tab holds everything for events: the on/off switch (was under General), "Let players create their own events", and the Events tab toggles for player, team and group profiles (were on the Players, Teams and Groups tabs). Your existing values are carried over.
+* Settings: "Enable team ranks" and the rank status-update switch now live only under Ranks (the duplicate switch on the Players tab is gone).
+* Fix: open popups (reaction tooltips and pickers, post and share menus) move into the browser's top layer so no post, card or avatar can cover or clip them.
+
+= 1.6.3 - 2026-11-17 =
+* Players can choose which part of their avatar and cover image is shown: in Player settings → Profile, "Set avatar" and "Set cover image" open a popup where you choose an image, drag the focal point, zoom, reset the position or remove the image to go back to the default. The avatar is cut to the chosen square (the original is kept so you can reposition it later). Developers can add their own controls to the popup (see the README).
+* Components registry: avatars, popups, clipboard, relative time and the extensions' own pieces (reactions, @mentions) are registered once and used by every extension, so third parties change them in one place. See the README (clanbite_register_component(), clanbite_render_component(), window.clanbite.components).
+* Avatars carry where they are shown (a class such as is-forum or is-social-feed) and who is looking, for per-surface styling and filters (clanbite_avatar_args).
+* Popups share one lifecycle: clanbite.popup.toggled and clanbite.popup.shouldOpen now cover the user menu, notification bell, challenge dialog and the feed and forum menus and pickers.
+* Relative time ("5 minutes ago") is built in one place with a filter (clanbite_human_time_ago).
+* Social links on player profiles show the correct icons again (Steam, Facebook, X, Instagram, Discord, TikTok, Bluesky, Reddit, Mastodon).
+* Fix: the avatar saved from the position popup is shown correctly instead of an older cached picture.
+* Fix: the XP ring around a hexagon avatar starts at the top (12 o'clock) instead of at the left of the top corner, and no longer animates on page load.
+* Fix: avatars no longer cover popups that open above them (reaction tooltips over the friends card).
+* Fix: the player notifications page layout (the "Mark all as read" button and each notification) is no longer broken by stray paragraphs.
+
+= 1.6.2 - 2026-11-16 =
+* Notifications now show the same avatar as the rest of the site (shape, XP ring and rank badge), in the bell and on the notifications page.
+
+= 1.6.1 - 2026-11-16 =
+* Fixes: the "After signing in, send members to" setting now works with the normal login form (it was ignored because the form always sends the dashboard address). Settings that move members after sign-in leave a destination chosen by another plugin alone, and updating Clanbite no longer reruns the one-time post-type migration.
+
+= 1.6.0 - 2026-11-15 =
+* Install add-ons from the Licence tab: it lists every add-on your licence includes (and the free ones, even without a licence) with Install and Activate buttons, so there is nothing to download by hand. Packages are checked and signed like updates.
+* New setting under Clanbite → General → Login: send members to the dashboard, the home page or a custom page after they sign in.
+* A tidier Licence tab, and updates that no longer show a "not tested with your version of WordPress" warning when the add-on is tested with your WordPress release line.
+* Free add-ons can be updated without a licence.
+* Add-on updates: Clanbite add-ons that carry a licence can now be updated from Plugins → Updates. Enter your licence key under Clanbite → Settings → Licence, or use the Activate link under the add-on on the Plugins screen. Updates are checked against your licence, verified before they install, and only offered when they work with your version of Clanbite.
+* Add-on safety guard: if an add-on declares that it cannot run on the installed Clanbite, Clanbite switches it off with a notice instead of letting it break the site, and switches it back on once it is compatible.
+
+= 1.5.0 - 2026-11-13 =
+* New shared popups ("toasts") for every Clanbite extension: one position, length and look. Settings under Notifications → Popups: on/off, position (six corners), how long they stay (a preset or your own number of seconds), pause when hovered, and a countdown bar that fills as a popup nears expiry. Developers use `clanbite.toasts.show()`; everything is filterable (`clanbite.toasts.*` in the browser, `clanbite_toast_*` in PHP).
+* The notification bell and the player settings screen now use the shared popups.
+* New Messages sub-tab on each extension's settings tab (Teams → Messages, Ranks → Messages, …): customise the wording of notifications, popups and automatic posts. Teams, Events and the player settings popups are included; extensions register their own with `clanbite_register_message()` (see README).
+* Admin: dropdown labels are sentence case like the rest of the screen, and the settings code documentation was completed.
+
+= 1.4.0 - 2026-11-13 =
+* Redesigned Clanbite → Settings to match the WordPress admin: full-width header with tabs, white cards, native buttons, toggles and modals, a responsive layout, and a save confirmation that stays in view.
+* New sub-navigation for every settings tab, for extensions to add their own views: `clanbite_register_admin_sub_tab()` and the `clanbite_admin_rest_sub_tabs` filter (see README).
+* The Clanbite menu icon now follows the admin colour scheme (hover, active and custom schemes).
+* Player avatars carry `data-clanbite-avatar-type` and `data-clanbite-avatar-id`, so the Ranks extension can update the ring and badge without a page refresh.
+
+= 1.3.0 - 2026-11-12 =
+* Tested up to WordPress 7.1.
+* New shared avatar system: shaped frame (circle, square, hexagon), XP progress ring and level badge, filterable with `clanbite_avatar_data`.
+* New shared form layout (`clanbite-forms`) for team and group management; fixes for the team cover and profile header on dark themes.
+* Shared button variant `clanbite-button--plain`.
+
+= 1.2.0 - 2026-07-17 =
+* New: each Clanbite block has its own icon in the block editor.
+* Changed: reworked block styles around shared styles for common parts such as buttons, avatars and covers, with a documented design system.
+
+= 1.1.0 - 2026-05-22 =
+* WordPress 7.0 compatibility verified.
+* Added PHP 8.2+ and WordPress 6.7+ requirements validation.
+* Fixed block category duplication prevention.
+* Improved extension version comparison safety.
+* Enhanced code documentation and error handling.
+
+= 1.0.0 =
+* Initial WordPress.org release.
+* Unified maintenance step and database schema versioning for new installs.

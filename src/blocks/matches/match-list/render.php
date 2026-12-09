@@ -28,6 +28,11 @@ if ( 0 === (int) ( $attributes['teamId'] ?? 0 ) && $team_qv > 0 ) {
 	$attributes['teamId'] = $team_qv;
 }
 
+// On a game's own page the list is that game's matches.
+if ( 0 === (int) ( $attributes['gameId'] ?? 0 ) && is_singular( 'clanbite_game' ) ) {
+	$attributes['gameId'] = (int) get_queried_object_id();
+}
+
 $markup = $extension->render_list_block_markup( $attributes );
 
 /**

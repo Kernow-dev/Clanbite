@@ -187,12 +187,14 @@ function clanbite_list_allowed_html(): array {
 		$allowed[ $tag ] = array_merge(
 			(array) ( $allowed[ $tag ] ?? array() ),
 			array(
-				'class'                     => true,
-				'style'                     => true,
-				'title'                     => true,
-				'aria-hidden'               => true,
-				'data-clanbite-avatar-type' => true,
-				'data-clanbite-avatar-id'   => true,
+				'class'                        => true,
+				'style'                        => true,
+				'title'                        => true,
+				'aria-hidden'                  => true,
+				'data-clanbite-avatar-type'    => true,
+				'data-clanbite-avatar-id'      => true,
+				'data-clanbite-avatar-size'    => true,
+				'data-clanbite-avatar-context' => true,
 			)
 		);
 	}
@@ -442,6 +444,18 @@ function clanbite_render_list( string $type, array $raw, ?\WP_Block $block = nul
 	if ( ! $source || $type !== $source['type'] ) {
 		return '';
 	}
+
+	/**
+	 * Filters a list's source settings for this request, before the list is built and its load-more request signed. A filter form
+	 * such as the Team filter block adds what the visitor chose here, so every page of the list follows it.
+	 *
+	 * @since 1.14.0
+	 *
+	 * @param array<string, string> $source_args The block's source settings.
+	 * @param array<string, mixed>  $args        The list's settings.
+	 * @param string                $type        `player`, `team` or `group`.
+	 */
+	$args['sourceArgs'] = clanbite_list_sanitize_args( array( 'sourceArgs' => (array) apply_filters( 'clanbite_list_source_args', $args['sourceArgs'], $args, $type ) ), $type )['sourceArgs'];
 
 	$preview   = clanbite_is_editor_preview();
 	$viewer_id = get_current_user_id();

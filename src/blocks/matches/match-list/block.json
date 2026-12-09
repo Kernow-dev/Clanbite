@@ -49,6 +49,10 @@
 		"order": {
 			"type": "string",
 			"default": "asc"
+		},
+		"gameId": {
+			"type": "number",
+			"default": 0
 		}
 	},
 	"editorScript": "file:./index.js",

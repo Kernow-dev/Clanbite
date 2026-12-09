@@ -23,8 +23,10 @@ module.exports = {
 		),
 		'css/clanbite-skeleton': src( 'css/clanbite-skeleton.css' ),
 		'css/clanbite-toasts': src( 'css/clanbite-toasts.css' ),
+		'css/clanbite-typing': src( 'css/clanbite-typing.css' ),
 		'css/clanbite-tokens': src( 'css/clanbite-tokens.css' ),
 		'js/admin/match-sources': src( 'js/admin/match-sources.js' ),
+		'js/admin/games': src( 'js/admin/games.js' ),
 		'js/admin/team-options-editor': src(
 			'js/admin/team-options-editor.js'
 		),
@@ -41,6 +43,11 @@ module.exports = {
 		'js/clanbite-image-upload': src( 'js/clanbite-image-upload.js' ),
 		'js/clanbite-popups': src( 'js/clanbite-popups.js' ),
 		'js/clanbite-skeleton': src( 'js/clanbite-skeleton.js' ),
+		'js/clanbite-realtime': src( 'js/clanbite-realtime.js' ),
+		'js/clanbite-live-media': src( 'js/clanbite-live-media.js' ),
+		'js/clanbite-live-refresh': src( 'js/clanbite-live-refresh.js' ),
+		'js/clanbite-live-nav': src( 'js/clanbite-live-nav.js' ),
+		'js/clanbite-typing': src( 'js/clanbite-typing.js' ),
 		'js/clanbite-toasts': src( 'js/clanbite-toasts.js' ),
 		'clanbite-admin': path.resolve( __dirname, 'src', 'admin', 'index.js' ),
 	},

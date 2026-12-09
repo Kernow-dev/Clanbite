@@ -199,6 +199,7 @@
 	}
 
 	&__composer,
+	&__request,
 	&__proposal-form {
 		display: grid;
 		gap: 0.5rem;
@@ -223,4 +224,12 @@
 		gap: 0.5rem;
 		margin-top: 1rem;
 	}
+}
+
+// "Sam is typing…" above the message box.
+.clanbite-messages__typing {
+	min-height: 1.2em;
+	margin: 0.25rem 0;
+	font-size: 0.85rem;
+	opacity: 0.75;
 }

@@ -67,16 +67,27 @@ $roster  = static function ( int $team ): array {
 
 	return $players;
 };
-$button  = static function ( string $label, string $type, string $side = '', string $style = 'ghost', string $extra = '' ): void {
+$sport   = function_exists( 'clanbite_get_active_sport' ) ? clanbite_get_active_sport( $match_id ) : array();
+$actions = (array) ( $sport['actions'] ?? array() );
+$period  = (array) ( $sport['period'] ?? array( 'singular' => __( 'Round', 'clanbite' ) ) );
+$button  = static function ( string $label, string $type, string $side = '', string $style = 'ghost', string $extra = '', ?int $points = null ): void {
 	printf(
-		'<button type="button" class="wp-element-button clanbite-button clanbite-button--%s %s" data-type="%s" data-side="%s">%s</button>',
+		'<button type="button" class="wp-element-button clanbite-button clanbite-button--%s %s" data-type="%s" data-side="%s"%s>%s</button>',
 		esc_attr( $style ),
 		esc_attr( $extra ),
 		esc_attr( $type ),
 		esc_attr( $side ),
+		null === $points ? '' : ' data-points="' . esc_attr( (string) $points ) . '"',
 		esc_html( $label )
 	);
 };
+// The tap value field is only needed when a scoring button has no fixed worth.
+$needs_points = false;
+foreach ( $actions as $action ) {
+	if ( 'score' === $action['kind'] && ! isset( $action['points'] ) ) {
+		$needs_points = true;
+	}
+}
 $last    = $view['events'] ? (int) ( end( $view['events'] )['id'] ?? 0 ) : 0;
 $wrapper = get_block_wrapper_attributes(
 	array(
@@ -110,7 +121,13 @@ $wrapper = get_block_wrapper_attributes(
 				<fieldset class="clanbite-match-scorer__side">
 					<legend><?php echo esc_html( $view['teams'][ $side ]['name'] ); ?></legend>
 					<output class="clanbite-match-scorer__score" data-score="<?php echo esc_attr( $side ); ?>"><?php echo esc_html( (string) $view['score'][ $side ] ); ?></output>
-					<?php $button( __( '+ Score', 'clanbite' ), 'score', $side, 'primary', 'clanbite-match-scorer__big' ); ?>
+					<?php
+					foreach ( $actions as $action ) {
+						if ( ! empty( $action['primary'] ) ) {
+							$button( (string) $action['label'], (string) $action['type'], $side, 'primary', 'clanbite-match-scorer__big', $action['points'] ?? null );
+						}
+					}
+					?>
 					<?php $players = $roster( (int) $view['teams'][ $side ]['id'] ); ?>
 					<?php if ( $players ) : ?>
 						<label><span><?php esc_html_e( 'Player (optional)', 'clanbite' ); ?></span>
@@ -124,17 +141,21 @@ $wrapper = get_block_wrapper_attributes(
 					<?php endif; ?>
 					<div class="clanbite-match-scorer__row">
 						<?php
-						$button( __( 'Kill', 'clanbite' ), 'kill', $side );
-						$button( __( 'Objective', 'clanbite' ), 'objective', $side );
-						$button( __( 'Penalty', 'clanbite' ), 'penalty', $side );
+						foreach ( $actions as $action ) {
+							if ( empty( $action['primary'] ) ) {
+								$button( (string) $action['label'], (string) $action['type'], $side, 'ghost', '', $action['points'] ?? null );
+							}
+						}
 						?>
 					</div>
 				</fieldset>
 			<?php endforeach; ?>
 		</div>
 		<div class="clanbite-match-scorer__row">
-			<label><span><?php esc_html_e( 'Points per tap', 'clanbite' ); ?></span><input type="number" data-field="points" value="1" min="-1000" max="1000" step="1" inputmode="numeric" /></label>
-			<label><span><?php esc_html_e( 'Round (optional)', 'clanbite' ); ?></span><input type="number" data-field="period" min="1" max="999" step="1" inputmode="numeric" /></label>
+			<?php if ( $needs_points ) : ?>
+				<label><span><?php esc_html_e( 'Points per tap', 'clanbite' ); ?></span><input type="number" data-field="points" value="1" min="-1000" max="1000" step="1" inputmode="numeric" /></label>
+			<?php endif; ?>
+			<label><span><?php echo esc_html( sprintf( /* translators: %s: Round, Half or Quarter. */ __( '%s (optional)', 'clanbite' ), (string) $period['singular'] ) ); ?></span><input type="number" data-field="period" min="1" max="999" step="1" inputmode="numeric" /></label>
 		</div>
 		<div class="clanbite-match-scorer__row">
 			<label class="clanbite-match-scorer__note"><span><?php esc_html_e( 'Note', 'clanbite' ); ?></span><input type="text" data-field="label" maxlength="120" /></label>
@@ -142,7 +163,7 @@ $wrapper = get_block_wrapper_attributes(
 		</div>
 		<div class="clanbite-match-scorer__row">
 			<?php
-			$button( __( 'End round', 'clanbite' ), 'period_end' );
+			$button( sprintf( /* translators: %s: Round, Half or Quarter. */ __( 'End %s', 'clanbite' ), strtolower( (string) $period['singular'] ) ), 'period_end' );
 			$button( __( 'Pause', 'clanbite' ), 'pause', '', 'ghost', 'clanbite-match-scorer__pause' );
 			$button( __( 'Resume', 'clanbite' ), 'resume', '', 'primary', 'clanbite-match-scorer__resume' );
 			$button( __( 'Undo last', 'clanbite' ), 'undo' );

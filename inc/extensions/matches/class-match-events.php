@@ -162,6 +162,21 @@ final class Match_Events {
 			),
 		);
 
+		// Every sport profile's scorer buttons are event types too, so what one sport recorded stays readable after the site changes sport.
+		if ( function_exists( 'clanbite_get_sports' ) ) {
+			foreach ( clanbite_get_sports() as $sport ) {
+				foreach ( $sport['actions'] as $action ) {
+					if ( ! isset( $types[ $action['type'] ] ) ) {
+						$types[ $action['type'] ] = array(
+							'label' => $action['label'],
+							'kind'  => $action['kind'],
+							'side'  => $action['side'],
+						) + ( isset( $action['points'] ) ? array( 'points' => $action['points'] ) : array() );
+					}
+				}
+			}
+		}
+
 		/**
 		 * Filters the kinds of match event, so an add-on can add its own (a goal, a bomb plant, a lap).
 		 *
@@ -284,6 +299,16 @@ final class Match_Events {
 			return self::error( 'score_required', __( 'A score update needs both scores.', 'clanbite' ) );
 		}
 		$whole = ( 'set' === $kind || 'end' === $kind ) && null !== $home && null !== $away;
+		if ( 'end' === $kind && function_exists( 'clanbite_sport_allows_draws' ) && ! clanbite_sport_allows_draws( $match_id ) ) {
+			$now   = $whole ? array(
+				'home' => $home,
+				'away' => $away,
+			) : self::score( self::entries( $match_id, array( self::AUTHORITY_OFFICIAL, self::AUTHORITY_SHARED ) ) );
+			$level = $now['home'] === $now['away'];
+			if ( $level ) {
+				return self::error( 'tie_not_allowed', __( 'This sport has no draws. Play on before full time.', 'clanbite' ) );
+			}
+		}
 
 		$label = '';
 		if ( $allow_label && isset( $raw['label'] ) && is_string( $raw['label'] ) ) {
@@ -295,7 +320,7 @@ final class Match_Events {
 			'side'       => $side,
 			'team_id'    => '' === $side ? 0 : $sides[ $side ],
 			'player_id'  => $player_id,
-			'points'     => 'score' === $kind ? ( $points ?? 1 ) : 0,
+			'points'     => 'score' === $kind ? ( $points ?? (int) ( $types[ $type ]['points'] ?? 1 ) ) : 0,
 			'home_score' => $whole ? $home : 0,
 			'away_score' => $whole ? $away : 0,
 			'whole'      => $whole,

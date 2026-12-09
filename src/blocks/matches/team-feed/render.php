@@ -45,8 +45,10 @@ if ( $team < 1 || 'clanbite_team' !== get_post_type( $team ) || 'publish' !== ge
 $paging = Team_Feed::paging( (array) $attributes );
 // Without JavaScript the page links are real addresses (`?feed_page=2`).
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reading a page number to show.
-$page    = 'pages' === $paging['mode'] && isset( $_GET['feed_page'] ) ? max( 1, absint( wp_unslash( $_GET['feed_page'] ) ) ) : 1;
-$feed    = ( new Team_Feed( $matches ) )->build( $team, get_current_user_id(), 0, $paging['perPage'], $page );
+$page = 'pages' === $paging['mode'] && isset( $_GET['feed_page'] ) ? max( 1, absint( wp_unslash( $_GET['feed_page'] ) ) ) : 1;
+$feed = ( new Team_Feed( $matches ) )->build( $team, get_current_user_id(), 0, $paging['perPage'], $page );
+// Instant news when the site has a realtime transport (a no-op otherwise: the feed then polls).
+clanbite_enqueue_realtime();
 $wrapper = get_block_wrapper_attributes(
 	array(
 		'class'                       => 'clanbite-team-feed is-paging-' . $paging['mode'],

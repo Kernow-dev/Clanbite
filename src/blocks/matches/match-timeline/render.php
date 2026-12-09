@@ -65,6 +65,11 @@ if ( '' === $html && ! $follow ) {
 	return;
 }
 
+// Instant news when the site has a realtime transport (a no-op otherwise: the page then polls).
+if ( $follow ) {
+	clanbite_enqueue_realtime();
+}
+
 $extra = array(
 	'class'                         => 'clanbite-match-timeline',
 	'data-match-id'                 => (string) $match_id,
