@@ -1,0 +1,80 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/team-games",
+	"version": "1.0.0",
+	"title": "Team games",
+	"category": "clanbite-teams",
+	"icon": "format-quote",
+	"description": "The games a team plays, shown by their logo (or name), each linking to the game’s page when it has one. Captains can add and remove games right here.",
+	"keywords": [
+		"team",
+		"game",
+		"logo"
+	],
+	"example": {
+		"viewportWidth": 500
+	},
+	"textdomain": "clanbite",
+	"postTypes": [
+		"clanbite_team"
+	],
+	"usesContext": [
+		"postId",
+		"postType"
+	],
+	"supports": {
+		"spacing": {
+			"margin": true,
+			"padding": true,
+			"blockGap": true
+		},
+		"border": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		},
+		"shadow": true,
+		"color": {
+			"text": true,
+			"background": true
+		},
+		"html": false,
+		"typography": {
+			"fontSize": true,
+			"fontStyle": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-tokens"
+	],
+	"render": "file:./render.php",
+	"selectors": {
+		"root": ".wp-block-clanbite-team-motto",
+		"color": {
+			"text": ".wp-block-clanbite-team-motto .clanbite-team-motto__text",
+			"background": ".wp-block-clanbite-team-motto"
+		},
+		"typography": ".wp-block-clanbite-team-motto .clanbite-team-motto__text",
+		"border": ".wp-block-clanbite-team-motto"
+	},
+	"attributes": {
+		"teamId": {
+			"type": "integer",
+			"default": 0
+		},
+		"display": {
+			"type": "string",
+			"default": "logo"
+		},
+		"size": {
+			"type": "number",
+			"default": 48
+		}
+	},
+	"viewScript": "file:./view.js"
+}

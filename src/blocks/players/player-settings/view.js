@@ -374,7 +374,7 @@ const { state, actions } = store( 'clanbite-player-settings', {
 		 *
 		 * @return {boolean} True if current active nav is this element.
 		 */
-		isThisNavExpanded() {
+		get isThisNavExpanded() {
 			const { attributes } = getElement();
 			return this.activeNav === parseArg( attributes[ 'data-wp-args' ] );
 		},
@@ -384,7 +384,7 @@ const { state, actions } = store( 'clanbite-player-settings', {
 		 *
 		 * @return {boolean} True if current active nav is this child element.
 		 */
-		isNavExpanded() {
+		get isNavExpanded() {
 			const { attributes } = getElement();
 			const isActive = this.activeNav === attributes.id;
 
@@ -405,19 +405,19 @@ const { state, actions } = store( 'clanbite-player-settings', {
 			return isActive;
 		},
 
-		isThisPanelActive() {
+		get isThisPanelActive() {
 			const { attributes } = getElement();
 			return (
 				this.activePanel === parseArg( attributes[ 'data-wp-args' ] )
 			);
 		},
 
-		isPanelActive() {
+		get isPanelActive() {
 			const { attributes } = getElement();
 			return `panel-${ this.activePanel }` === attributes.id;
 		},
 
-		isError() {
+		get isError() {
 			const { attributes } = getElement();
 			const name = attributes.name;
 
@@ -428,7 +428,7 @@ const { state, actions } = store( 'clanbite-player-settings', {
 			return name in this.errors;
 		},
 
-		showError() {
+		get showError() {
 			const { attributes } = getElement();
 			const name = attributes[ 'data-wp-args' ];
 
@@ -439,7 +439,7 @@ const { state, actions } = store( 'clanbite-player-settings', {
 			return ! ( name in this.errors );
 		},
 
-		errorMessage() {
+		get errorMessage() {
 			const { attributes } = getElement();
 			const name = attributes[ 'data-wp-args' ];
 

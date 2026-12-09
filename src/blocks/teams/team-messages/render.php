@@ -28,6 +28,10 @@ if ( $team < 1 || 'clanbite_team' !== get_post_type( $team ) || ! clanbite_teams
 	return;
 }
 wp_enqueue_script( 'wp-hooks' );
+// Instant delivery when the site has a realtime transport (a no-op otherwise: the conversation then polls).
+clanbite_enqueue_realtime();
+// "Sam is typing…" in the conversation (a no-op without a realtime transport).
+clanbite_enqueue_typing();
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only picks which conversation to open.
 $open    = isset( $_GET['thread'] ) ? absint( wp_unslash( $_GET['thread'] ) ) : 0;
 $wrapper = get_block_wrapper_attributes(

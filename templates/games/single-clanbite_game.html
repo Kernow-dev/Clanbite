@@ -1,0 +1,35 @@
+<!-- wp:template-part {"slug":"header","area":"header","tagName":"header"} /-->
+
+<!-- wp:group {"tagName":"main","layout":{"type":"constrained"},"style":{"spacing":{"blockGap":"1.5rem"}}} -->
+<main class="wp-block-group">
+	<!-- wp:post-title {"level":1} /-->
+
+	<!-- wp:post-featured-image {"aspectRatio":"16/9"} /-->
+
+	<!-- wp:post-excerpt /-->
+
+	<!-- wp:post-content {"layout":{"type":"constrained"}} /-->
+
+	<!-- wp:clanbite/game-details /-->
+
+	<!-- wp:heading -->
+	<h2 class="wp-block-heading">Matches</h2>
+	<!-- /wp:heading -->
+
+	<!-- wp:clanbite/match-list /-->
+
+	<!-- wp:heading -->
+	<h2 class="wp-block-heading">Teams</h2>
+	<!-- /wp:heading -->
+
+	<!-- wp:clanbite/team-list {"source":"teams","layout":"cards","perPage":12,"pagination":"load-more","hideWhenEmpty":true,"showMemberCount":true} /-->
+
+	<!-- wp:heading -->
+	<h2 class="wp-block-heading">Players</h2>
+	<!-- /wp:heading -->
+
+	<!-- wp:clanbite/player-list {"source":"players","layout":"list","perPage":12,"pagination":"load-more","hideWhenEmpty":true} /-->
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","area":"footer","tagName":"footer"} /-->

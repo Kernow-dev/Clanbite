@@ -97,6 +97,10 @@ $wrapper = get_block_wrapper_attributes(
 		</li>
 		<?php
 		foreach ( $visible_subpages as $slug => $config ) :
+			// The Messages count updates by itself when the site has a realtime transport (a no-op otherwise).
+			if ( 'messages' === $slug && is_user_logged_in() ) {
+				clanbite_enqueue_live_nav();
+			}
 			$label = $config['label'] ?? ucfirst( $slug );
 
 			$is_active = ( $slug === $current_slug );
@@ -107,6 +111,7 @@ $wrapper = get_block_wrapper_attributes(
 					class="clanbite-team-profile-nav__link"
 					href="<?php echo esc_url( $url ); ?>"
 					<?php echo $is_active ? ' aria-current="page"' : ''; ?>
+					<?php echo 'messages' === $slug && is_user_logged_in() ? ' data-clanbite-live-nav="messages"' : ''; ?>
 				>
 					<?php echo esc_html( $label ); ?>
 				</a>

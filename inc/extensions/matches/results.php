@@ -176,6 +176,7 @@ function clanbite_matches_get_results( array $args = array() ): array {
  *     @type string $rank_by     `points` (default), `winrate` or `wins`.
  *     @type int    $win_points  Points for a win (default 3).
  *     @type int    $draw_points Points for a draw (default 1).
+ *     @type int    $loss_points Points for a loss (default 0). For these three, below zero means the sport's own points.
  *     @type int    $min_played  Leave out teams that have played fewer matches (default 1).
  *     @type int    $viewer_id   Person looking. Default: the current user.
  * }
@@ -187,9 +188,16 @@ function clanbite_matches_get_standings( array $args = array() ): array {
 	}
 	$from_matches = 'matches' === ( $args['source'] ?? 'record' ) && null !== clanbite_matches() && clanbite_matches_scores_visible();
 	$rank_by      = in_array( $args['rank_by'] ?? '', array( 'winrate', 'wins' ), true ) ? $args['rank_by'] : 'points';
-	$win_points   = isset( $args['win_points'] ) ? max( 0, (int) $args['win_points'] ) : 3;
-	$draw_points  = isset( $args['draw_points'] ) ? max( 0, (int) $args['draw_points'] ) : 1;
-	$min_played   = isset( $args['min_played'] ) ? max( 0, (int) $args['min_played'] ) : 1;
+	// A value below zero (the block's default) means "use the sport's points".
+	$sport       = function_exists( 'clanbite_get_active_sport' ) ? clanbite_get_active_sport()['standings'] : array(
+		'win'  => 3,
+		'draw' => 1,
+		'loss' => 0,
+	);
+	$win_points  = isset( $args['win_points'] ) && (int) $args['win_points'] >= 0 ? (int) $args['win_points'] : (int) $sport['win'];
+	$draw_points = isset( $args['draw_points'] ) && (int) $args['draw_points'] >= 0 ? (int) $args['draw_points'] : (int) $sport['draw'];
+	$loss_points = isset( $args['loss_points'] ) && (int) $args['loss_points'] >= 0 ? (int) $args['loss_points'] : (int) $sport['loss'];
+	$min_played  = isset( $args['min_played'] ) ? max( 0, (int) $args['min_played'] ) : 1;
 
 	$teams = get_posts(
 		array(
@@ -240,7 +248,7 @@ function clanbite_matches_get_standings( array $args = array() ): array {
 		if ( $row['played'] < $min_played ) {
 			continue;
 		}
-		$row['points']  = $row['wins'] * $win_points + $row['draws'] * $draw_points;
+		$row['points']  = $row['wins'] * $win_points + $row['draws'] * $draw_points + $row['losses'] * $loss_points;
 		$row['winrate'] = $row['played'] > 0 ? (int) round( $row['wins'] / $row['played'] * 100 ) : 0;
 		$rows[]         = $row;
 	}

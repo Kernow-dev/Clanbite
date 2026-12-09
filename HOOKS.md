@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**481 PHP hooks and 66 JavaScript hooks**.
+**498 PHP hooks and 80 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -14,13 +14,13 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Avatars](#avatars) (43)
 - [Events](#events) (24)
 - [Extensions](#extensions) (27)
-- [General](#general) (79)
-- [Matches](#matches) (58)
+- [General](#general) (88)
+- [Matches](#matches) (66)
 - [Notifications](#notifications) (21)
 - [Players](#players) (101)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
 - [Teams](#teams) (103)
-- [JavaScript hooks](#javascript-hooks) (66)
+- [JavaScript hooks](#javascript-hooks) (80)
 
 ## Admin
 
@@ -78,7 +78,7 @@ Filter: `clanbite_admin_rest_manage_capability` — primitive capability require
 | --- | --- | --- |
 | `$capability` | `string` | Default `manage_options`. |
 
-*Also fired in:* `inc/extensions/matches/class-match-events-rest.php`
+*Also fired in:* `inc/extensions/matches/class-games.php`, `inc/extensions/matches/class-match-events-rest.php`
 
 #### `clanbite_admin_rest_settings_registry`
 
@@ -1706,6 +1706,20 @@ Filters the post query behind a list of teams or groups.
 
 **Since:** 1.10.0
 
+#### `clanbite_list_source_args`
+
+*Filter* · `inc/lists/render.php`
+
+Filters a list's source settings for this request, before the list is built and its load-more request signed. A filter form such as the Team filter block adds what the visitor chose here, so every page of the list follows it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$source_args` | `array<string, string>` | The block's source settings. |
+| `$args` | `array<string, mixed>` | The list's settings. |
+| `$type` | `string` | `player`, `team` or `group`. |
+
+**Since:** 1.14.0
+
 #### `clanbite_list_subject_id`
 
 *Filter* · `inc/lists/functions.php`
@@ -1883,6 +1897,74 @@ Filter the public team payload exposed to other Clanbite sites.
 | `$data` | `array` | Response data. |
 | `$post` | `WP_Post` | Team post. |
 
+#### `clanbite_realtime_can_subscribe`
+
+*Filter* · `inc/realtime.php`
+
+Filters whether a person may listen to a realtime channel.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$allowed` | `bool` | Result of the channel's own rule (false for an unregistered channel). |
+| `$channel` | `string` | Channel name. |
+| `$user_id` | `int` | User ID, 0 for a guest. |
+
+#### `clanbite_realtime_can_type`
+
+*Filter* · `inc/realtime.php`
+
+Filters whether a person may show "is typing" on a realtime channel.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$allowed` | `bool` | Whether the channel allows typing and the person may listen to it. |
+| `$channel` | `string` | Channel name. |
+| `$user_id` | `int` | User ID. |
+
+#### `clanbite_realtime_client_config`
+
+*Filter* · `inc/realtime.php`
+
+Filters the browser configuration for realtime. Never add secrets here.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$config` | `array<string,mixed>` | Configuration. |
+
+#### `clanbite_realtime_message`
+
+*Filter* · `inc/realtime.php`
+
+Filters a realtime message before it is sent. Return false to drop it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$message` | `array{channels:string[],event:string,data:array}\|false` | The message. |
+| `$transport` | `array<string,mixed>` | The transport that will carry it. |
+
+#### `clanbite_realtime_published`
+
+*Action* · `inc/realtime.php`
+
+Fires after a message was handed to a transport (or failed).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$message` | `array<string,mixed>` | The message. |
+| `$sent` | `bool` | Whether the transport accepted it. |
+| `$transport` | `string` | Transport id. |
+
+#### `clanbite_realtime_transport`
+
+*Filter* · `inc/realtime.php`
+
+Filters the transport that delivers realtime messages.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$chosen` | `array<string,mixed>\|null` | The first ready transport (by priority), or null. |
+| `$transports` | `array<string,array>` | Every registered transport. |
+
 #### `clanbite_register_components`
 
 *Action* · `inc/components.php`
@@ -1905,6 +1987,25 @@ Fires once so core and extensions can register list sources with `clanbite_regis
 _No arguments._
 
 **Since:** 1.10.0
+
+#### `clanbite_register_realtime_channels`
+
+*Action* · `inc/realtime.php`
+
+Register the channels an add-on publishes on, with `clanbite_register_realtime_channel()`.
+
+_No arguments._
+
+#### `clanbite_register_realtime_transports`
+
+*Action* · `inc/realtime.php`
+
+Register realtime transports and channels.
+
+A transport adapter calls `clanbite_register_realtime_transport()` here; an add-on calls `clanbite_register_realtime_channel()`
+for the channels it publishes on.
+
+_No arguments._
 
 #### `clanbite_register_skeletons`
 
@@ -2314,6 +2415,19 @@ Each entry is either a single normalized token (letters only) or a space-separat
 
 ## Matches
 
+#### `clanbite_active_sport`
+
+*Filter* · `inc/extensions/matches/sports.php`
+
+Filters the slug of the sport in use.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$slug` | `string` | Slug from the match, or else from the Matches setting. |
+| `$match_id` | `int` | Match post ID, or 0 when asking for the site's own. |
+
+**Since:** 1.14.0
+
 #### `clanbite_cross_site_sync_incoming_created`
 
 *Action* · `inc/class-cross-site-match-sync.php`
@@ -2414,6 +2528,42 @@ Whether to accept an incoming sync from this source host after the signature is 
 | `$allow` | `bool` | Default true. |
 | `$source_host` | `string` | Normalized host from `source_site`. |
 | `$body` | `array` | Full decoded body. |
+
+#### `clanbite_game_request_decided`
+
+*Action* · `inc/extensions/matches/class-games.php`
+
+Fires after the site owner answered a request for a game, mode or map.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$request` | `array<string, mixed>` | The request, with its new `status`. |
+
+**Since:** 1.14.0
+
+#### `clanbite_game_requested`
+
+*Action* · `inc/extensions/matches/class-games.php`
+
+Fires after a captain or player asked for a game, mode or map.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$request` | `array<string, mixed>` | The request. |
+
+**Since:** 1.14.0
+
+#### `clanbite_games_slug`
+
+*Filter* · `inc/extensions/matches/class-games.php`
+
+Filters the first part of game page addresses. After changing it, flush the permalinks (Settings → Permalinks → Save).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$slug` | `string` | Saved slug, or an empty string for the default. |
+
+**Since:** 1.14.0
 
 #### `clanbite_match_block_wrapper_attributes`
 
@@ -2912,6 +3062,34 @@ Filters who may referee a match.
 
 **Since:** 1.13.0
 
+#### `clanbite_own_game_added`
+
+*Action* · `inc/extensions/matches/class-games.php`
+
+Fires after a team or a player added a game they play.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$kind` | `string` | `team` or `player`. |
+| `$id` | `int` | Team post ID or user ID. |
+| `$game` | `int` | Game ID. |
+
+**Since:** 1.14.0
+
+#### `clanbite_own_game_removed`
+
+*Action* · `inc/extensions/matches/class-games.php`
+
+Fires after a team or a player took a game off the games they play.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$kind` | `string` | `team` or `player`. |
+| `$id` | `int` | Team post ID or user ID. |
+| `$game` | `int` | Game ID. |
+
+**Since:** 1.14.0
+
 #### `clanbite_referee_desk_queue`
 
 *Filter* · `inc/extensions/matches/class-referee-desk.php`
@@ -2924,6 +3102,28 @@ Filters the matches on the referee desk for a person.
 | `$user_id` | `int` | The person looking. |
 
 **Since:** 1.13.0
+
+#### `clanbite_register_sports`
+
+*Action* · `inc/extensions/matches/sports.php`
+
+Fires when sport profiles are collected. Register yours with `clanbite_register_sport()`.
+
+_No arguments._
+
+**Since:** 1.14.0
+
+#### `clanbite_sports`
+
+*Filter* · `inc/extensions/matches/sports.php`
+
+Filters the sport profiles.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$sports` | `array<string, array<string, mixed>>` | Profiles keyed by slug, each already checked. |
+
+**Since:** 1.14.0
 
 #### `clanbite_team_feed`
 
@@ -5987,6 +6187,17 @@ Fires after a captain deleted their team's copy of a conversation.
 | `thread` | `{number}` | Conversation ID. |
 | `result` | `{Object}` | The REST route's answer. |
 
+#### `clanbite.challengeThreads.gameRequested`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-messages/view.js`
+
+Fires after a captain asked the site owner for a game, game mode or map.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `team` | `{number}` | Team post ID. |
+| `result` | `{Object}` | The request. |
+
 #### `clanbite.challengeThreads.messageSent`
 
 *Action (JavaScript, `wp.hooks`)* · `src/blocks/teams/team-messages/view.js`
@@ -6059,6 +6270,44 @@ Fires after the member answered an event.
 | `rsvpUrl` | `{string}` | REST address that was written to (holds the event ID). |
 | `result` | `{Object}` | Server response. |
 
+#### `clanbite.games.ownGameAdded`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/shared/games-editor.js`
+
+Fires after a team captain or a player added a game they play.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `kind` | `{string}` | `team` or `player`. |
+| `id` | `{number}` | Team post ID (0 for a player). |
+| `game` | `{Object}` | The game added. |
+| `games` | `{Array}` | Every game now listed. |
+
+#### `clanbite.games.ownGameRemoved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/shared/games-editor.js`
+
+Fires after a team captain or a player took a game off the games they play.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `kind` | `{string}` | `team` or `player`. |
+| `id` | `{number}` | Team post ID (0 for a player). |
+| `game` | `{Object}` | The game removed. |
+| `games` | `{Array}` | Every game now listed. |
+
+#### `clanbite.games.requested`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/shared/games-editor.js`
+
+Fires after a team captain or a player asked the site owner for a game that is not listed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `kind` | `{string}` | `team` or `player`. |
+| `id` | `{number}` | Team post ID (0 for a player). |
+| `request` | `{Object}` | The request. |
+
 #### `clanbite.list.actionCompleted`
 
 *Action (JavaScript, `wp.hooks`)* · `src/blocks/shared/entity-list/view.js`
@@ -6070,6 +6319,28 @@ Fires after a list entry's button (such as follow or remove) succeeded.
 | `url` | `{string}` | REST address that was written to. |
 | `button` | `{HTMLElement}` | The button. |
 | `result` | `{Object}` | Server response. |
+
+#### `clanbite.liveRefresh.prompted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-live-refresh.js`
+
+Fires after the refresh prompt was shown.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `key` | `{string}` | The prompt's key. |
+| `detail` | `{Object}` | `{ channel, event, data }`. |
+
+#### `clanbite.liveRefresh.shouldPrompt`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-live-refresh.js`
+
+Filters whether to prompt the reader to refresh.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `prompt` | `{boolean}` | Whether to show the popup. |
+| `info` | `{Object}` | `{ channel, event, key, data }`. |
 
 #### `clanbite.matches.eventRecorded`
 
@@ -6105,6 +6376,17 @@ Filters what the live scorer sends for one tap.
 | --- | --- | --- |
 | `event` | `{Object}` | Event fields. |
 | `matchId` | `{number}` | Match ID. |
+
+#### `clanbite.matches.gameRequestDecided`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/admin/games.js`
+
+Fires after the site owner approved or declined a request for a game, game mode or map.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `result` | `{Object}` | The request after the decision. |
+| `name` | `{string}` | What was asked for. |
 
 #### `clanbite.matches.reportSourceCreated`
 
@@ -6336,6 +6618,30 @@ Filters how often a live match page asks for news.
 | `milliseconds` | `{number}` | Default 10000; never less than 3000. |
 | `matchId` | `{number}` | Match ID. |
 
+#### `clanbite.media.updated`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-live-media.js`
+
+Fires after a picture on this page was swapped for a new one.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `type` | `{string}` | `player` or `team`. |
+| `id` | `{number}` | User or team ID. |
+| `kind` | `{string}` | `avatar` or `cover`. |
+| `node` | `{HTMLElement}` | The avatar or cover element. |
+| `picture` | `{Object}` | `{ url, srcset, sizes }` from the server. |
+
+#### `clanbite.messages.unreadChanged`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-live-nav.js`
+
+Fires after the team nav's Messages count was updated.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `unread` | `{number}` | Messages waiting for the signed-in captain. |
+
 #### `clanbite.notifications.accessibleConfirm`
 
 *Filter (JavaScript, `wp.hooks`)* · `src/blocks/notifications/notification-bell/view.js`
@@ -6502,6 +6808,50 @@ Fires whenever a Clanbite popup opens or closes, however it was triggered.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `detail` | `{{ name: string, open: boolean, root: Element }}` | `name` identifies the popup; `root` is its element. |
+
+#### `clanbite.presence.changed`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-live-media.js`
+
+Fires after a player's online dot changed on this page.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `userId` | `{number}` | Player. |
+| `online` | `{boolean}` | Whether they are online now. |
+
+#### `clanbite.realtime.received`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-realtime.js`
+
+Fires for every realtime message that reaches this page.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `channel` | `{string}` | Channel name. |
+| `event` | `{string}` | Event name. |
+| `data` | `{*}` | Payload (a signal and IDs; read the REST API for content). |
+
+#### `clanbite.realtime.shouldDeliver`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-realtime.js`
+
+Filters whether a realtime message is delivered to listeners. Return false to drop it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `deliver` | `{boolean}` | Whether to deliver. |
+| `message` | `{{channel: string, event: string, data: *}}` | The message. |
+
+#### `clanbite.realtime.statusChanged`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-realtime.js`
+
+Fires when the realtime connection changes state.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `status` | `{string}` | `connected`, `connecting` or `disconnected`. |
 
 #### `clanbite.skeleton.args`
 
@@ -6699,3 +7049,13 @@ Fires after a toast is on screen.
 | --- | --- | --- |
 | `handle` | `{{id: string, element: HTMLElement}}` | The toast handle. |
 | `payload` | `{Object}` | Toast options. |
+
+#### `clanbite.typing.sent`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-typing.js`
+
+Fires after the server was told this person is typing on a channel.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `channel` | `{string}` | The realtime channel. |

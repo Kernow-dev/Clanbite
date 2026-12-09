@@ -33,11 +33,11 @@
 		},
 		"winPoints": {
 			"type": "number",
-			"default": 3
+			"default": -1
 		},
 		"drawPoints": {
 			"type": "number",
-			"default": 1
+			"default": -1
 		},
 		"minPlayed": {
 			"type": "number",

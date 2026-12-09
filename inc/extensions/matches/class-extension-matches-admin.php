@@ -79,6 +79,8 @@ class Admin extends Abstract_Settings {
 				'appeal_window_hours' => 48,
 				'scorer_team_admins'  => false,
 				'report_listener'     => false,
+				'sport'               => 'esports',
+				'games_slug'          => 'games',
 				'team_report_sources' => false,
 				'feed_push'           => false,
 				'feed_api'            => false,
@@ -183,6 +185,25 @@ class Admin extends Abstract_Settings {
 								'pages'    => __( 'Numbered pages', 'clanbite' ),
 							),
 							'sanitize'    => static fn( $value ): string => in_array( $value, array( 'loadMore', 'scroll', 'pages' ), true ) ? (string) $value : 'loadMore',
+						),
+						'games_slug'          => array(
+							'label'       => __( 'Address of game pages', 'clanbite' ),
+							'type'        => 'text',
+							'description' => __( 'The first part of the address of games that have their own page, such as yoursite.com/games/. Lowercase letters, numbers and hyphens. After changing it, save Settings → Permalinks.', 'clanbite' ),
+							'default'     => 'games',
+							'sanitize'    => static function ( $value ): string {
+								$slug = clanbite_url_slug_clean( (string) $value, 'games' );
+
+								return '' === clanbite_url_slug_problem( $slug, 'games' ) ? $slug : 'games';
+							},
+						),
+						'sport'               => array(
+							'label'       => __( 'Sport or game', 'clanbite' ),
+							'type'        => 'select',
+							'description' => __( 'Sets the live scorer’s buttons and wording, the points in league tables and whether a match may end level. A match can use its own choice. More sports come from add-ons.', 'clanbite' ),
+							'default'     => 'esports',
+							'options'     => function_exists( 'clanbite_get_sports' ) ? array_map( static fn( array $sport ): string => (string) $sport['label'], clanbite_get_sports() ) : array( 'esports' => __( 'Esports and games', 'clanbite' ) ),
+							'sanitize'    => static fn( $value ): string => function_exists( 'clanbite_get_sports' ) && isset( clanbite_get_sports()[ sanitize_key( (string) $value ) ] ) ? sanitize_key( (string) $value ) : 'esports',
 						),
 						'report_listener'     => array(
 							'label'       => __( 'Accept reports from game servers and bots', 'clanbite' ),

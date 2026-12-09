@@ -59,10 +59,12 @@
 					Number( block.dataset.matchId )
 				)
 			: 10000;
+		let lastAsk = 0;
 		const ask = () => {
 			if ( document.hidden || block.dataset.follow !== '1' ) {
 				return;
 			}
+			lastAsk = Date.now();
 			window
 				.fetch( block.dataset.clanbiteEventsEndpoint, {
 					credentials: 'same-origin',
@@ -76,7 +78,27 @@
 				.then( ( view ) => view && show( block, view ) )
 				.catch( () => {} );
 		};
-		window.setInterval( ask, Math.max( 3000, Number( every ) || 10000 ) );
+		// Instant: a signal on the match's channel (Clanbite realtime) asks at once. While that connection is up the timer is only a
+		// safety net, so it asks once a minute instead.
+		const realtime = window.clanbite?.realtime;
+		if ( realtime && window.clanbiteRealtime?.ready ) {
+			realtime.on(
+				`clanbite.match.${ block.dataset.matchId }`,
+				'events',
+				ask
+			);
+		}
+		window.setInterval(
+			() => {
+				if (
+					! window.clanbite?.realtime?.connected ||
+					Date.now() - lastAsk > 60000
+				) {
+					ask();
+				}
+			},
+			Math.max( 3000, Number( every ) || 10000 )
+		);
 		// Someone coming back to the tab sees the news at once.
 		document.addEventListener( 'visibilitychange', ask );
 		// The live scorer on the same page has newer news than the next poll.

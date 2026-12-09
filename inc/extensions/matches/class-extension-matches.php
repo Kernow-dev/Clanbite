@@ -193,6 +193,8 @@ class Matches extends Skeleton {
 		( new \Kernowdev\Clanbite\Extensions\Matches\Team_Feed( $this ) )->register();
 		( new \Kernowdev\Clanbite\Extensions\Matches\Team_Report_Sources() )->register();
 		( new \Kernowdev\Clanbite\Extensions\Matches\Referee_Desk() )->register();
+		( new \Kernowdev\Clanbite\Extensions\Matches\Games() )->register();
+		( new \Kernowdev\Clanbite\Extensions\Matches\Games_Admin() )->register();
 		\Kernowdev\Clanbite\Extensions\Matches\Evidence_Files::register();
 		( new \Kernowdev\Clanbite\Extensions\Matches\Team_Feed_Push( $this ) )->register();
 		add_action( 'clanbite_match_result_recorded', array( \Kernowdev\Clanbite\Extensions\Matches\Match_Events::class, 'record_result' ), 2, 2 );
@@ -637,6 +639,22 @@ class Matches extends Skeleton {
 				'auth_callback'     => array( $this, 'meta_auth_edit_post' ),
 			)
 		);
+
+		// Which game a match is, and the mode and map it is played on. The owner's catalogue decides what is on offer ({@see Games}).
+		foreach ( array( 'clanbite_match_game', 'clanbite_match_mode', 'clanbite_match_map', 'clanbite_match_sport' ) as $game_key ) {
+			register_post_meta(
+				'clanbite_match',
+				$game_key,
+				array(
+					'type'              => 'clanbite_match_game' === $game_key ? 'integer' : 'string',
+					'single'            => true,
+					'default'           => 'clanbite_match_game' === $game_key ? 0 : '',
+					'sanitize_callback' => 'clanbite_match_game' === $game_key ? 'absint' : ( 'clanbite_match_sport' === $game_key ? 'sanitize_key' : 'sanitize_text_field' ),
+					'show_in_rest'      => true,
+					'auth_callback'     => array( $this, 'meta_auth_edit_post' ),
+				)
+			);
+		}
 
 		register_post_meta(
 			'clanbite_match',
@@ -1350,6 +1368,18 @@ class Matches extends Skeleton {
 		);
 
 		$meta_query = $this->build_block_meta_query( $team_id, $status );
+		$game       = absint( $attributes['gameId'] ?? 0 );
+		if ( $game > 0 ) {
+			$only       = array(
+				'key'   => 'clanbite_match_game',
+				'value' => $game,
+			);
+			$meta_query = empty( $meta_query ) ? array( $only ) : array(
+				'relation' => 'AND',
+				$meta_query,
+				$only,
+			);
+		}
 		if ( ! empty( $meta_query ) ) {
 			$args['meta_query'] = $meta_query;
 		}
@@ -1588,6 +1618,17 @@ class Matches extends Skeleton {
 					'title'       => __( 'Team feed', 'clanbite' ),
 					'description' => __( 'A team’s live matches and latest news.', 'clanbite' ),
 					'path'        => clanbite()->path . 'templates/teams/teams-activity.html',
+				),
+				'single-clanbite_game'  => array(
+					'title'       => __( 'Game', 'clanbite' ),
+					'description' => __( 'The page of a game that has its own page.', 'clanbite' ),
+					'path'        => clanbite()->path . 'templates/games/single-clanbite_game.html',
+					'post_types'  => array( 'clanbite_game' ),
+				),
+				'archive-clanbite_game' => array(
+					'title'       => __( 'Games', 'clanbite' ),
+					'description' => __( 'The list of games that have their own page.', 'clanbite' ),
+					'path'        => clanbite()->path . 'templates/games/archive-clanbite_game.html',
 				),
 				'single-clanbite_match' => array(
 					'title'       => __( 'Match', 'clanbite' ),

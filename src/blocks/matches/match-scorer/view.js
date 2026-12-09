@@ -101,7 +101,7 @@
 			);
 		}
 
-		function record( type, side ) {
+		function record( type, side, fixedPoints ) {
 			const event = {
 				// So a retry on a poor connection is not scored twice.
 				tap: `${ Date.now().toString( 36 ) }-${ Math.random()
@@ -118,7 +118,9 @@
 					event.player = Number( player );
 				}
 			}
-			if ( type === 'score' && field( 'points' ).value !== '' ) {
+			if ( fixedPoints !== undefined && fixedPoints !== '' ) {
+				event.points = parseInt( fixedPoints, 10 );
+			} else if ( type === 'score' && field( 'points' )?.value ) {
 				event.points = parseInt( field( 'points' ).value, 10 );
 			}
 			if ( field( 'period' ).value !== '' ) {
@@ -201,7 +203,7 @@
 				confirming = 0;
 				status.textContent = '';
 			}
-			record( type, side );
+			record( type, side, button.dataset.points );
 		} );
 	}
 

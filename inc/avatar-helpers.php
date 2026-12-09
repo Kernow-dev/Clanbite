@@ -238,6 +238,9 @@ function clanbite_render_avatar( array $args ): string {
 
 	$args['mode'] = 'static';
 
+	// Updates the picture in place when its owner changes it (does nothing without a realtime transport).
+	clanbite_enqueue_live_media();
+
 	// Get avatar URL.
 	$avatar_url = clanbite_get_avatar_url( $args['type'], $id, $args['size'], $args['context'] );
 	if ( empty( $avatar_url ) ) {
@@ -279,9 +282,13 @@ function clanbite_render_avatar( array $args ): string {
 		$classes[] = 'clanbite-avatar--has-badge';
 	}
 	$is_online = function_exists( 'clanbite_avatar_shows_online' ) && clanbite_avatar_shows_online( $args, $id );
+	// Whether this viewer is told when the player's state changes, so the dot's parts are always on the page (CSS shows them only while online).
+	$can_track = $is_online || ( function_exists( 'clanbite_avatar_can_track_online' ) && clanbite_avatar_can_track_online( $args, $id ) );
+	if ( $can_track ) {
+		$classes[] = 'clanbite-avatar--online-' . clanbite_players_online_indicator_style();
+	}
 	if ( $is_online ) {
 		$classes[] = 'clanbite-avatar--is-online';
-		$classes[] = 'clanbite-avatar--online-' . clanbite_players_online_indicator_style();
 	}
 
 	if ( ! empty( $args['extra_classes'] ) ) {
@@ -321,7 +328,7 @@ function clanbite_render_avatar( array $args ): string {
 	// Build the avatar markup.
 	ob_start();
 	?>
-	<div class="<?php echo esc_attr( implode( ' ', array_map( 'sanitize_html_class', $classes ) ) ); ?>" data-clanbite-avatar-type="<?php echo esc_attr( (string) $args['type'] ); ?>" data-clanbite-avatar-id="<?php echo esc_attr( (string) $id ); ?>">
+	<div class="<?php echo esc_attr( implode( ' ', array_map( 'sanitize_html_class', $classes ) ) ); ?>" data-clanbite-avatar-type="<?php echo esc_attr( (string) $args['type'] ); ?>" data-clanbite-avatar-id="<?php echo esc_attr( (string) $id ); ?>" data-clanbite-avatar-size="<?php echo esc_attr( (string) $args['size'] ); ?>" data-clanbite-avatar-context="<?php echo esc_attr( (string) $args['context'] ); ?>"<?php echo $can_track ? ' data-clanbite-avatar-online="1"' : ''; ?>>
 		<?php
 		/**
 		 * Action: Before avatar inner content.
@@ -343,8 +350,8 @@ function clanbite_render_avatar( array $args ): string {
 			<?php
 			// Frame: border, XP ring track and progress arc, drawn in the avatar's shape (markup built from numbers and constants only).
 			$frame = $has_ring ? array( 'progress' => $badge['progress'] ) : array( 'ring' => false );
-			echo clanbite_avatar_frame_svg( $shape, $frame + array( 'online' => $is_online ? clanbite_players_online_indicator_style() : '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			if ( $is_online && 'ring' === clanbite_players_online_indicator_style() ) {
+			echo clanbite_avatar_frame_svg( $shape, $frame + array( 'online' => $can_track ? clanbite_players_online_indicator_style() : '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			if ( $can_track && 'ring' === clanbite_players_online_indicator_style() ) {
 				echo clanbite_avatar_online_glow_html( $shape ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Numbers and constants, escaped in the helper.
 			}
 			?>
@@ -405,7 +412,7 @@ function clanbite_render_avatar( array $args ): string {
 			if ( $has_badge ) {
 				echo clanbite_avatar_badge_html( $shape, $badge ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside clanbite_avatar_badge_html().
 			}
-			if ( $is_online ) {
+			if ( $can_track ) {
 				echo clanbite_avatar_online_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside the helper.
 			}
 

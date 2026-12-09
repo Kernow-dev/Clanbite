@@ -1,0 +1,56 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/game-details",
+	"version": "1.0.0",
+	"title": "Game details",
+	"category": "clanbite-matches",
+	"icon": "info-outline",
+	"description": "A game’s rules, game modes and maps. On a game’s page it shows that game; elsewhere choose one.",
+	"keywords": [
+		"game",
+		"mode",
+		"map",
+		"rules"
+	],
+	"example": {
+		"viewportWidth": 500
+	},
+	"textdomain": "clanbite",
+	"usesContext": [
+		"postId",
+		"postType"
+	],
+	"supports": {
+		"html": false,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"color": {
+			"text": true,
+			"background": true,
+			"link": true
+		},
+		"__experimentalBorder": {
+			"color": true,
+			"radius": true,
+			"style": true,
+			"width": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-tokens"
+	],
+	"render": "file:./render.php",
+	"attributes": {
+		"game": {
+			"type": "integer",
+			"default": 0
+		}
+	}
+}

@@ -87,9 +87,13 @@ if ( ! $has_cover ) {
 	return;
 }
 
+clanbite_enqueue_live_media();
+
 $wrapper_attributes = get_block_wrapper_attributes(
 	array(
-		'class' => $position_class . ' clanbite-player-cover-block clanbite-cover-block clanbite-cover clanbite-cover--player',
+		'class'                    => $position_class . ' clanbite-player-cover-block clanbite-cover-block clanbite-cover clanbite-cover--player',
+		'data-clanbite-cover-type' => 'player',
+		'data-clanbite-cover-id'   => (string) $user_id,
 	),
 	$block
 );

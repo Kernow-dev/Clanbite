@@ -86,6 +86,9 @@ $ok( 'whose first entry is the challenger\'s message', 'open' === T::messages( $
 $ok( 'each captain is on their own side', 'a' === T::side_of( $thread, $alice ) && 'b' === T::side_of( $thread, $bob ) && '' === T::side_of( $thread, $stranger ) && '' === T::side_of( $thread, $mia ) );
 $ok( 'a stranger and a visitor cannot open it', 404 === $api( $stranger, 'GET', "challenge-threads/$id" )->get_status() && 401 === $api( 0, 'GET', "challenge-threads/$id" )->get_status() );
 $ok( 'a plain member cannot either', 404 === $api( $mia, 'GET', "challenge-threads/$id" )->get_status() );
+if ( function_exists( 'clanbite_realtime_user_can_type' ) ) {
+	$ok( 'only the two captains may show they are typing in it', clanbite_realtime_user_can_type( "clanbite.thread.$id", $alice ) && clanbite_realtime_user_can_type( "clanbite.thread.$id", $bob ) && ! clanbite_realtime_user_can_type( "clanbite.thread.$id", $stranger ) && ! clanbite_realtime_user_can_type( "clanbite.thread.$id", $mia ) && ! clanbite_realtime_user_can_type( "clanbite.thread.$id", 0 ) );
+}
 $ok( 'each team lists it', 1 === count( $api( $alice, 'GET', "teams/$red/threads" )->get_data()['threads'] ) && 1 === count( $api( $bob, 'GET', "teams/$blue/threads" )->get_data()['threads'] ) );
 $ok( 'and not another team\'s list', 403 === $api( $bob, 'GET', "teams/$red/threads" )->get_status() );
 

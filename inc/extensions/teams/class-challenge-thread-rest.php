@@ -36,6 +36,22 @@ final class Challenge_Thread_Rest {
 	}
 
 	/**
+	 * How many messages wait for the signed-in captain, and the Messages tab's text for that number.
+	 *
+	 * @return WP_REST_Response
+	 */
+	public static function unread(): \WP_REST_Response {
+		$count = Challenge_Threads::unread_total( get_current_user_id() );
+
+		return new \WP_REST_Response(
+			array(
+				'unread' => $count,
+				'label'  => Challenge_Threads::tab_text( $count ),
+			)
+		);
+	}
+
+	/**
 	 * Register the routes.
 	 *
 	 * @return void
@@ -45,6 +61,7 @@ final class Challenge_Thread_Rest {
 			'callback'            => array( self::class, $cb ),
 			'permission_callback' => 'is_user_logged_in',
 		);
+		register_rest_route( 'clanbite/v1', '/challenge-threads/unread', array( 'methods' => WP_REST_Server::READABLE ) + $in( 'unread' ) );
 		register_rest_route( 'clanbite/v1', '/teams/(?P<team>\d+)/threads', array( 'methods' => WP_REST_Server::READABLE ) + $in( 'index' ) );
 		register_rest_route( 'clanbite/v1', '/teams/(?P<team>\d+)/thread-blocks', array( 'methods' => WP_REST_Server::READABLE ) + $in( 'blocks' ) );
 		register_rest_route( 'clanbite/v1', '/teams/(?P<team>\d+)/thread-blocks/(?P<block>\d+)', array( 'methods' => WP_REST_Server::DELETABLE ) + $in( 'unblock' ) );
@@ -206,12 +223,36 @@ final class Challenge_Thread_Rest {
 				'agreed'       => self::present_agreed( $thread ),
 				'canWrite'     => empty( $thread['muted'] ) && ! in_array( $thread['status'], array( 'declined', 'closed' ), true ) && ( '' === $thread['peer_site'] || ! empty( $thread['confirmed'] ) ),
 				'canDecide'    => (bool) $can_dec,
+				'hasGames'     => class_exists( \Kernowdev\Clanbite\Extensions\Matches\Games::class ) && \Kernowdev\Clanbite\Extensions\Matches\Games::count() > 0,
+				'matchGame'    => self::match_game( $thread ),
 				'canReason'    => Challenge_Threads::reason_allowed( $thread, $side ) && empty( $thread['muted'] ),
 				'canBlockSite' => '' !== $thread['peer_site'] && current_user_can( 'manage_options' ),
 				'messages'     => $messages,
 				'cursor'       => (int) $thread['last_message_id'],
 			)
 		);
+	}
+
+	/**
+	 * The game of a conversation's match (or the one agreed), with its modes and maps, for the proposal form.
+	 *
+	 * @param array<string, mixed> $thread Thread.
+	 * @return array<string, mixed>|null
+	 */
+	private static function match_game( array $thread ): ?array {
+		if ( ! class_exists( \Kernowdev\Clanbite\Extensions\Matches\Games::class ) ) {
+			return null;
+		}
+		$game = (int) $thread['match_id'] > 0 ? \Kernowdev\Clanbite\Extensions\Matches\Games::for_match( (int) $thread['match_id'] )['game'] : null;
+		if ( ! $game && ! empty( $thread['agreed']['game'] ) ) {
+			$game = \Kernowdev\Clanbite\Extensions\Matches\Games::find_by_name( (string) $thread['agreed']['game'] );
+		}
+
+		return $game ? array(
+			'name'  => (string) $game['name'],
+			'modes' => (array) $game['modes'],
+			'maps'  => (array) $game['maps'],
+		) : null;
 	}
 
 	/**
@@ -228,6 +269,11 @@ final class Challenge_Thread_Rest {
 		}
 		if ( ! empty( $agreed['time'] ) ) {
 			$out['time'] = (int) strtotime( (string) $agreed['time'] . ' UTC' );
+		}
+		foreach ( array( 'game', 'mode', 'map' ) as $key ) {
+			if ( ! empty( $agreed[ $key ] ) ) {
+				$out[ $key ] = (string) $agreed[ $key ];
+			}
 		}
 		if ( ! empty( $agreed['custom'] ) ) {
 			$out['custom'] = (array) $agreed['custom'];

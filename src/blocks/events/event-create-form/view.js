@@ -136,21 +136,21 @@ const { state, actions } = store( 'clanbite-event-create-form', {
 		get canGoBack() {
 			return state.step > 1;
 		},
-		isVirtual() {
+		get isVirtual() {
 			return state.mode === 'virtual';
 		},
-		isSubmittingNow() {
+		get isSubmittingNow() {
 			return Boolean( state.isSubmitting );
 		},
-		hasMessage() {
+		get hasMessage() {
 			return Boolean( state.message );
 		},
 		successScreen: false,
 		successEventUrl: '',
-		showSuccessScreen() {
+		get showSuccessScreen() {
 			return Boolean( state.successScreen );
 		},
-		hasSuccessEventUrl() {
+		get hasSuccessEventUrl() {
 			return Boolean( state.successEventUrl );
 		},
 	},

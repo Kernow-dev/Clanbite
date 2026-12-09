@@ -13,6 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals -- Block render: core-injected variables in this scope.
 
+use Kernowdev\Clanbite\Extensions\Matches\Games;
 use Kernowdev\Clanbite\Extensions\Teams\Challenge_Thread_Tab;
 use Kernowdev\Clanbite\Extensions\Teams\Challenge_Threads;
 
@@ -34,6 +35,20 @@ if ( $match_id && class_exists( Challenge_Threads::class ) && is_user_logged_in(
 		$link = Challenge_Thread_Tab::thread_url( 'a' === $side ? (int) $thread['local_team_id'] : (int) $thread['peer_team_id'], (int) $thread['id'] );
 	}
 }
+$played   = $match_id && class_exists( \Kernowdev\Clanbite\Extensions\Matches\Games::class ) ? \Kernowdev\Clanbite\Extensions\Matches\Games::for_match( $match_id ) : array();
+$what     = array();
+$game_url = '';
+if ( ! empty( $played['game'] ) ) {
+	$what[ __( 'Game', 'clanbite' ) ] = (string) $played['game']['name'];
+	$game_url                         = (string) $played['game']['url'];
+}
+if ( ! empty( $played['mode'] ) ) {
+	$what[ __( 'Game mode', 'clanbite' ) ] = (string) $played['mode'];
+}
+if ( ! empty( $played['map'] ) ) {
+	$what[ __( 'Map', 'clanbite' ) ] = (string) $played['map'];
+}
+$details   = $what + $details;
 $host_text = '';
 if ( 'neutral' === $host ) {
 	$host_text = __( 'Played on a neutral server.', 'clanbite' );
@@ -62,7 +77,13 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-match-arran
 			<?php foreach ( $details as $label => $value ) : ?>
 				<div>
 					<dt><?php echo esc_html( (string) $label ); ?></dt>
-					<dd><?php echo esc_html( (string) $value ); ?></dd>
+					<dd>
+						<?php if ( ! empty( $game_url ) && __( 'Game', 'clanbite' ) === (string) $label ) : ?>
+							<a href="<?php echo esc_url( $game_url ); ?>"><?php echo esc_html( (string) $value ); ?></a>
+						<?php else : ?>
+							<?php echo esc_html( (string) $value ); ?>
+						<?php endif; ?>
+					</dd>
 				</div>
 			<?php endforeach; ?>
 		</dl>

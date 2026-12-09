@@ -99,6 +99,7 @@ final class Match_Events_View {
 		}
 
 		return array(
+			'matchId'    => $match_id,
 			'teams'      => $teams,
 			'score'      => array(
 				'home' => $score['home'],
@@ -165,13 +166,13 @@ final class Match_Events_View {
 				esc_html( $phases[ $view['phase'] ] ?? '' ),
 				$view['unofficial'] ? ' <span class="clanbite-match-timeline__unofficial">' . esc_html__( 'Unofficial: scored by a team', 'clanbite' ) . '</span>' : ''
 			);
-			$body  .= self::list_html( $view['events'], $view['teams'] );
+			$body  .= self::list_html( $view['events'], $view['teams'], (int) ( $view['matchId'] ?? 0 ) );
 		}
 		if ( array() !== $view['serverLog'] ) {
 			$body .= sprintf(
 				'<details class="clanbite-match-timeline__log"><summary>%s</summary>%s</details>',
 				esc_html__( 'Server log (not public)', 'clanbite' ),
-				self::list_html( $view['serverLog'], $view['teams'] )
+				self::list_html( $view['serverLog'], $view['teams'], (int) ( $view['matchId'] ?? 0 ) )
 			);
 		}
 
@@ -281,9 +282,10 @@ final class Match_Events_View {
 	 *
 	 * @param array<int, array<string, mixed>>    $items Described events.
 	 * @param array<string, array<string, mixed>> $teams Teams by side.
+	 * @param int                                 $match_id Match post ID, for the sport's wording.
 	 * @return string
 	 */
-	private static function list_html( array $items, array $teams ): string {
+	private static function list_html( array $items, array $teams, int $match_id = 0 ): string {
 		$html = '';
 		foreach ( array_reverse( $items ) as $item ) {
 			$title = (string) $item['title'];
@@ -302,8 +304,10 @@ final class Match_Events_View {
 			}
 			$when = array();
 			if ( $item['period'] > 0 ) {
-				/* translators: %d: round or period number. */
-				$when[] = sprintf( __( 'Round %d', 'clanbite' ), $item['period'] );
+				$when[] = function_exists( 'clanbite_sport_period_label' )
+					? clanbite_sport_period_label( (int) $item['period'], $match_id )
+					/* translators: %d: round or period number. */
+					: sprintf( __( 'Round %d', 'clanbite' ), $item['period'] );
 			}
 			if ( $item['clock'] > 0 ) {
 				$when[] = sprintf( '%d:%02d', intdiv( $item['clock'], 60 ), $item['clock'] % 60 );

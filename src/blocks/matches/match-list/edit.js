@@ -3,6 +3,7 @@
  */
 import { __ } from '@wordpress/i18n';
 import { ServerPreview } from '../../shared/server-preview';
+import { GameControl } from '../../shared/game-control';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { PanelBody, TextControl, SelectControl } from '@wordpress/components';
 
@@ -15,7 +16,7 @@ const STATUS_OPTIONS = [
 ];
 
 export default function Edit( { attributes, setAttributes } ) {
-	const { teamId, limit, statusFilter, order } = attributes;
+	const { teamId, gameId, limit, statusFilter, order } = attributes;
 
 	return (
 		<div { ...useBlockProps() }>
@@ -34,6 +35,13 @@ export default function Edit( { attributes, setAttributes } ) {
 						}
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
+					/>
+					<GameControl
+						label={ __( 'Only matches of this game', 'clanbite' ) }
+						value={ gameId || 0 }
+						onChange={ ( next ) =>
+							setAttributes( { gameId: next } )
+						}
 					/>
 					<TextControl
 						label={ __( 'Max matches', 'clanbite' ) }
