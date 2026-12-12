@@ -34,6 +34,4 @@ if ( array() === $games && $preview ) {
 		);
 	}
 }
-// A player changes their own games on their own profile, and nobody else's.
-$editable = $user_id > 0 && ! $preview && is_user_logged_in() && get_current_user_id() === $user_id;
-echo clanbite_games_block_html( 'player', $user_id, $games, $attributes, $editable, $block ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside the helper.
+echo clanbite_games_block_html( 'player', $user_id, $games, $attributes, false, $block ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside the helper.

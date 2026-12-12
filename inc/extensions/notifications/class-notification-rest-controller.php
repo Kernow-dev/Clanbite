@@ -454,7 +454,7 @@ final class Notification_Rest_Controller extends WP_REST_Controller {
 					if ( $actor ) {
 						$row->actor = (object) array(
 							'id'          => $actor->ID,
-							'name'        => $actor->display_name,
+							'name'        => clanbite_get_player_name( $actor, array( 'context' => 'notification' ) ),
 							'avatar_html' => function_exists( 'clanbite_notification_actor_avatar_html' ) ? clanbite_notification_actor_avatar_html( (int) $actor->ID, (int) ( $row->id ?? 0 ) ) : '',
 							'avatar_url'  => function_exists( 'clanbite_players_get_display_avatar' )
 								? clanbite_players_get_display_avatar( (int) $actor->ID, false, '', 'notifications', 'small' )
@@ -648,7 +648,13 @@ final class Notification_Rest_Controller extends WP_REST_Controller {
 			'is_actionable' => $notification->is_actionable,
 			'created_at'    => $notification->created_at,
 			'read_at'       => $notification->read_at,
-			'time_ago'      => human_time_diff( strtotime( $notification->created_at ), time() ),
+			'time_ago'      => clanbite_format_time(
+				strtotime( $notification->created_at ),
+				array(
+					'type'    => 'duration',
+					'context' => 'notification',
+				)
+			),
 		);
 
 		/**

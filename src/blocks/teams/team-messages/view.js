@@ -6,6 +6,17 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { createGamePicker } from '../../shared/game-picker';
 
+/**
+ * Ask before something that cannot be undone, through Clanbite's shared confirmation dialog (the browser's own box when it is not loaded).
+ *
+ * @param {string} message What is about to happen.
+ * @return {Promise<boolean>} True when the visitor confirmed.
+ */
+const askConfirm = ( message ) =>
+	window.clanbite?.confirm
+		? window.clanbite.confirm( message )
+		: Promise.resolve( window.confirm( message ) ); // eslint-disable-line no-alert
+
 ( function ( window ) {
 	'use strict';
 
@@ -49,6 +60,7 @@ import { createGamePicker } from '../../shared/game-picker';
 	};
 
 	const when = ( seconds ) =>
+		window.clanbite?.time?.format( seconds, { context: 'messages' } ) ||
 		new Date( seconds * 1000 ).toLocaleString( undefined, {
 			dateStyle: 'medium',
 			timeStyle: 'short',
@@ -932,8 +944,8 @@ import { createGamePicker } from '../../shared/game-picker';
 			}
 		}
 
-		function blockThread( data, scope ) {
-			const ok = window.confirm(
+		async function blockThread( data, scope ) {
+			const ok = await askConfirm(
 				scope === 'site'
 					? __(
 							'Block this whole site for every team on yours? Nothing from it will reach you.',
@@ -1357,14 +1369,14 @@ import { createGamePicker } from '../../shared/game-picker';
 				__( 'Delete my copy', 'clanbite' ),
 				'ghost'
 			);
-			remove.addEventListener( 'click', () => {
+			remove.addEventListener( 'click', async () => {
 				if (
-					! window.confirm(
+					! ( await askConfirm(
 						__(
 							'Delete this conversation from your side? The other team keeps theirs.',
 							'clanbite'
 						)
-					)
+					) )
 				) {
 					return;
 				}

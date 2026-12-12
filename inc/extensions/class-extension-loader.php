@@ -36,6 +36,7 @@ class Loader {
 		'clanbite_teams',
 		'clanbite_matches',
 		'clanbite_events',
+		'clanbite_steam',
 	);
 
 	/**
@@ -74,6 +75,7 @@ class Loader {
 		new Teams();
 		new Matches();
 		new Events();
+		new Steam();
 		$this->setup_extensions();
 	}
 
@@ -102,7 +104,7 @@ class Loader {
 		/**
 		 * Filter slugs treated as shipped with the core Clanbite plugin (not separate first-party add-ons).
 		 *
-		 * @param list<string> $slugs Default: `clanbite_players`, `clanbite_notifications`, `clanbite_teams`, `clanbite_matches`, `clanbite_events`.
+		 * @param list<string> $slugs Default: `clanbite_players`, `clanbite_notifications`, `clanbite_teams`, `clanbite_matches`, `clanbite_events`, `clanbite_steam`.
 		 */
 		$slugs = (array) apply_filters( 'clanbite_core_bundled_extension_slugs', self::CORE_BUNDLED_EXTENSION_SLUGS );
 
@@ -426,6 +428,7 @@ class Loader {
 			'clanbite_teams'         => 'Kernowdev\Clanbite\Extensions\Teams',
 			'clanbite_matches'       => 'Kernowdev\Clanbite\Extensions\Matches',
 			'clanbite_events'        => 'Kernowdev\Clanbite\Extensions\Events',
+			'clanbite_steam'         => 'Kernowdev\Clanbite\Extensions\Steam',
 			// Official first-party extension shipped in the separate Clanbite Social Kit plugin (not core-bundled).
 			'clanbite_social_kit'    => 'Kernowdev\ClanbiteSocialKit\Extension\Social_Kit',
 			// Official first-party extension shipped in the separate Clanbite Forums plugin (not core-bundled).

@@ -25,16 +25,14 @@
 			"text": true,
 			"background": true
 		},
-		"html": false,
-		"interactivity": true
+		"html": false
 	},
 	"keywords": ["account", "edit profile", "preferences"],
 	"textdomain": "clanbite",
 	"editorScript": "file:./index.js",
 	"editorStyle": "file:./index.css",
-	"style": ["file:./style-index.css", "clanbite-buttons", "clanbite-toasts"],
+	"style": ["file:./style-index.css", "clanbite-buttons", "clanbite-settings"],
 	"render": "file:./render.php",
-	"viewScriptModule": "file:./view.js",
 	"selectors": {
 		"root": ".wp-block-clanbite-player-settings",
 		"color": ".wp-block-clanbite-player-settings",

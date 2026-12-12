@@ -148,11 +148,11 @@
 		/**
 		 * Show who is typing in a group of fields, and tell the others when this person types.
 		 *
-		 * @param {Object}   options         Options.
-		 * @param {Element}  options.root    Element the fields live in (events are caught here, so fields added later work).
-		 * @param {string}   options.fields  CSS selector for the text fields (inputs, textareas, editable elements).
-		 * @param {Function} options.channel `( field ) => channel name`, or a falsy value for a field that is not shared.
-		 * @param {Function} options.status  `( channel ) => element` where "X is typing…" is written.
+		 * @param {Object}                          options         Options.
+		 * @param {Element}                         options.root    Element the fields live in (events are caught here, so fields added later work).
+		 * @param {string}                          options.fields  CSS selector for the text fields (inputs, textareas, editable elements).
+		 * @param {(...args: unknown[]) => unknown} options.channel `( field ) => channel name`, or a falsy value for a field that is not shared.
+		 * @param {(...args: unknown[]) => unknown} options.status  `( channel ) => element` where "X is typing…" is written.
 		 */
 		bind( options ) {
 			const { root, fields } = options;

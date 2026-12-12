@@ -65,7 +65,7 @@ final class Report_Sources_Admin {
 		wp_enqueue_script(
 			'clanbite-match-sources',
 			clanbite()->url . 'assets/dist/js/admin/match-sources.js',
-			array_values( array_unique( array_merge( (array) ( $asset['dependencies'] ?? array() ), array( 'wp-api-fetch', 'wp-element', 'wp-components', 'wp-i18n', 'wp-hooks' ) ) ) ),
+			array_values( array_unique( array_merge( (array) ( $asset['dependencies'] ?? array() ), array( 'wp-api-fetch', 'wp-element', 'wp-components', 'wp-i18n', 'wp-hooks', 'clanbite-time' ) ) ) ),
 			(string) ( $asset['version'] ?? '1.13.0' ),
 			true
 		);

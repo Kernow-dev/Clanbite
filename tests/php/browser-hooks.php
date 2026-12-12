@@ -3,6 +3,8 @@
  * Every browser script that writes to the server must fire a `wp.hooks` action, so third parties can build on it.
  *
  * Scans `src/` of this plugin and of every `clanbite-*` plugin next to it. No WordPress needed. Run: `php tests/php/browser-hooks.php`.
+ * This plugin is always scanned, whatever its folder is called (a CI checkout is named after the repository, for example `Clanbite`);
+ * the others are found beside it by name, ignoring case.
  *
  * @package clanbite
  */
@@ -18,15 +20,27 @@ $clanbite_exempt = array(
 	'clanbite-awards/src/assets/index.js' => 'collects queued celebrations; announces each with clanbite.awards.celebrated',
 );
 
+// Source folders to scan, by the plugin's slug: this plugin first, then any `clanbite*` folder beside it.
+$clanbite_sources = array( 'clanbite' => dirname( __DIR__, 2 ) . '/src' );
+foreach ( scandir( $clanbite_plugins ) ?: array() as $clanbite_folder ) {
+	$clanbite_slug = strtolower( $clanbite_folder );
+	if ( 0 === strpos( $clanbite_slug, 'clanbite' ) && ! isset( $clanbite_sources[ $clanbite_slug ] ) && is_dir( $clanbite_plugins . '/' . $clanbite_folder . '/src' ) ) {
+		$clanbite_sources[ $clanbite_slug ] = $clanbite_plugins . '/' . $clanbite_folder . '/src';
+	}
+}
+
 $clanbite_checked = 0;
 $clanbite_missing = array();
-foreach ( glob( $clanbite_plugins . '/clanbite*/src', GLOB_ONLYDIR ) as $clanbite_src ) {
+foreach ( $clanbite_sources as $clanbite_slug => $clanbite_src ) {
+	if ( ! is_dir( $clanbite_src ) ) {
+		continue;
+	}
 	$clanbite_files = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $clanbite_src, FilesystemIterator::SKIP_DOTS ) );
 	foreach ( $clanbite_files as $clanbite_file ) {
 		if ( 'js' !== $clanbite_file->getExtension() ) {
 			continue;
 		}
-		$clanbite_name = str_replace( $clanbite_plugins . '/', '', $clanbite_file->getPathname() );
+		$clanbite_name = $clanbite_slug . '/src/' . ltrim( substr( $clanbite_file->getPathname(), strlen( $clanbite_src ) ), '/' );
 		if ( isset( $clanbite_exempt[ $clanbite_name ] ) ) {
 			continue;
 		}

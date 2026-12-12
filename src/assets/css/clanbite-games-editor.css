@@ -1,0 +1,137 @@
+/*
+ * The games editor: player settings → Profile → Games, and the team
+ * manage form's Games step. Colours come from the shared tokens, so it
+ * follows the theme; restyle through them.
+ */
+.clanbite-games-editor {
+	display: grid;
+	gap: 1rem;
+	max-width: 36rem;
+}
+
+/* The chosen games are listed under the search box, so the plain list
+   the block also uses stays out of the way. */
+.clanbite-games-editor [data-part="list"] {
+	display: none;
+}
+
+.clanbite-games-editor .clanbite-game-picker {
+	position: relative;
+	display: grid;
+	gap: 0.4rem;
+}
+
+.clanbite-games-editor .clanbite-game-picker > label {
+	font-weight: 600;
+}
+
+.clanbite-games-editor .clanbite-game-picker input[role="combobox"] {
+	box-sizing: border-box;
+	width: 100%;
+	padding: 0.65rem 0.8rem;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 25%, transparent));
+	border-radius: 0.5rem;
+	background: var(--clanbite-surface, Field);
+	color: var(--clanbite-on-surface, inherit);
+	font: inherit;
+}
+
+.clanbite-games-editor .clanbite-game-picker input[role="combobox"]:focus {
+	outline: 2px solid var(--clanbite-accent, currentcolor);
+	outline-offset: 1px;
+}
+
+.clanbite-game-picker__results {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	left: 0;
+	z-index: 10;
+	max-height: 18rem;
+	margin: 0.25rem 0 0;
+	padding: 0.25rem;
+	overflow-y: auto;
+	list-style: none;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 25%, transparent));
+	border-radius: 0.5rem;
+	background: var(--clanbite-surface, Canvas);
+	color: var(--clanbite-on-surface, inherit);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
+
+.clanbite-game-picker__results[hidden],
+.clanbite-game-picker__none[hidden] {
+	display: none;
+}
+
+.clanbite-game-picker__option {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.45rem 0.6rem;
+	border-radius: 0.35rem;
+	cursor: pointer;
+}
+
+.clanbite-game-picker__option:hover,
+.clanbite-game-picker__option[aria-selected="true"] {
+	background: color-mix(in srgb, var(--clanbite-accent, currentcolor) 14%, transparent);
+}
+
+.clanbite-game-picker__option[aria-disabled="true"] {
+	opacity: 0.55;
+	cursor: default;
+}
+
+.clanbite-game-picker__option img,
+.clanbite-game-picker__chosen img {
+	flex: none;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 0.3rem;
+	object-fit: cover;
+}
+
+.clanbite-game-picker__none {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	color: var(--clanbite-muted, inherit);
+}
+
+.clanbite-game-picker__chosen {
+	display: grid;
+	gap: 0.5rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.clanbite-game-picker__chosen li {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.5rem 0.65rem;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+	border-radius: 0.5rem;
+}
+
+.clanbite-game-picker__chosen li > span {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.clanbite-game-picker__empty {
+	margin: 0;
+	color: var(--clanbite-muted, inherit);
+}
+
+.clanbite-games-editor .is-error {
+	margin: 0;
+	color: var(--clanbite-danger, #b32d2e);
+}

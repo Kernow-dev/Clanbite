@@ -52,8 +52,8 @@
 				/**
 				 * Filters whether a realtime message is delivered to listeners. Return false to drop it.
 				 *
-				 * @param {boolean}                                   deliver Whether to deliver.
-				 * @param {{channel: string, event: string, data: *}} message The message.
+				 * @param {boolean}                                         deliver Whether to deliver.
+				 * @param {{channel: string, event: string, data: unknown}} message The message.
 				 */
 				if (
 					hooks()?.applyFilters?.(
@@ -67,9 +67,9 @@
 				/**
 				 * Fires for every realtime message that reaches this page.
 				 *
-				 * @param {string} channel Channel name.
-				 * @param {string} event   Event name.
-				 * @param {*}      data    Payload (a signal and IDs; read the REST API for content).
+				 * @param {string}  channel Channel name.
+				 * @param {string}  event   Event name.
+				 * @param {unknown} data    Payload (a signal and IDs; read the REST API for content).
 				 */
 				hooks()?.doAction?.(
 					'clanbite.realtime.received',
@@ -96,9 +96,9 @@
 		/**
 		 * Listen to every event on a channel.
 		 *
-		 * @param {string}   channel  Channel name.
-		 * @param {Function} callback Called with `( event, data )`.
-		 * @return {Function} Unsubscribe.
+		 * @param {string}                          channel  Channel name.
+		 * @param {(...args: unknown[]) => unknown} callback Called with `( event, data )`.
+		 * @return {(...args: unknown[]) => unknown} Unsubscribe.
 		 */
 		subscribe( channel, callback ) {
 			const subscription = { channel, callback, off: null };
@@ -114,10 +114,10 @@
 		/**
 		 * Listen to one event on a channel.
 		 *
-		 * @param {string}   channel  Channel name.
-		 * @param {string}   event    Event name.
-		 * @param {Function} callback Called with `( data )`.
-		 * @return {Function} Unsubscribe.
+		 * @param {string}                          channel  Channel name.
+		 * @param {string}                          event    Event name.
+		 * @param {(...args: unknown[]) => unknown} callback Called with `( data )`.
+		 * @return {(...args: unknown[]) => unknown} Unsubscribe.
 		 */
 		on( channel, event, callback ) {
 			return this.subscribe( channel, ( name, data ) => {
@@ -130,8 +130,8 @@
 		/**
 		 * Watch the connection state. Called straight away with the current one.
 		 *
-		 * @param {Function} callback Called with `connected`, `connecting` or `disconnected`.
-		 * @return {Function} Remove the listener.
+		 * @param {(...args: unknown[]) => unknown} callback Called with `connected`, `connecting` or `disconnected`.
+		 * @return {(...args: unknown[]) => unknown} Remove the listener.
 		 */
 		onStatus( callback ) {
 			statusListeners.add( callback );
@@ -142,7 +142,7 @@
 		/**
 		 * Called by a transport adapter once it has a connection. Existing subscriptions are attached to it.
 		 *
-		 * @param {{subscribe: Function, onStatus?: Function}} next The connection.
+		 * @param {{subscribe: (...args: unknown[]) => unknown, onStatus?: (...args: unknown[]) => unknown}} next The connection.
 		 */
 		useConnection( next ) {
 			if ( ! next || typeof next.subscribe !== 'function' ) {

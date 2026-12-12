@@ -1,5 +1,6 @@
 /**
- * Live counts in navigation: the team nav's Messages tab shows how many messages wait, and updates when one arrives or is read.
+ * Live counts in navigation: the Messages section of the team settings shows how many messages wait, and updates when one arrives or
+ * is read.
  *
  * Uses `window.clanbite.realtime`. A signal only says "something changed"; the new text comes from the REST route, which counts what
  * this captain may see. Without a realtime transport the count is the one the page was printed with.
@@ -35,7 +36,7 @@
 						link.textContent = label;
 					} );
 				/**
-				 * Fires after the team nav's Messages count was updated.
+				 * Fires after the Messages count in the team settings was updated.
 				 *
 				 * @param {number} unread Messages waiting for the signed-in captain.
 				 */

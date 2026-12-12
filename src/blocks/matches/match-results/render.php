@@ -120,7 +120,18 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-match-resul
 
 	<?php if ( array() === $results ) : ?>
 		<?php $empty = trim( (string) ( $attributes['emptyText'] ?? '' ) ); ?>
-		<p class="clanbite-match-results__empty"><?php echo esc_html( '' !== $empty ? $empty : __( 'No results yet.', 'clanbite' ) ); ?></p>
+		<?php
+		echo wp_kses(
+			clanbite_render_empty_state(
+				'' !== $empty ? $empty : __( 'No results yet.', 'clanbite' ),
+				array(
+					'context' => 'matches',
+					'class'   => 'clanbite-match-results__empty',
+				)
+			),
+			array( 'p' => array( 'class' => true ) )
+		);
+		?>
 	<?php else : ?>
 
 		<?php if ( ! empty( $attributes['showSummary'] ) && $scores && null !== $team_ids ) : ?>
@@ -132,7 +143,7 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-match-resul
 					'loss' => __( 'Losses', 'clanbite' ),
 				) as $key => $label ) :
 					?>
-					<div class="is-<?php echo esc_attr( $key ); ?>"><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo esc_html( number_format_i18n( $summary[ $key ] ) ); ?></dd></div>
+					<div class="is-<?php echo esc_attr( $key ); ?>"><dt><?php echo esc_html( $label ); ?></dt><dd><?php echo esc_html( clanbite_format_number( $summary[ $key ] ) ); ?></dd></div>
 				<?php endforeach; ?>
 			</dl>
 		<?php endif; ?>
@@ -183,7 +194,25 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-match-resul
 							<?php endforeach; ?>
 						</a>
 						<?php if ( ! empty( $attributes['showDate'] ) && $result['time'] > 0 ) : ?>
-							<time class="clanbite-match-results__date" datetime="<?php echo esc_attr( gmdate( 'c', $result['time'] ) ); ?>"><?php echo esc_html( (string) wp_date( (string) get_option( 'date_format' ), $result['time'] ) ); ?></time>
+							<?php
+							echo wp_kses(
+								clanbite_render_time(
+									$result['time'],
+									array(
+										'type'    => 'date',
+										'context' => 'match',
+										'class'   => 'clanbite-match-results__date',
+									)
+								),
+								array(
+									'time' => array(
+										'class'    => true,
+										'datetime' => true,
+										'title'    => true,
+									),
+								)
+							);
+							?>
 						<?php endif; ?>
 					</li>
 				<?php endforeach; ?>

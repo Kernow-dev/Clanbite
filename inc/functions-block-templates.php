@@ -12,6 +12,23 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * The layout attribute for a whole-page wrapper (`<main>`) in a Clanbite block template.
+ *
+ * Pages are as wide as the theme's wide size, so profiles, directories and tables have room even on themes whose content width is a
+ * narrow reading column (Twenty Twenty-Five is 645px). A theme without a wide size gets its content width, so a page is never narrower
+ * than before. Set `--clanbite-page-width` (for example in Additional CSS) to choose another width.
+ *
+ * Use it for the page wrapper only; text inside a page (post content) keeps the theme's content width.
+ *
+ * @since 1.15.0
+ *
+ * @return string JSON for the `"layout"` key of a `core/group` comment, for example `"layout":{"type":"constrained",…}`.
+ */
+function clanbite_page_layout_json(): string {
+	return '"layout":{"type":"constrained","contentSize":"var(--clanbite-page-width, var(--wp--style--global-wide-size, var(--wp--style--global-content-size, 1200px)))"}';
+}
+
+/**
  * Load a file of block-serialised markup and echo it through {@see do_blocks()}.
  *
  * @param string $markup_file Absolute path to a readable `.html` (or other) file.

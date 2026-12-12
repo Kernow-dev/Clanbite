@@ -1,0 +1,43 @@
+.clanbite-invite {
+	padding: 2rem 1.5rem;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
+	border-radius: calc(var(--clanbite-radius, 0.375em) * 2);
+	background: var(--clanbite-surface-alt, color-mix(in srgb, currentcolor 4%, transparent));
+	text-align: center;
+}
+
+.clanbite-invite__avatar {
+	display: flex;
+	justify-content: center;
+	margin-bottom: 1rem;
+}
+
+.clanbite-invite__eyebrow {
+	margin: 0;
+	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 62%, transparent));
+}
+
+.clanbite-invite__name {
+	margin: 0.25rem 0 0.5rem;
+}
+
+.clanbite-invite__meta {
+	margin: 0 0 1.5rem;
+	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 62%, transparent));
+	font-size: 0.875rem;
+}
+
+.clanbite-invite__notice {
+	margin: 0 0 1rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid color-mix(in srgb, var(--clanbite-danger, #b32d2e) 45%, transparent);
+	border-radius: var(--clanbite-radius, 0.375em);
+	background: color-mix(in srgb, var(--clanbite-danger, #b32d2e) 12%, transparent);
+}
+
+.clanbite-invite__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.75rem;
+}

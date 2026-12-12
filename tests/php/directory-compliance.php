@@ -13,6 +13,15 @@ require __DIR__ . '/harness.php';
 
 use Kernowdev\Clanbite\Cross_Site_Match_Sync;
 
+// A team to work with: the suite must not depend on the site already having one.
+$made_team = 0;
+if ( array() === get_posts( array( 'post_type' => 'clanbite_team', 'numberposts' => 1, 'fields' => 'ids' ) ) ) {
+	$made_team = (int) wp_insert_post( array( 'post_type' => 'clanbite_team', 'post_status' => 'publish', 'post_title' => 'zz compliance team' ) );
+	$t->cleanup( static function () use ( $made_team ) {
+		wp_delete_post( $made_team, true );
+	} );
+}
+
 $requests = array();
 add_filter(
 	'pre_http_request',
@@ -69,13 +78,13 @@ $t->ok( 'a plugin update check never contacts the add-on server', array() === pr
 $t->ok( 'connections are off until an administrator turns them on', ! clanbite_site_connections_enabled() );
 
 $push     = static function () use ( &$requests ): void {
-	$team = (int) get_posts(
+	$team = (int) ( get_posts(
 		array(
 			'post_type'   => 'clanbite_team',
 			'numberposts' => 1,
 			'fields'      => 'ids',
 		)
-	)[0];
+	)[0] ?? 0 );
 	Cross_Site_Match_Sync::maybe_push_mirror_match(
 		1,
 		1,

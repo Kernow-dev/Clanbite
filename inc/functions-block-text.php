@@ -26,7 +26,14 @@ function clanbite_block_affix_html( array $attributes, string $value_html, strin
 	if ( '' === $value_html ) {
 		$empty = trim( wp_strip_all_tags( (string) ( $attributes['emptyText'] ?? '' ) ) );
 
-		return '' === $empty ? '' : '<span class="' . esc_attr( $base . '__empty' ) . '">' . esc_html( $empty ) . '</span>';
+		return clanbite_render_empty_state(
+			$empty,
+			array(
+				'context' => 'value',
+				'tag'     => 'span',
+				'class'   => $base . '__empty',
+			)
+		);
 	}
 
 	$space = ! isset( $attributes['affixSpacing'] ) || $attributes['affixSpacing'] ? ' ' : '';
@@ -52,7 +59,7 @@ function clanbite_block_affix_html( array $attributes, string $value_html, strin
  * @return array<string, array<string, bool>>
  */
 function clanbite_block_affix_allowed_html(): array {
-	return array(
+	$allowed = array(
 		'a'      => array(
 			'href'   => true,
 			'title'  => true,
@@ -64,6 +71,16 @@ function clanbite_block_affix_allowed_html(): array {
 		'strong' => array(),
 		'span'   => array( 'class' => true ),
 	);
+
+	/**
+	 * Filters the HTML Clanbite allows in one place. The one filter to extend what a Clanbite output may contain.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param array<string, array<string, bool>> $allowed Tag => attributes map.
+	 * @param string                             $context  `fragment`, `affix`, `list`, `notification`, `card` or `forum_post`.
+	 */
+	return (array) apply_filters( 'clanbite_allowed_html', $allowed, 'affix' );
 }
 
 /**

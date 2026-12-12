@@ -84,19 +84,25 @@ function clanbite_players_get_upcoming_birthdays( int $viewer_id, int $days = 30
 	$month_days   = array_keys( $month_days );
 	$placeholders = implode( ',', array_fill( 0, count( $month_days ), '%s' ) );
 	$values       = array_merge( array( 'clanbite_player_birthday' ), $month_days );
-	$scope        = '';
-	if ( null !== $among ) {
-		$scope  = ' AND user_id IN (' . implode( ',', array_fill( 0, count( $among ), '%d' ) ) . ')';
-		$values = array_merge( $values, $among );
-	}
 
 	// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Only placeholder lists are interpolated; the day-of-year match cannot be written as a meta query.
-	$rows = $wpdb->get_col(
-		$wpdb->prepare(
-			"SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND SUBSTRING( meta_value, 6, 5 ) IN ( {$placeholders} ){$scope} LIMIT 2000",
-			$values
-		)
-	);
+	if ( null === $among ) {
+		$rows = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND SUBSTRING( meta_value, 6, 5 ) IN ( {$placeholders} ) LIMIT 2000",
+				$values
+			)
+		);
+	} else {
+		// Only these people (a team's members, say): their IDs are placeholders too.
+		$among_placeholders = implode( ',', array_fill( 0, count( $among ), '%d' ) );
+		$rows               = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT user_id FROM {$wpdb->usermeta} WHERE meta_key = %s AND SUBSTRING( meta_value, 6, 5 ) IN ( {$placeholders} ) AND user_id IN ( {$among_placeholders} ) LIMIT 2000",
+				array_merge( $values, $among )
+			)
+		);
+	}
 	// phpcs:enable
 
 	$rows = array_map( 'intval', (array) $rows );
@@ -142,7 +148,7 @@ function clanbite_list_birthday_meta( int $user_id, array $context ): string {
 	}
 	if ( 'yes' === clanbite_list_source_arg( $context, 'showAge' ) && null !== $data['turning'] ) {
 		/* translators: 1: day, 2: age. */
-		return sprintf( __( '%1$s · turns %2$s', 'clanbite' ), $when, number_format_i18n( $data['turning'] ) );
+		return sprintf( __( '%1$s · turns %2$s', 'clanbite' ), $when, clanbite_format_number( $data['turning'] ) );
 	}
 
 	return $when;

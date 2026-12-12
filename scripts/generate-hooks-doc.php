@@ -22,6 +22,13 @@ if ( 'cli' !== PHP_SAPI ) {
 $root     = dirname( __DIR__ );
 $check    = in_array( '--check', $argv, true );
 $plugin   = basename( $root );
+// The name comes from the plugin's main file, not from the folder it was checked out into (a CI checkout is named after the repository).
+foreach ( glob( $root . '/*.php' ) ?: array() as $main_file ) {
+	if ( false !== strpos( (string) file_get_contents( $main_file, false, null, 0, 2000 ), 'Plugin Name:' ) ) {
+		$plugin = basename( $main_file, '.php' );
+		break;
+	}
+}
 $skip_dir = array( 'vendor', 'node_modules', 'build', 'dist', '.git', 'languages', 'tests' );
 
 /**

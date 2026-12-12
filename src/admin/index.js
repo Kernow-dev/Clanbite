@@ -1113,12 +1113,16 @@ function RepeaterControl( { field, value, onChange } ) {
 		setDraftRow( defaultRowFromSchema() );
 	};
 
-	const removeRow = ( index ) => {
-		// eslint-disable-next-line no-alert -- native confirmation before deleting a settings row.
-		if ( ! window.confirm( __( 'Delete this row?', 'clanbite' ) ) ) {
+	const removeRow = async ( index ) => {
+		const message = __( 'Delete this row?', 'clanbite' );
+		const confirmed = window.clanbite?.confirm
+			? await window.clanbite.confirm( message, { context: 'admin' } )
+			: // eslint-disable-next-line no-alert -- the fallback when the shared dialog is not loaded.
+				window.confirm( message );
+		if ( ! confirmed ) {
 			return;
 		}
-		setRows( rows.filter( ( _, i ) => i !== index ) );
+		setRows( ( current ) => current.filter( ( _, i ) => i !== index ) );
 	};
 
 	const updateDraftCell = ( subId, subValue ) => {
@@ -2147,9 +2151,9 @@ function App() {
 				/**
 				 * Fires after a settings tab was saved.
 				 *
-				 * @param {*}      result    Server response.
-				 * @param {string} optionKey Option that was saved.
-				 * @param {Object} values    What was sent.
+				 * @param {unknown} result    Server response.
+				 * @param {string}  optionKey Option that was saved.
+				 * @param {Object}  values    What was sent.
 				 */
 				window.wp?.hooks?.doAction?.(
 					'clanbite.admin.settingsSaved',
@@ -2210,7 +2214,7 @@ function App() {
 				/**
 				 * Fires after extensions were switched on or off, just before the page reloads.
 				 *
-				 * @param {*}        result    Server response.
+				 * @param {unknown}  result    Server response.
 				 * @param {string[]} installed Extension slugs now enabled.
 				 */
 				window.wp?.hooks?.doAction?.(

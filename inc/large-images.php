@@ -40,6 +40,8 @@ function clanbite_display_copy_field( string $field ): string {
  */
 function clanbite_image_display_max_edge(): int {
 	/** This filter is documented in wp-admin/includes/image.php */
+	// WordPress's own filter, read so the site's setting for the size of a large picture is respected (not a hook of this plugin).
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 	return max( 0, (int) apply_filters( 'big_image_size_threshold', 2560, array( 0, 0 ), '', 0 ) );
 }
 
@@ -183,9 +185,9 @@ function clanbite_image_too_large_error( array $original ): \WP_Error {
 		sprintf(
 			/* translators: 1: image width, 2: image height, 3: pixels along the longest side. */
 			__( 'This image (%1$s × %2$s pixels) is too large to resize. Try again in an up-to-date browser, or choose an image no bigger than %3$s pixels on its longest side.', 'clanbite' ),
-			number_format_i18n( $original['width'] ),
-			number_format_i18n( $original['height'] ),
-			number_format_i18n( clanbite_image_display_max_edge() )
+			clanbite_format_number( $original['width'] ),
+			clanbite_format_number( $original['height'] ),
+			clanbite_format_number( clanbite_image_display_max_edge() )
 		),
 		array( 'status' => 400 )
 	);

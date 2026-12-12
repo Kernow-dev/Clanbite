@@ -33,6 +33,198 @@ if ( clanbite_has_component( 'reaction-summary' ) ) {
 - **Browser:** `window.clanbite.components` (`register()`, `get()`, `has()`) is the same registry for scripts (`clanbite.components.get( 'reactions' )?.toggle( … )`); handle `clanbite-components`.
 - **Support:** Tools → Site Health → Info lists every component with its provider, version and any missing requirement.
 
+## Reports and moderation (shared by every extension)
+
+Members can report content from any extension, and moderators work from one queue. Core owns the table (`{prefix}clanbite_reports`), the REST routes (`POST clanbite/v1/reports`, `GET clanbite/v1/reports`, `POST clanbite/v1/reports/{id}/handle`), the **Report** button and the answer notification; an extension only says what can be reported.
+
+```php
+add_action( 'clanbite_register_report_targets', static function () {
+	clanbite_register_report_target( 'my_thing', array(
+		'label'      => __( 'My thing', 'my-plugin' ),
+		// Describe the content; return a WP_Error when it does not exist or may not be reported.
+		'resolve'    => static fn( int $id ) => array(
+			'author_id'  => 12,          // 0 when there is no author.
+			'title'      => 'A title',
+			'excerpt'    => 'A short excerpt',
+			'url'        => 'https://example.test/thing/' . $id,
+			'context_id' => 3,           // The forum, group or team it belongs to.
+		),
+		// Who handles a report about it, and which parts of the site they moderate (`true` = every report of this type).
+		'can_handle' => static fn( int $viewer, object $report ): bool => my_user_moderates( $viewer, (int) $report->context_id ),
+		'scope'      => static fn( int $viewer ) => my_moderated_ids( $viewer ),
+		'actions'    => array(
+			'remove' => array(
+				'label'    => __( 'Remove it', 'my-plugin' ),
+				'callback' => static function ( object $report, int $moderator_id ) { /* … */ return true; },
+			),
+		),
+	) );
+} );
+
+echo clanbite_render_report_button( 'my_thing', $id, array( 'context' => 'my-area' ) );
+```
+
+The `clanbite/report-button` block does the same on team and player pages (and, through the `clanbite_report_button_target` filter, any other page). Filters: `clanbite_report_can_submit`, `clanbite_report_button_visible`, `clanbite_report_actions`, `clanbite_reports_manages_all`, `clanbite_reports_rate_limit`. Actions: `clanbite_report_created`, `clanbite_report_handled`; in the browser `clanbite.reports.created`. Reports that Clanbite Forums collected before reports moved into core are copied once, with their original numbers, by maintenance step 9.
+
+## The “⋯” action menu (shared by every extension)
+
+```php
+echo clanbite_render_action_menu(
+	array(
+		array( 'id' => 'edit', 'label' => __( 'Edit', 'my-plugin' ) ),
+		array( 'id' => 'delete', 'label' => __( 'Delete', 'my-plugin' ), 'variant' => 'danger' ),
+	),
+	array( 'context' => 'my_post', 'object_type' => 'my_post', 'object_id' => $post_id )
+);
+```
+
+```js
+wp.hooks.addAction( 'clanbite.menu.picked', 'my-plugin', ( id, { objectType, objectId } ) => {
+	if ( objectType === 'my_post' && id === 'edit' ) { /* … */ }
+} );
+```
+
+Core supplies the trigger, ARIA, keyboard handling, outside-click and the popup layer, so nothing else needs a dropdown of its own. Entries a template renders later (Interactivity `data-wp-each`) use the same `data-clanbite-menu*` attributes; see `AGENTS.md`. Filters: `clanbite_action_menu_items` and `clanbite_action_menu_items_{context}`, `clanbite_action_menu_html`; in the browser `clanbite.menu.items` and `clanbite.menus.render()`. To report from an entry, call `window.clanbite.reports.open( 'my_type', id )`.
+
+## Settings screens (players, teams, groups and your own)
+
+> Checkboxes inside a section are drawn as switches (a look only; the input is still a checkbox). To keep a plain checkbox, add `data-clanbite-checkbox` to the input, or give the whole section `'class' => 'has-plain-checkboxes'` (good for long pick-many lists).
+
+Every front-end settings page is the same component: a list of sections on the left, the open section on the right. A *screen* is registered once; *sections* are added by core and by any extension, in the same way.
+
+```php
+// A screen for something of your own (teams and groups are registered by Clanbite).
+add_action( 'clanbite_register_settings_screens', static function () {
+	clanbite_register_settings_screen( 'my_thing', array(
+		'label'      => __( 'Thing settings', 'my-plugin' ),
+		'can_access' => static fn( int $id, int $user_id ): bool => my_user_owns_thing( $user_id, $id ),
+		'url'        => static fn( int $id ): string => my_thing_settings_url( $id ),
+	) );
+} );
+
+// A section on any screen, including ones you did not write.
+add_action( 'clanbite_register_settings_sections', static function () {
+	clanbite_register_settings_section( 'team', 'my_section', array(
+		'title'       => __( 'Streaming', 'my-plugin' ),
+		'description' => __( 'Where your team streams', 'my-plugin' ),
+		'priority'    => 50,
+		// Fields only: Clanbite supplies the form, the nonce, the Save button and the notices.
+		'render'      => static function ( int $team_id ) {
+			echo '<p><label for="url">' . esc_html__( 'Channel', 'my-plugin' ) . '</label><input id="url" name="stream_url" value="' . esc_attr( (string) get_post_meta( $team_id, 'stream_url', true ) ) . '" /></p>';
+		},
+		'save'        => static function ( int $team_id, array $data ) {
+			update_post_meta( $team_id, 'stream_url', esc_url_raw( (string) ( $data['stream_url'] ?? '' ) ) );
+			return true; // Or array( 'message' => '…', 'reload' => true ), or a WP_Error.
+		},
+	) );
+} );
+```
+
+Each section has its own address (`…/manage/?section=my_section`) and its own Save, sent over `POST clanbite/v1/settings/{screen}/{object_id}/{section}`; a section with no `save` is a plain panel for live actions. Hide a section from some people with `can`, group sections under headings with `groups` / `group`. Filters: `clanbite_settings_sections` and `clanbite_settings_sections_{screen}`, `clanbite_settings_can_save`. Actions: `clanbite_settings_section_saved`, `clanbite_settings_before_section`, `clanbite_settings_after_section`; in the browser the filter `clanbite.settings.data` and the action `clanbite.settings.saved`. Sections added with the older `clanbite_team_manage_form_sections` filter still appear.
+
+## Avatar and cover images for teams, groups and your own entities
+
+Teams and groups use the same avatar and cover editor as players: pick a picture, drag the focal point and zoom in. To give your own post-based entity the same editor:
+
+```php
+add_filter( 'clanbite_entity_media_types', static function ( $types ) {
+	$types['clan'] = array(
+		'post_type'  => 'my_clan',
+		'avatar_key' => 'my_clan_avatar_id', // Post meta holding the attachment ID.
+		'cover_key'  => 'my_clan_cover_id',
+		'subdir'     => 'my-plugin/clans/%d',
+		'label'      => __( 'clan', 'my-plugin' ),
+	);
+	return $types;
+} );
+
+// In a settings section (with `uploads` => true):
+clanbite_render_entity_media_editor( 'clan', $clan_id );
+// When the section is saved (after your own permission check):
+clanbite_save_entity_media( 'clan', $clan_id, $nonce_action, $nonce_key );
+// Draw the cover as an <img> with this style so position and zoom apply:
+$style = clanbite_get_entity_cover_style( 'clan', $clan_id );
+```
+
+Team pages also get a **Players** tab (Teams setting, filter `clanbite_team_players_tab_enabled`), and with Social Kit a **Media** tab for teams and groups.
+
+## Rewards: let Points and Awards reward your extension
+
+Register an event once and it is available to **Clanbite Points** (as an earning action the site owner can price) and to **Clanbite Awards** (as a quest trigger), without your plugin depending on either. Repeats are dropped for you.
+
+```php
+add_action( 'clanbite_register_reward_events', function () {
+	clanbite_register_reward_event( 'my_plugin_boss_killed', array(
+		'label'   => __( 'Defeat a boss', 'my-plugin' ),
+		'group'   => __( 'My plugin', 'my-plugin' ),
+		'hook'    => 'my_plugin_boss_killed', // An action you already fire…
+		'args'    => 2,                       // …with two arguments…
+		'subject' => 1,                       // …the first of which is the user ID.
+		'ref'     => static fn( $user_id, array $args ): string => 'boss:' . $args[1], // Rewarded once per boss and person.
+	) );
+
+	// Something a clan (not a person) earns. Points pays players only; Awards counts it for clans.
+	clanbite_register_reward_event( 'my_plugin_clan_won', array(
+		'label'   => __( 'Win a war', 'my-plugin' ),
+		'scope'   => 'clan',
+		'hook'    => 'my_plugin_war_won',
+		'subject' => 1,
+	) );
+} );
+
+// An event with no hook: announce it yourself. The same `ref` is rewarded only once per subject.
+clanbite_reward_event( 'my_plugin_boss_killed', $user_id, array( 'ref' => 'boss:dragon' ) );
+```
+
+Options: `once` (once per subject ever), `ref` (what makes two events different), `condition` (ignore some firings), `resolve` (several subjects, or a computed amount, per firing), `amount`, `requires` and `available` (hide the event unless something exists). To add a new kind of recipient for awards, register a *scope*:
+
+```php
+add_action( 'clanbite_awards_register_scopes', function () {
+	clanbite_awards_register_scope( 'clan', array(
+		'label'     => __( 'Clans', 'my-plugin' ),
+		'singular'  => __( 'clan', 'my-plugin' ),
+		'name'      => static fn( int $id ): string => get_the_title( $id ),
+		'url'       => static fn( int $id ): string => (string) get_permalink( $id ),
+		'exists'    => static fn( int $id ): bool => 'my_clan' === get_post_type( $id ),
+		'search'    => static fn( string $term ): array => my_find_clans( $term ), // Each: array( 'id' => int, 'name' => string ).
+		'can_see'   => static fn( int $id, int $viewer ): bool => true,
+		'is_member' => static fn( int $id, int $viewer ): bool => my_is_in_clan( $viewer, $id ), // Who sees the clan's quest progress.
+		'resolve'   => static fn( $block ): int => is_singular( 'my_clan' ) ? (int) get_queried_object_id() : 0,
+		'post_type' => 'my_clan', // Its awards go when a clan is deleted.
+	) );
+} );
+```
+
+Clans then appear in the awards and quests admin, in the give-an-award screen and in the awards blocks. Core registers these events itself: creating, joining and playing for a team, winning a match, confirming a result, RSVPs, completing a profile and sending a challenge. (The Steam extension has its own points actions and award triggers for linking, achievements and playtime.) Social Kit adds groups, group posts and "a member joins a group" (a group event, for quests such as "reach 50 members").
+
+## Invite links
+
+Managers of a team or group make a link (valid for 30 minutes up to never, usable once, a set number of times or without limit) from **Settings → Invite links**. Whoever opens `/invite/{code}/` sees what they are invited to and joins with one click; Clanbite records who invited whom.
+
+```php
+// Make something else joinable by link.
+add_action( 'clanbite_register_invite_targets', static function () {
+	clanbite_register_invite_target( 'clan', array(
+		'label'      => __( 'clan', 'my-plugin' ),
+		'describe'   => static fn( int $id ) => array( 'name' => get_the_title( $id ), 'url' => get_permalink( $id ), 'members' => my_member_count( $id ) ), // Or a WP_Error.
+		'can_create' => static fn( int $id, int $user ): bool => my_user_manages( $id, $user ),
+		'is_member'  => static fn( int $id, int $user ): bool => my_is_member( $id, $user ),
+		'can_join'   => static fn( int $id, int $user ) => my_is_banned( $id, $user ) ? new WP_Error( 'banned', 'You cannot join.' ) : true,
+		'join'       => static fn( int $id, int $user, object $link ) => my_add_member( $id, $user ) ? true : new WP_Error( 'failed', 'Could not join.' ),
+	) );
+} );
+
+// React to someone joining through a link (Points and Awards already do).
+add_action( 'clanbite_invite_accepted', static function ( $link_id, $invitee_id, $inviter_id, $type, $object_id ) {
+	// Once per person and team or group.
+}, 10, 5 );
+
+$inviter = clanbite_get_inviter( $user_id, 'team', $team_id ); // 0 when they were not invited by a link.
+$count   = clanbite_count_invited_members( $inviter_id );
+```
+
+Filters: `clanbite_invite_expiry_choices`, `clanbite_invite_use_choices`, `clanbite_invite_max_active_links`, `clanbite_invite_redeem_rate_limit`, `clanbite_invite_view_rate_limit`. Actions: `clanbite_invite_link_created`, `clanbite_invite_link_revoked`, `clanbite_invite_accepted`. REST: `GET/POST clanbite/v1/invite-links`, `POST clanbite/v1/invite-links/{id}/revoke`, `POST clanbite/v1/invites/{code}/accept`. Clanbite Points can pay the inviter (the action *Someone joined through your invite link*) and Clanbite Awards can count it for quests such as "invite 10 people".
+
 ## Player profile tabs
 
 `clanbite_register_player_subpage( 'media', array( 'label' => 'Media', 'capability' => 'exist', 'public' => true, 'player_choice' => true, 'default_blocks' => '<!-- wp:my-plugin/media /-->' ) )` gives you a tab with its own editable page and a per-player visibility choice. Add `can_view` for your own rules, and register the tab only when your admin setting is on.
@@ -1863,6 +2055,10 @@ Instant delivery without tying a site to one service. `inc/realtime.php` is the 
 - **Transports:** `clanbite_register_realtime_transport( $id, array( 'label', 'is_ready', 'publish' => fn( $channels, $event, $data ): bool, 'client_handle', 'priority' ) )` on `clanbite_register_realtime_transports`. The browser half is a script (`client_handle`) that calls `window.clanbite.realtime.useConnection( { subscribe( channel, cb( event, data ) ) => unsubscribe, onStatus( cb( status ) ) } )`. Anyone can write one for WPSockets, Pusher, Ably, Mercure or their own server; core contains none. Filters: `clanbite_realtime_transport`, `clanbite_realtime_message`, `clanbite_realtime_client_config`; action `clanbite_realtime_published`.
 - **Browser:** `clanbite_enqueue_realtime()` in a block's `render.php`, then `window.clanbite.realtime.subscribe( channel, cb )` / `.on( channel, event, cb )` / `.onStatus()` / `.connected`. Actions `clanbite.realtime.received` and `clanbite.realtime.statusChanged`, filter `clanbite.realtime.shouldDeliver`.
 - **Live today:** the notification bell; points popups and avatar progress bars (`points` and `rank` events on the person's channel, from the Points and Ranks hooks, once per request); challenge conversations (`thread`, to both teams' captains) and the team nav's Messages count (`thread` and `unread`, re-read from `GET clanbite/v1/challenge-threads/unread`; reading a conversation signals `unread` only when the read position moves); the live match timeline (`clanbite.match.{id}`) and team feeds (`clanbite.team.{id}`); **avatars and covers** (`clanbite.profile.{type}.{id}`, public: the page reads the new address from `GET clanbite/v1/media/{type}/{id}/{kind}`); **online dots** (`clanbite.presence.{user_id}`: `online` carries the length of the visit so a dot runs out by itself, `offline` on sign-out; only people in the player's chosen audience may listen and nothing is sent for "only me"; server-drawn avatars only, feed and forum avatars read the state when they load). Add-ons add their own: Social Kit (`clanbite.social.post.{id}`, other people's reactions and comments), Support Desk (`clanbite.ticket.{id}`, and `clanbite.staff.ticket.{id}` for internal notes). Each surface subscribes, checks at once on a signal, and while the connection is up polls only once a minute as a safety net. Guests have no channel and keep polling.
+- **Player names:** `clanbite_get_player_name( $user, array( 'context' => … ) )` and `clanbite_render_player_name()` are the only way Clanbite and its add-ons produce a name. Filter `clanbite_player_name` (or `clanbite_player_name_{context}`) to change names everywhere; the component is also registered as `player-name`.
+- **Dates, times, teams and groups:** `clanbite_format_time()` / `clanbite_render_time()` (filter `clanbite_time_text`), `clanbite_get_team_name()` / `clanbite_get_team_url()` / `clanbite_render_team_name()` (filters `clanbite_team_name`, `clanbite_team_url`) and, in Social Kit, `clanbite_social_kit_group_name()` (filter `clanbite_group_name`) are the only way Clanbite and its add-ons show a date, a team or a group. Registered as the `time`, `team-name` components.
+- **Allowed HTML, numbers, empty states, confirmation and requests:** `clanbite_allowed_html( $context )` (filter `clanbite_allowed_html`), `clanbite_format_number()` (`clanbite_number_text`), `clanbite_render_empty_state()` (`clanbite_empty_state_text`, `clanbite_empty_state_html`), `window.clanbite.confirm()` (`clanbite.confirm.options`) and `wp.apiFetch()` with Clanbite's middleware (`clanbite.api.request`, `clanbite.api.responded`, `clanbite.api.failed`) are the one way Clanbite and its add-ons do each of these.
+- **Guest challenges:** signed-out visitors can challenge a team (nonce plus a per-visitor hourly limit, counted per IPv6 /64). A team can turn this off itself (`clanbite_team_accept_guest_challenges` meta, `clanbite_team_accepts_guest_challenges( $team_id )`); the Challenge button then shows a sign-in link to visitors. Return false from `clanbite_team_challenge_guest_allowed( $allowed, $team_id, $request )` to turn them off for a team or the whole site, or to refuse a request that fails your spam check.
 - **Typing indicators:** `clanbite.typing.bind( { root, fields, channel( field ), status( channel ) } )` shows "Sam is typing…" for any text field. Register the channel with `'typing' => true`; the browser only says "I am typing" to `POST clanbite/v1/realtime/typing`, which checks `clanbite_realtime_user_can_type()` (filter `clanbite_realtime_can_type`), stamps the real name on the server (a name can never be forged), holds signals to one per two seconds and publishes `typing` on the channel. Used by challenge conversations (`clanbite.thread.{id}`), the feed's comment box and the forums' reply box. Needs `clanbite_enqueue_typing()`; nothing is sent or shown without a transport.
 - **Refresh prompt:** `clanbite.liveRefresh.prompt( key, detail, { message, actionLabel, onAction } )` shows the shared popup once per key from any script (Forums and the home feed use it for new replies and new posts); for a page that cannot redraw itself, print `<span hidden data-clanbite-live-channel="…" data-clanbite-live-event="…" data-clanbite-live-message="…"></span>` and call `clanbite_enqueue_live_refresh()`; `clanbite.liveRefresh` then shows one shared popup with a Refresh button when someone else triggers the event (filter `clanbite.liveRefresh.shouldPrompt`, action `clanbite.liveRefresh.prompted`).
 - To add a surface: register a channel (access rule included), publish a signal, subscribe with the client, and keep the polling fallback.

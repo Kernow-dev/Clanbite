@@ -334,8 +334,8 @@ final class Cross_Site_Match_Sync {
 			return;
 		}
 
-		$opponent_label = get_the_title( $challenged_team_id );
-		$opponent_url   = get_permalink( $challenged_team_id );
+		$opponent_label = clanbite_get_team_name( $challenged_team_id, array( 'context' => 'sync' ) );
+		$opponent_url   = clanbite_get_team_url( $challenged_team_id, array( 'context' => 'sync' ) );
 		$opponent_url   = false !== $opponent_url && '' !== $opponent_url ? $opponent_url : home_url( '/' );
 		$opponent_logo  = function_exists( 'clanbite_teams_get_display_team_avatar' )
 			? clanbite_teams_get_display_team_avatar( $challenged_team_id, false, '', 'cross_site_match_sync', 'medium' )
@@ -788,7 +788,7 @@ final class Cross_Site_Match_Sync {
 		$vis = isset( $body['visibility'] ) ? (string) $body['visibility'] : $matches::VISIBILITY_PUBLIC;
 		$vis = $matches->sanitize_match_visibility( $vis );
 
-		$home_title = get_the_title( $home_team_id );
+		$home_title = clanbite_get_team_name( $home_team_id, array( 'context' => 'sync' ) );
 		$title      = sprintf( '%s vs %s', $home_title, $label );
 
 		$filter = static function ( $allcaps, $caps ) {

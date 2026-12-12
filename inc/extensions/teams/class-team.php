@@ -110,6 +110,13 @@ class Team {
 	protected bool $accept_challenges = true;
 
 	/**
+	 * Accept challenges from signed-out visitors.
+	 *
+	 * @var bool Whether a visitor who is not signed in may challenge this team (Matches). Only matters while challenges are accepted.
+	 */
+	protected bool $accept_guest_challenges = true;
+
+	/**
 	 * Country.
 	 *
 	 * @var string ISO country code for display (optional).
@@ -412,6 +419,29 @@ class Team {
 	 */
 	public function set_accept_challenges( bool $accept_challenges ): void {
 		$this->accept_challenges = $accept_challenges;
+	}
+
+	/**
+	 * Whether visitors who are not signed in may challenge this team.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @return bool
+	 */
+	public function get_accept_guest_challenges(): bool {
+		return $this->accept_guest_challenges;
+	}
+
+	/**
+	 * Set whether visitors who are not signed in may challenge this team.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param bool $accept Whether guest challenges are allowed.
+	 * @return void
+	 */
+	public function set_accept_guest_challenges( bool $accept ): void {
+		$this->accept_guest_challenges = $accept;
 	}
 
 	/**

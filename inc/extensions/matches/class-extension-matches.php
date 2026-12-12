@@ -25,6 +25,7 @@ require_once __DIR__ . '/class-matches-rest.php';
  */
 class Matches extends Skeleton {
 
+
 	/**
 	 * Match post type slug.
 	 *
@@ -76,13 +77,13 @@ class Matches extends Skeleton {
 	/**
 	 * Register as a first-party (whitelisted) extension instead of a third-party filter entry.
 	 *
-	 * @param string $name        Human-readable name.
-	 * @param string $slug        Unique slug.
-	 * @param string $description Short description.
-	 * @param string $parent_slug Parent extension slug, or empty string for a root extension.
-	 * @param string $version              Semantic version `x.y.z`.
-	 * @param array  $requires             Required extension slugs.
-	 * @param string $requires_clanbite  Minimum Clanbite core version (`x.y.z`).
+	 * @param  string $name              Human-readable name.
+	 * @param  string $slug              Unique slug.
+	 * @param  string $description       Short description.
+	 * @param  string $parent_slug       Parent extension slug, or empty string for a root extension.
+	 * @param  string $version           Semantic version `x.y.z`.
+	 * @param  array  $requires          Required extension slugs.
+	 * @param  string $requires_clanbite Minimum Clanbite core version (`x.y.z`).
 	 * @return void
 	 */
 	public function setup_extension(
@@ -181,7 +182,8 @@ class Matches extends Skeleton {
 		add_action( 'updated_post_meta', array( $this, 'keep_one_opponent' ), 5, 3 );
 		add_action( 'clanbite_match_result_retry', array( $this, 'record_result_if_finished' ) );
 		add_filter( 'single_template', array( $this, 'maybe_single_match_template' ) );
-		require_once __DIR__ . '/class-match-privacy.php';
+		add_filter( 'archive_template', array( $this, 'maybe_archive_match_template' ) );
+		include_once __DIR__ . '/class-match-privacy.php';
 		( new \Kernowdev\Clanbite\Extensions\Matches\Match_Privacy( $this ) )->register();
 		$disputes = new \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes( $this );
 		$disputes->register();
@@ -204,10 +206,10 @@ class Matches extends Skeleton {
 	/**
 	 * Allow team members/admins to view match attendee lists when hidden.
 	 *
-	 * @param bool   $can_view_attendees Whether attendees are visible per settings.
-	 * @param string $event_type         Event type.
-	 * @param int    $event_id           Event ID.
-	 * @param int    $viewer_id          Viewer user ID (0 for anon).
+	 * @param  bool   $can_view_attendees Whether attendees are visible per settings.
+	 * @param  string $event_type         Event type.
+	 * @param  int    $event_id           Event ID.
+	 * @param  int    $viewer_id          Viewer user ID (0 for anon).
 	 * @return bool
 	 */
 	public function events_can_view_match_attendees( bool $can_view_attendees, string $event_type, int $event_id, int $viewer_id ): bool {
@@ -236,7 +238,7 @@ class Matches extends Skeleton {
 	/**
 	 * Append the Matches step to the front-end team registration wizard when this extension is active.
 	 *
-	 * @param array<string, array<string, string>> $steps Step map.
+	 * @param  array<string, array<string, string>> $steps Step map.
 	 * @return array<string, array<string, string>>
 	 */
 	public function register_team_create_matches_step( $steps ): array {
@@ -265,8 +267,8 @@ class Matches extends Skeleton {
 	/**
 	 * Add the `matches` segment to team directory rewrites when the team Matches subpage is enabled.
 	 *
-	 * @param array<string, string>                $actions Slug => label.
-	 * @param \Kernowdev\Clanbite\Extensions\Teams $teams   Teams extension instance.
+	 * @param  array<string, string>                $actions Slug => label.
+	 * @param  \Kernowdev\Clanbite\Extensions\Teams $teams   Teams extension instance.
 	 * @return array<string, string>
 	 */
 	public function filter_team_front_action_matches_slug( array $actions, $teams ): array {
@@ -316,7 +318,7 @@ class Matches extends Skeleton {
 	/**
 	 * Shape a match post for REST consumers and internal use.
 	 *
-	 * @param WP_Post $post Match post object.
+	 * @param  WP_Post $post Match post object.
 	 * @return array<string, mixed>
 	 */
 	public function match_to_rest_array( WP_Post $post ): array {
@@ -326,8 +328,8 @@ class Matches extends Skeleton {
 		$visibility = (string) get_post_meta( $post->ID, 'clanbite_match_visibility', true );
 
 		$away_title = function_exists( 'clanbite_matches_resolve_away_team_title' )
-			? clanbite_matches_resolve_away_team_title( $post->ID )
-			: clanbite_matches_team_title( $away_id );
+		? clanbite_matches_resolve_away_team_title( $post->ID )
+		: clanbite_matches_team_title( $away_id );
 
 		$away_ext = array(
 			'label'      => (string) get_post_meta( $post->ID, 'clanbite_match_away_external_label', true ),
@@ -369,8 +371,8 @@ class Matches extends Skeleton {
 	/**
 	 * Whether the current viewer may see a match.
 	 *
-	 * @param WP_Post $post Match post.
-	 * @param int     $viewer_id Viewer user ID (0 for guests).
+	 * @param  WP_Post $post      Match post.
+	 * @param  int     $viewer_id Viewer user ID (0 for guests).
 	 * @return bool
 	 */
 	public function viewer_can_see_match( WP_Post $post, int $viewer_id = 0 ): bool {
@@ -389,8 +391,8 @@ class Matches extends Skeleton {
 	/**
 	 * Core visibility logic before {@see clanbite_viewer_can_see_match}.
 	 *
-	 * @param WP_Post $post      Match post.
-	 * @param int     $viewer_id Viewer user ID (0 for guests).
+	 * @param  WP_Post $post      Match post.
+	 * @param  int     $viewer_id Viewer user ID (0 for guests).
 	 * @return bool
 	 */
 	private function resolve_viewer_can_see_match( WP_Post $post, int $viewer_id = 0 ): bool {
@@ -417,8 +419,8 @@ class Matches extends Skeleton {
 				return false;
 			}
 			return ( $home_id > 0 && clanbite_teams_user_can_manage( $home_id, $viewer_id ) )
-				|| ( $away_id > 0 && clanbite_teams_user_can_manage( $away_id, $viewer_id ) )
-				|| current_user_can( 'manage_options' );
+			|| ( $away_id > 0 && clanbite_teams_user_can_manage( $away_id, $viewer_id ) )
+			|| current_user_can( 'manage_options' );
 		}
 
 		// team_members.
@@ -428,7 +430,7 @@ class Matches extends Skeleton {
 
 		if ( function_exists( 'clanbite_teams_get_member_role' ) ) {
 			return ( $home_id > 0 && null !== clanbite_teams_get_member_role( $home_id, $viewer_id ) )
-				|| ( $away_id > 0 && null !== clanbite_teams_get_member_role( $away_id, $viewer_id ) );
+			|| ( $away_id > 0 && null !== clanbite_teams_get_member_role( $away_id, $viewer_id ) );
 		}
 
 		// Conservative fallback when membership helper isn't available.
@@ -722,9 +724,9 @@ class Matches extends Skeleton {
 	/**
 	 * Limit meta writes in REST/editor to users who can edit the post.
 	 *
-	 * @param mixed $allowed  Prior decision (unused).
-	 * @param mixed $meta_key Meta key (unused).
-	 * @param mixed $post_id  Post ID the meta belongs to.
+	 * @param  mixed $allowed  Prior decision (unused).
+	 * @param  mixed $meta_key Meta key (unused).
+	 * @param  mixed $post_id  Post ID the meta belongs to.
 	 * @return bool
 	 */
 	public function meta_auth_edit_post( $allowed, $meta_key, $post_id ): bool {
@@ -739,7 +741,7 @@ class Matches extends Skeleton {
 	/**
 	 * Normalize scheduled datetime meta to GMT MySQL format.
 	 *
-	 * @param mixed $value Raw meta from REST or classic save.
+	 * @param  mixed $value Raw meta from REST or classic save.
 	 * @return string Empty string or `Y-m-d H:i:s` in GMT.
 	 */
 	public function sanitize_scheduled_at( $value ): string {
@@ -761,7 +763,7 @@ class Matches extends Skeleton {
 	/**
 	 * Restrict status meta to known slugs.
 	 *
-	 * @param mixed $value Raw status value.
+	 * @param  mixed $value Raw status value.
 	 * @return string One of the {@see STATUS_*} constants.
 	 */
 	public function sanitize_match_status( $value ): string {
@@ -774,7 +776,7 @@ class Matches extends Skeleton {
 	/**
 	 * Restrict visibility meta to known slugs.
 	 *
-	 * @param mixed $value Raw visibility value.
+	 * @param  mixed $value Raw visibility value.
 	 * @return string One of the {@see VISIBILITY_*} constants.
 	 */
 	public function sanitize_match_visibility( $value ): string {
@@ -792,7 +794,7 @@ class Matches extends Skeleton {
 	/**
 	 * Restrict attendees visibility meta to known slugs.
 	 *
-	 * @param mixed $value Raw visibility value.
+	 * @param  mixed $value Raw visibility value.
 	 * @return string `public` or `hidden`.
 	 */
 	public function sanitize_match_attendees_visibility( $value ): string {
@@ -805,7 +807,7 @@ class Matches extends Skeleton {
 	/**
 	 * Insert custom columns after the title on the match list screen.
 	 *
-	 * @param array<string, string> $columns Default columns.
+	 * @param  array<string, string> $columns Default columns.
 	 * @return array<string, string>
 	 */
 	public function match_admin_columns( array $columns ): array {
@@ -826,8 +828,8 @@ class Matches extends Skeleton {
 	/**
 	 * Output HTML for a single admin list column.
 	 *
-	 * @param string $column  Column key.
-	 * @param int    $post_id Match post ID.
+	 * @param  string $column  Column key.
+	 * @param  int    $post_id Match post ID.
 	 * @return void
 	 */
 	public function render_match_admin_column( string $column, int $post_id ): void {
@@ -835,10 +837,10 @@ class Matches extends Skeleton {
 			$h          = (int) get_post_meta( $post_id, 'clanbite_match_home_team_id', true );
 			$a          = (int) get_post_meta( $post_id, 'clanbite_match_away_team_id', true );
 			$away_label = $a > 0
-				? clanbite_matches_team_title( $a )
-				: ( function_exists( 'clanbite_matches_resolve_away_team_title' )
-					? clanbite_matches_resolve_away_team_title( $post_id )
-					: clanbite_matches_team_title( $a ) );
+			? clanbite_matches_team_title( $a )
+			: ( function_exists( 'clanbite_matches_resolve_away_team_title' )
+			? clanbite_matches_resolve_away_team_title( $post_id )
+			: clanbite_matches_team_title( $a ) );
 			echo esc_html( clanbite_matches_team_title( $h ) . ' vs ' . $away_label );
 			return;
 		}
@@ -869,8 +871,8 @@ class Matches extends Skeleton {
 	/**
 	 * Strip invalid team IDs and ensure a default schedule time on save.
 	 *
-	 * @param int     $post_id Post ID.
-	 * @param WP_Post $post    Post object.
+	 * @param  int     $post_id Post ID.
+	 * @param  WP_Post $post    Post object.
 	 * @return void
 	 */
 	public function validate_match_on_save( int $post_id, WP_Post $post ): void {
@@ -935,9 +937,9 @@ class Matches extends Skeleton {
 	 * The block editor saves the post first and its meta afterwards, so the check runs once at `shutdown`, when the status and both
 	 * scores are final.
 	 *
-	 * @param int    $meta_id  Meta row ID (unused).
-	 * @param int    $post_id  Post ID.
-	 * @param string $meta_key Meta key.
+	 * @param  int    $meta_id  Meta row ID (unused).
+	 * @param  int    $post_id  Post ID.
+	 * @param  string $meta_key Meta key.
 	 * @return void
 	 */
 	public function queue_result_check( $meta_id, $post_id, $meta_key ): void {
@@ -975,7 +977,7 @@ class Matches extends Skeleton {
 	 * dies part way, it is tried again later (up to five times), so a listener can see the same result twice and should cope with
 	 * that (for example by keying what it grants on the match).
 	 *
-	 * @param int $post_id Match post ID.
+	 * @param  int $post_id Match post ID.
 	 * @return bool Whether the result was announced now.
 	 */
 	public function record_result_if_finished( int $post_id ): bool {
@@ -1003,9 +1005,9 @@ class Matches extends Skeleton {
 	 *
 	 * @since 1.12.1
 	 *
-	 * @param int    $meta_id  Meta row ID (unused).
-	 * @param int    $post_id  Post ID.
-	 * @param string $meta_key Meta key.
+	 * @param  int    $meta_id  Meta row ID (unused).
+	 * @param  int    $post_id  Post ID.
+	 * @param  string $meta_key Meta key.
 	 * @return void
 	 */
 	public function keep_one_opponent( $meta_id, $post_id, $meta_key ): void {
@@ -1036,8 +1038,8 @@ class Matches extends Skeleton {
 	 * look like a score nobody entered. The editor sends only the details that changed; when it marks a match finished it also
 	 * sends `clanbite_confirm_scores`, and any score never stored is then the 0 it showed. A stored score is never replaced here.
 	 *
-	 * @param \WP_Post         $post    Match.
-	 * @param \WP_REST_Request $request Request.
+	 * @param  \WP_Post         $post    Match.
+	 * @param  \WP_REST_Request $request Request.
 	 * @return void
 	 */
 	public function store_sent_scores( $post, $request ): void {
@@ -1046,7 +1048,7 @@ class Matches extends Skeleton {
 		}
 		$meta      = is_array( $request['meta'] ) ? $request['meta'] : array();
 		$finishing = ! empty( $request['clanbite_confirm_scores'] )
-			&& self::STATUS_FINISHED === (string) get_post_meta( $post->ID, 'clanbite_match_status', true );
+		&& self::STATUS_FINISHED === (string) get_post_meta( $post->ID, 'clanbite_match_status', true );
 		foreach ( array( 'clanbite_match_home_score', 'clanbite_match_away_score' ) as $key ) {
 			if ( ( isset( $meta[ $key ] ) || $finishing ) && ! metadata_exists( 'post', $post->ID, $key ) ) {
 				add_post_meta( $post->ID, $key, absint( $meta[ $key ] ?? 0 ), true );
@@ -1057,7 +1059,7 @@ class Matches extends Skeleton {
 	/**
 	 * The finished result as it is stored right now.
 	 *
-	 * @param int $post_id Match post ID.
+	 * @param  int $post_id Match post ID.
 	 * @return array<string, int>|null Null while the match is not finished or a score is missing.
 	 */
 	private function read_finished_result( int $post_id ): ?array {
@@ -1065,7 +1067,8 @@ class Matches extends Skeleton {
 		wp_cache_delete( $post_id, 'post_meta' );
 		if ( self::STATUS_FINISHED !== (string) get_post_meta( $post_id, 'clanbite_match_status', true )
 			|| ! metadata_exists( 'post', $post_id, 'clanbite_match_home_score' )
-			|| ! metadata_exists( 'post', $post_id, 'clanbite_match_away_score' ) ) {
+			|| ! metadata_exists( 'post', $post_id, 'clanbite_match_away_score' )
+		) {
 			return null;
 		}
 		$home_team  = (int) get_post_meta( $post_id, 'clanbite_match_home_team_id', true );
@@ -1092,7 +1095,7 @@ class Matches extends Skeleton {
 	/**
 	 * Record and deliver a result. Call only while holding the match's lock.
 	 *
-	 * @param int $post_id Match post ID.
+	 * @param  int $post_id Match post ID.
 	 * @return bool Whether the result was announced now.
 	 */
 	private function record_result_while_locked( int $post_id ): bool {
@@ -1233,8 +1236,8 @@ class Matches extends Skeleton {
 	/**
 	 * Build a `meta_query` fragment for list blocks (optional team + status).
 	 *
-	 * @param int    $team_id `clanbite_team` post ID or 0 for any team.
-	 * @param string $status  Status slug or empty for any status.
+	 * @param  int    $team_id `clanbite_team` post ID or 0 for any team.
+	 * @param  string $status  Status slug or empty for any status.
 	 * @return array<int|string, mixed>
 	 */
 	protected function build_block_meta_query( int $team_id, string $status ): array {
@@ -1272,7 +1275,7 @@ class Matches extends Skeleton {
 	/**
 	 * Collect referenced `clanbite_team` IDs from match posts for cache priming.
 	 *
-	 * @param array<int, \WP_Post> $match_posts Match posts (any status handled by callers).
+	 * @param  array<int, \WP_Post> $match_posts Match posts (any status handled by callers).
 	 * @return array<int, int>
 	 */
 	protected function collect_team_ids_from_match_posts( array $match_posts ): array {
@@ -1291,7 +1294,7 @@ class Matches extends Skeleton {
 	/**
 	 * Prime WordPress post cache for team rows referenced by matches (reduces per-row `get_post()` overhead).
 	 *
-	 * @param array<int, int|string> $team_ids Team post IDs (non-positive values ignored).
+	 * @param  array<int, int|string> $team_ids Team post IDs (non-positive values ignored).
 	 * @return void
 	 */
 	protected function prime_team_post_cache( array $team_ids ): void {
@@ -1327,7 +1330,7 @@ class Matches extends Skeleton {
 	/**
 	 * Prime team post cache for all matches in a batch (SSR lists, REST collections).
 	 *
-	 * @param array<int, \WP_Post> $match_posts Match posts from `WP_Query`.
+	 * @param  array<int, \WP_Post> $match_posts Match posts from `WP_Query`.
 	 * @return void
 	 */
 	public function prime_team_post_cache_for_match_posts( array $match_posts ): void {
@@ -1337,7 +1340,7 @@ class Matches extends Skeleton {
 	/**
 	 * HTML for the Match list block (`render.php` entry point).
 	 *
-	 * @param array<string, mixed> $attributes Block attributes (`teamId`, `limit`, `statusFilter`, `order`).
+	 * @param  array<string, mixed> $attributes Block attributes (`teamId`, `limit`, `statusFilter`, `order`).
 	 * @return string HTML (escaped internally).
 	 */
 	public function render_list_block_markup( array $attributes ): string {
@@ -1354,7 +1357,7 @@ class Matches extends Skeleton {
 		$show_scores = (bool) $this->admin->get( 'show_scores', true );
 		$fmt         = (string) $this->admin->get( 'datetime_format', 'M j, Y g:i a' );
 
-		// phpcs:disable WordPress.DB.SlowDBQuery -- Block list sorts by `clanbite_match_scheduled_at`; optional `meta_query` scopes by team/status.
+     // phpcs:disable WordPress.DB.SlowDBQuery -- Block list sorts by `clanbite_match_scheduled_at`; optional `meta_query` scopes by team/status.
 		$args = array(
 			'post_type'              => 'clanbite_match',
 			'post_status'            => 'publish',
@@ -1385,7 +1388,7 @@ class Matches extends Skeleton {
 		}
 
 		$q = new \WP_Query( $args );
-		// phpcs:enable WordPress.DB.SlowDBQuery
+     // phpcs:enable WordPress.DB.SlowDBQuery
 		$viewer_id = is_user_logged_in() ? (int) get_current_user_id() : 0;
 
 		ob_start();
@@ -1395,7 +1398,7 @@ class Matches extends Skeleton {
 				ob_end_clean();
 				return $this->demo_list_markup( $show_scores );
 			}
-			echo '<div class="clanbite-match-list clanbite-match-list--empty"><p>' . esc_html__( 'No matches to show.', 'clanbite' ) . '</p></div>';
+			echo '<div class="clanbite-match-list clanbite-match-list--empty">' . clanbite_render_empty_state( __( 'No matches to show.', 'clanbite' ), array( 'context' => 'matches' ) ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped where it is built.
 			return (string) ob_get_clean();
 		}
 
@@ -1412,8 +1415,8 @@ class Matches extends Skeleton {
 			$h          = (int) get_post_meta( $pid, 'clanbite_match_home_team_id', true );
 			$a          = (int) get_post_meta( $pid, 'clanbite_match_away_team_id', true );
 			$away_title = function_exists( 'clanbite_matches_resolve_away_team_title' )
-				? clanbite_matches_resolve_away_team_title( $pid )
-				: clanbite_matches_team_title( $a );
+			? clanbite_matches_resolve_away_team_title( $pid )
+			: clanbite_matches_team_title( $a );
 			$st         = (string) get_post_meta( $pid, 'clanbite_match_status', true );
 			$raw        = (string) get_post_meta( $pid, 'clanbite_match_scheduled_at', true );
 			$hs         = (int) get_post_meta( $pid, 'clanbite_match_home_score', true );
@@ -1422,19 +1425,18 @@ class Matches extends Skeleton {
 			$choices = $this->get_status_choices();
 			$st_lbl  = $choices[ $st ] ?? $st;
 
-			echo '<li class="clanbite-match-list__item">';
+			echo '<li class="clanbite-match-list__item is-' . esc_attr( sanitize_html_class( $st ) ) . '">';
 			echo '<a class="clanbite-match-list__link" href="' . esc_url( get_permalink() ) . '">';
 			echo '<span class="clanbite-match-list__teams">';
 			echo esc_html( clanbite_matches_team_title( $h ) . ' vs ' . $away_title );
 			echo '</span> ';
+			if ( $show_scores && $this->status_has_score( $st ) ) {
+				echo '<span class="clanbite-match-list__score">' . esc_html( (string) $hs . ' – ' . (string) $as ) . '</span> ';
+			}
 			echo '<span class="clanbite-match-list__meta">';
 			echo esc_html( clanbite_matches_format_datetime_local( $raw, $fmt ) );
 			echo ' · ';
-			echo esc_html( $st_lbl );
-			if ( $show_scores && $this->status_has_score( $st ) ) {
-				echo ' · ';
-				echo esc_html( (string) $hs . ' – ' . (string) $as );
-			}
+			echo '<span class="clanbite-match-list__status">' . esc_html( $st_lbl ) . '</span>';
 			echo '</span>';
 			echo '</a>';
 			echo '</li>';
@@ -1448,7 +1450,7 @@ class Matches extends Skeleton {
 			&& false !== strpos( $out, '</ul>' )
 			&& false === strpos( $out, 'clanbite-match-list__item' )
 		) {
-			return '<div class="clanbite-match-list clanbite-match-list--empty"><p>' . esc_html__( 'No matches to show.', 'clanbite' ) . '</p></div>';
+			return '<div class="clanbite-match-list clanbite-match-list--empty">' . clanbite_render_empty_state( __( 'No matches to show.', 'clanbite' ), array( 'context' => 'matches' ) ) . '</div>';
 		}
 
 		return $out;
@@ -1457,7 +1459,7 @@ class Matches extends Skeleton {
 	/**
 	 * HTML for the Match card block (`render.php` entry point).
 	 *
-	 * @param array<string, mixed> $attributes Block attributes (`matchId`).
+	 * @param  array<string, mixed> $attributes Block attributes (`matchId`).
 	 * @return string HTML (escaped internally).
 	 */
 	public function render_card_block_markup( array $attributes ): string {
@@ -1473,7 +1475,7 @@ class Matches extends Skeleton {
 				)
 			);
 			if ( array() === $latest ) {
-				return $this->demo_card_markup( (bool) $this->admin->get( 'show_scores', true ) );
+					return $this->demo_card_markup( (bool) $this->admin->get( 'show_scores', true ) );
 			}
 			$match_id = (int) $latest[0];
 		}
@@ -1500,52 +1502,85 @@ class Matches extends Skeleton {
 
 		$away_team_title = isset( $data['awayTeamTitle'] ) ? trim( wp_strip_all_tags( (string) $data['awayTeamTitle'] ) ) : '';
 		$away_logo_alt   = '' !== $away_team_title
-			? sprintf(
-				/* translators: %s: opposing team name. */
-				__( 'Logo for %s', 'clanbite' ),
-				$away_team_title
-			)
-			: __( 'Away team logo', 'clanbite' );
+		? sprintf(
+		/* translators: %s: opposing team name. */
+			__( 'Logo for %s', 'clanbite' ),
+			$away_team_title
+		)
+		: __( 'Away team logo', 'clanbite' );
 
 		ob_start();
+		$home_id     = (int) ( $data['homeTeamId'] ?? 0 );
+		$away_id     = (int) ( $data['awayTeamId'] ?? 0 );
+		$has_score   = $show_scores && $this->status_has_score( (string) $data['status'] );
+		$home_score  = (int) $data['homeScore'];
+		$away_score  = (int) $data['awayScore'];
+		$finished    = in_array( (string) $data['status'], array( self::STATUS_FINISHED, 'completed' ), true );
+		$winner      = $has_score && $finished && $home_score !== $away_score ? ( $home_score > $away_score ? 'home' : 'away' ) : '';
+		$ext         = isset( $data['awayExternal'] ) && is_array( $data['awayExternal'] ) ? $data['awayExternal'] : array();
+		$logo        = isset( $ext['logoUrl'] ) ? (string) $ext['logoUrl'] : '';
+		$away_link   = isset( $ext['profileUrl'] ) ? (string) $ext['profileUrl'] : '';
+		$team_avatar = static function ( int $team_id ): string {
+			return $team_id > 0 && function_exists( 'clanbite_render_avatar' )
+				? clanbite_render_avatar(
+					array(
+						'type'      => 'team',
+						'id'        => $team_id,
+						'size'      => 'medium',
+						'context'   => 'match',
+						'show_rank' => false,
+					)
+				)
+				: '';
+		};
+		$team_name   = static function ( int $team_id, string $title, string $url = '' ): string {
+			$url = '' !== $url ? $url : ( $team_id > 0 && function_exists( 'clanbite_get_team_url' ) ? (string) clanbite_get_team_url( $team_id ) : '' );
+
+			return '' !== $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>' : esc_html( $title );
+		};
 		?>
-		<article class="clanbite-match-card">
-			<?php if ( ! ( is_singular( 'clanbite_match' ) && get_queried_object_id() === $match_id ) ) : // The match's own page already has its title. ?>
+		<article class="clanbite-match-card is-<?php echo esc_attr( sanitize_html_class( (string) $data['status'] ) ); ?>">
+		<?php if ( ! ( is_singular( 'clanbite_match' ) && get_queried_object_id() === $match_id ) ) : // The match's own page already has its title. ?>
 			<h3 class="clanbite-match-card__title">
 				<a href="<?php echo esc_url( $data['link'] ); ?>"><?php echo esc_html( $data['title'] ); ?></a>
 			</h3>
-			<?php endif; ?>
-			<p class="clanbite-match-card__teams">
-				<span class="clanbite-match-card__home"><?php echo esc_html( $data['homeTeamTitle'] ); ?></span>
-				<span class="clanbite-match-card__vs"> <?php esc_html_e( 'vs', 'clanbite' ); ?> </span>
-				<span class="clanbite-match-card__away">
-					<?php
-					$ext  = isset( $data['awayExternal'] ) && is_array( $data['awayExternal'] ) ? $data['awayExternal'] : array();
-					$logo = isset( $ext['logoUrl'] ) ? esc_url( (string) $ext['logoUrl'] ) : '';
-					if ( '' !== $logo ) :
-						?>
-					<img src="<?php echo esc_url( $logo ); ?>" alt="<?php echo esc_attr( $away_logo_alt ); ?>" class="clanbite-match-card__away-logo" width="32" height="32" loading="lazy" decoding="async" />
-					<?php endif; ?>
-					<?php
-					$away_link = isset( $ext['profileUrl'] ) ? esc_url( (string) $ext['profileUrl'] ) : '';
-					if ( '' !== $away_link ) :
-						?>
-					<a href="<?php echo esc_url( $away_link ); ?>"><?php echo esc_html( $data['awayTeamTitle'] ); ?></a>
-					<?php else : ?>
-						<?php echo esc_html( $data['awayTeamTitle'] ); ?>
-					<?php endif; ?>
-				</span>
-			</p>
-			<p class="clanbite-match-card__when"><?php echo esc_html( $data['scheduledLabel'] ); ?></p>
-			<p class="clanbite-match-card__status"><?php echo esc_html( $st_lbl ); ?></p>
-			<?php if ( $show_scores && $this->status_has_score( (string) $data['status'] ) ) : ?>
-				<p class="clanbite-match-card__score">
-					<?php echo esc_html( (string) $data['homeScore'] . ' – ' . (string) $data['awayScore'] ); ?>
-				</p>
-			<?php endif; ?>
+		<?php endif; ?>
+			<div class="clanbite-match-card__top">
+				<span class="clanbite-match-card__status"><?php echo esc_html( $st_lbl ); ?></span>
 			<?php if ( ! empty( $data['venue'] ) ) : ?>
-				<p class="clanbite-match-card__venue"><?php echo esc_html( $data['venue'] ); ?></p>
+				<span class="clanbite-match-card__venue"><?php echo esc_html( $data['venue'] ); ?></span>
 			<?php endif; ?>
+			</div>
+			<div class="clanbite-match-card__teams">
+				<div class="clanbite-match-card__team clanbite-match-card__home<?php echo 'home' === $winner ? ' is-winner' : ''; ?>">
+					<?php echo $team_avatar( $home_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built and escaped by the shared avatar helper. ?>
+					<span class="clanbite-match-card__name"><?php echo $team_name( $home_id, (string) $data['homeTeamTitle'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the closure. ?></span>
+				</div>
+				<div class="clanbite-match-card__center">
+				<?php if ( $has_score ) : ?>
+					<p class="clanbite-match-card__score">
+						<span class="screen-reader-text">
+							<?php
+							/* translators: 1: home team, 2: home score, 3: away team, 4: away score. */
+							echo esc_html( sprintf( __( '%1$s %2$d, %3$s %4$d', 'clanbite' ), (string) $data['homeTeamTitle'], $home_score, (string) $data['awayTeamTitle'], $away_score ) );
+							?>
+						</span>
+						<span aria-hidden="true"><?php echo esc_html( (string) $home_score . ' – ' . (string) $away_score ); ?></span>
+					</p>
+				<?php else : ?>
+					<p class="clanbite-match-card__vs"><?php esc_html_e( 'vs', 'clanbite' ); ?></p>
+				<?php endif; ?>
+					<p class="clanbite-match-card__when"><?php echo esc_html( $data['scheduledLabel'] ); ?></p>
+				</div>
+				<div class="clanbite-match-card__team clanbite-match-card__away<?php echo 'away' === $winner ? ' is-winner' : ''; ?>">
+				<?php if ( '' !== $logo ) : ?>
+					<img src="<?php echo esc_url( $logo ); ?>" alt="<?php echo esc_attr( $away_logo_alt ); ?>" class="clanbite-match-card__away-logo" width="64" height="64" loading="lazy" decoding="async" />
+				<?php else : ?>
+					<?php echo $team_avatar( $away_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built and escaped by the shared avatar helper. ?>
+				<?php endif; ?>
+					<span class="clanbite-match-card__name"><?php echo $team_name( $away_id, (string) $data['awayTeamTitle'], $away_link ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the closure. ?></span>
+				</div>
+			</div>
 		</article>
 		<?php
 
@@ -1556,7 +1591,7 @@ class Matches extends Skeleton {
 	 * Whether a match has a score worth showing: one that has not started, or was called off, has none ("0 – 0" would read as
 	 * a result).
 	 *
-	 * @param string $status Match status.
+	 * @param  string $status Match status.
 	 * @return bool
 	 */
 	private function status_has_score( string $status ): bool {
@@ -1566,7 +1601,7 @@ class Matches extends Skeleton {
 	/**
 	 * Sample match rows for the block editor preview (same markup as the real list).
 	 *
-	 * @param bool $show_scores Whether the list shows scores.
+	 * @param  bool $show_scores Whether the list shows scores.
 	 * @return string HTML.
 	 */
 	private function demo_list_markup( bool $show_scores ): string {
@@ -1581,7 +1616,7 @@ class Matches extends Skeleton {
 		foreach ( $rows as $row ) {
 			$status = isset( $choices[ $row[2] ] ) ? $choices[ $row[2] ] : $row[2];
 			$out   .= '<li class="clanbite-match-list__item"><a class="clanbite-match-list__link" href="#"><span class="clanbite-match-list__teams">' . esc_html( $row[0] ) . '</span><span class="clanbite-match-list__meta">'
-				. esc_html( wp_date( $fmt, strtotime( $row[1] ) ) ) . ' · ' . esc_html( $status ) . ( $show_scores && '' !== $row[3] ? ' · ' . esc_html( $row[3] ) : '' ) . '</span></a></li>';
+			. esc_html( wp_date( $fmt, strtotime( $row[1] ) ) ) . ' · ' . esc_html( $status ) . ( $show_scores && '' !== $row[3] ? ' · ' . esc_html( $row[3] ) : '' ) . '</span></a></li>';
 		}
 
 		return $out . '</ul>';
@@ -1590,7 +1625,7 @@ class Matches extends Skeleton {
 	/**
 	 * A sample match card for the block editor preview (same markup as the real card).
 	 *
-	 * @param bool $show_scores Whether the card shows the score.
+	 * @param  bool $show_scores Whether the card shows the score.
 	 * @return string HTML.
 	 */
 	private function demo_card_markup( bool $show_scores ): string {
@@ -1599,9 +1634,9 @@ class Matches extends Skeleton {
 		$fmt     = (string) $this->admin->get( 'datetime_format', 'M j, Y g:i a' );
 
 		return '<article class="clanbite-match-card"><h3 class="clanbite-match-card__title"><a href="#">Night Owls vs Rival Squad</a></h3>'
-			. '<p class="clanbite-match-card__teams"><span class="clanbite-match-card__home">Night Owls</span><span class="clanbite-match-card__vs"> ' . esc_html__( 'vs', 'clanbite' ) . ' </span><span class="clanbite-match-card__away">Rival Squad</span></p>'
-			. '<p class="clanbite-match-card__when">' . esc_html( wp_date( $fmt, strtotime( '-2 days' ) ) ) . '</p><p class="clanbite-match-card__status">' . esc_html( $status ) . '</p>'
-			. ( $show_scores ? '<p class="clanbite-match-card__score">13 – 9</p>' : '' ) . '</article>';
+		. '<p class="clanbite-match-card__teams"><span class="clanbite-match-card__home">Night Owls</span><span class="clanbite-match-card__vs"> ' . esc_html__( 'vs', 'clanbite' ) . ' </span><span class="clanbite-match-card__away">Rival Squad</span></p>'
+		. '<p class="clanbite-match-card__when">' . esc_html( wp_date( $fmt, strtotime( '-2 days' ) ) ) . '</p><p class="clanbite-match-card__status">' . esc_html( $status ) . '</p>'
+		. ( $show_scores ? '<p class="clanbite-match-card__score">13 – 9</p>' : '' ) . '</article>';
 	}
 
 	/**
@@ -1614,23 +1649,28 @@ class Matches extends Skeleton {
 	public function register_match_templates(): void {
 		$this->register_extension_templates(
 			array(
-				'teams-activity'        => array(
+				'teams-activity'         => array(
 					'title'       => __( 'Team feed', 'clanbite' ),
 					'description' => __( 'A team’s live matches and latest news.', 'clanbite' ),
 					'path'        => clanbite()->path . 'templates/teams/teams-activity.html',
 				),
-				'single-clanbite_game'  => array(
+				'single-clanbite_game'   => array(
 					'title'       => __( 'Game', 'clanbite' ),
 					'description' => __( 'The page of a game that has its own page.', 'clanbite' ),
 					'path'        => clanbite()->path . 'templates/games/single-clanbite_game.html',
 					'post_types'  => array( 'clanbite_game' ),
 				),
-				'archive-clanbite_game' => array(
+				'archive-clanbite_game'  => array(
 					'title'       => __( 'Games', 'clanbite' ),
 					'description' => __( 'The list of games that have their own page.', 'clanbite' ),
 					'path'        => clanbite()->path . 'templates/games/archive-clanbite_game.html',
 				),
-				'single-clanbite_match' => array(
+				'archive-clanbite_match' => array(
+					'title'       => __( 'Matches', 'clanbite' ),
+					'description' => __( 'The list of all matches.', 'clanbite' ),
+					'path'        => clanbite()->path . 'templates/matches/archive-clanbite_match.html',
+				),
+				'single-clanbite_match'  => array(
 					'title'       => __( 'Match', 'clanbite' ),
 					'description' => __( 'One match’s page.', 'clanbite' ),
 					'path'        => clanbite()->path . 'templates/matches/single-clanbite_match.html',
@@ -1641,9 +1681,27 @@ class Matches extends Skeleton {
 	}
 
 	/**
+	 * Use the plugin matches archive in a classic theme that has no archive of its own.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param  string $template Path passed by WordPress.
+	 * @return string Template path to load.
+	 */
+	public function maybe_archive_match_template( string $template ): string {
+		if ( ! is_post_type_archive( 'clanbite_match' ) || wp_is_block_theme() || str_starts_with( wp_basename( $template ), 'archive-clanbite_match' ) ) {
+			return $template;
+		}
+
+		$plugin = clanbite()->path . 'templates/matches/archive-clanbite_match.php';
+
+		return is_readable( $plugin ) ? $plugin : $template;
+	}
+
+	/**
 	 * Use the plugin single template for match permalinks when the theme has no override.
 	 *
-	 * @param string $template Path passed by WordPress.
+	 * @param  string $template Path passed by WordPress.
 	 * @return string Template path to load.
 	 */
 	public function maybe_single_match_template( string $template ): string {

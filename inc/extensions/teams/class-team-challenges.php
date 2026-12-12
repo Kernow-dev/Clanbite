@@ -252,6 +252,11 @@ final class Team_Challenges {
 			return new WP_Error( 'clanbite_challenge_bad_nonce', __( 'Invalid security token.', 'clanbite' ), array( 'status' => 403 ) );
 		}
 
+		$gate = $this->guest_challenge_gate( $team_id, $request );
+		if ( is_wp_error( $gate ) ) {
+			return $gate;
+		}
+
 		if ( ! $this->rate_limit_challenge_submission() ) {
 			return new WP_Error( 'clanbite_challenge_rate_limited', __( 'Too many requests. Please try again later.', 'clanbite' ), array( 'status' => 429 ) );
 		}
@@ -424,6 +429,11 @@ final class Team_Challenges {
 			return new WP_Error( 'clanbite_challenge_bad_nonce', __( 'Invalid security token.', 'clanbite' ), array( 'status' => 403 ) );
 		}
 
+		$gate = $this->guest_challenge_gate( $team_id, $request );
+		if ( is_wp_error( $gate ) ) {
+			return $gate;
+		}
+
 		if ( ! $this->rate_limit_challenge_submission() ) {
 			return new WP_Error( 'clanbite_challenge_rate_limited', __( 'Too many requests. Please try again later.', 'clanbite' ), array( 'status' => 429 ) );
 		}
@@ -457,7 +467,7 @@ final class Team_Challenges {
 			$user = get_userdata( $uid );
 			if ( $user instanceof WP_User ) {
 				if ( '' === $name ) {
-					$name = $user->display_name ? (string) $user->display_name : (string) $user->user_login;
+					$name = clanbite_get_player_name( $user, array( 'context' => 'challenge' ) ) ? (string) clanbite_get_player_name( $user, array( 'context' => 'challenge' ) ) : (string) $user->user_login;
 				}
 				if ( '' === $email ) {
 					$email = (string) $user->user_email;
@@ -528,8 +538,8 @@ final class Team_Challenges {
 			}
 		} elseif ( $challenger_team_id > 0 ) {
 			$snapshot['source']     = 'local_team';
-			$snapshot['title']      = get_the_title( $challenger_team_id );
-			$snapshot['profileUrl'] = (string) get_permalink( $challenger_team_id );
+			$snapshot['title']      = clanbite_get_team_name( $challenger_team_id, array( 'context' => 'challenge' ) );
+			$snapshot['profileUrl'] = clanbite_get_team_url( $challenger_team_id, array( 'context' => 'challenge' ) );
 			if ( function_exists( 'clanbite_teams_get_display_team_avatar' ) ) {
 				$snapshot['logoUrl'] = clanbite_teams_get_display_team_avatar( $challenger_team_id, false, '', 'team_challenge', 'medium' );
 			} else {
@@ -654,7 +664,7 @@ final class Team_Challenges {
 			return;
 		}
 
-		$team_title = get_the_title( $challenged_team_id );
+		$team_title = clanbite_get_team_name( $challenged_team_id, array( 'context' => 'challenge' ) );
 		// Wording is customisable under Clanbite → Settings → Teams → Messages.
 		$title = clanbite_get_message(
 			'team_challenge.title',
@@ -664,7 +674,7 @@ final class Team_Challenges {
 			)
 		);
 
-		$url = get_permalink( $challenged_team_id );
+		$url = clanbite_get_team_url( $challenged_team_id, array( 'context' => 'challenge' ) );
 
 		$recipients = $this->get_team_admin_user_ids( $challenged_team_id );
 		foreach ( $recipients as $user_id ) {
@@ -846,8 +856,8 @@ final class Team_Challenges {
 			$ext_label = (string) get_post_meta( $challenge_id, self::META_CHALLENGER_NAME, true );
 		}
 
-		$home_title = get_the_title( $challenged_team_id );
-		$away_title = $away_id > 0 ? get_the_title( $away_id ) : $ext_label;
+		$home_title = clanbite_get_team_name( $challenged_team_id, array( 'context' => 'challenge' ) );
+		$away_title = $away_id > 0 ? clanbite_get_team_name( $away_id, array( 'context' => 'challenge' ) ) : $ext_label;
 		$title      = sprintf( '%s vs %s', $home_title, $away_title );
 
 		$scheduled = (string) get_post_meta( $challenge_id, self::META_PROPOSED_SCHEDULED_AT, true );
@@ -1199,13 +1209,50 @@ final class Team_Challenges {
 	}
 
 	/**
+	 * Whether a signed-out visitor may send or upload for a challenge to this team.
+	 *
+	 * @param int             $team_id Team being challenged.
+	 * @param WP_REST_Request $request The request.
+	 * @return true|WP_Error True when allowed, otherwise a 403 error.
+	 */
+	private function guest_challenge_gate( int $team_id, WP_REST_Request $request ) {
+		if ( is_user_logged_in() ) {
+			return true;
+		}
+		if ( function_exists( 'clanbite_team_accepts_guest_challenges' ) && ! clanbite_team_accepts_guest_challenges( $team_id ) ) {
+			return new WP_Error( 'clanbite_challenge_guests_off', __( 'Please sign in to send a challenge.', 'clanbite' ), array( 'status' => 403 ) );
+		}
+		/**
+		 * Filters whether a signed-out visitor may challenge a team. Return false to turn guest challenges off for a team or the whole site,
+		 * or to refuse a request your spam check rejects (honeypot, captcha, reputation). Logged-in people are never checked here.
+		 *
+		 * @since 1.15.0
+		 *
+		 * @param bool            $allowed Whether the guest may continue (default true).
+		 * @param int             $team_id Team being challenged.
+		 * @param WP_REST_Request $request The request, for the spam check to read.
+		 */
+		if ( ! apply_filters( 'clanbite_team_challenge_guest_allowed', true, $team_id, $request ) ) {
+			return new WP_Error( 'clanbite_challenge_guests_off', __( 'Please sign in to send a challenge.', 'clanbite' ), array( 'status' => 403 ) );
+		}
+		return true;
+	}
+
+	/**
 	 * Simple per-IP rate limit for anonymous challenge spam.
 	 *
 	 * @param string $bucket Counter bucket (`challenge` for create/upload, `remote_team` for the remote proxy).
 	 * @return bool True when allowed.
 	 */
 	private function rate_limit_challenge_submission( string $bucket = 'challenge' ): bool {
-		$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : 'unknown';
+		// An IPv6 visitor controls a whole /64, so count the block, not the single address (rotating addresses must not reset the limit).
+		if ( false !== strpos( $ip, ':' ) && false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+			$packed = inet_pton( $ip );
+			if ( false !== $packed ) {
+				$ip = bin2hex( substr( $packed, 0, 8 ) ) . '::/64';
+			}
+		}
 		$key = 'clanbite_ch_' . md5( $bucket . '|' . $ip );
 		$n   = (int) get_transient( $key );
 

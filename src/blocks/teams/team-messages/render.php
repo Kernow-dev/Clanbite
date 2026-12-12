@@ -28,6 +28,8 @@ if ( $team < 1 || 'clanbite_team' !== get_post_type( $team ) || ! clanbite_teams
 	return;
 }
 wp_enqueue_script( 'wp-hooks' );
+clanbite_enqueue_time();
+clanbite_enqueue_confirm();
 // Instant delivery when the site has a realtime transport (a no-op otherwise: the conversation then polls).
 clanbite_enqueue_realtime();
 // "Sam is typing…" in the conversation (a no-op without a realtime transport).

@@ -726,7 +726,7 @@ final class Challenge_Threads {
 			array(
 				'side'        => $side,
 				'user_id'     => $user_id,
-				'author_name' => $user ? $user->display_name : '',
+				'author_name' => $user ? clanbite_get_player_name( $user, array( 'context' => 'thread' ) ) : '',
 				'kind'        => $kind,
 				'body'        => $clean['body'],
 				'data'        => $clean['data'],
@@ -1098,12 +1098,12 @@ final class Challenge_Threads {
 		}
 		update_post_meta( $challenge_id, 'clanbite_challenge_thread_uuid', $uuid );
 		if ( '' === $peer_site ) {
-			$peer_name = get_the_title( $peer_team );
+			$peer_name = clanbite_get_team_name( $peer_team, array( 'context' => 'thread' ) );
 			self::update(
 				$thread_id,
 				array(
 					'peer_team_name' => $peer_name,
-					'peer_team_url'  => (string) get_permalink( $peer_team ),
+					'peer_team_url'  => clanbite_get_team_url( $peer_team, array( 'context' => 'thread' ) ),
 				)
 			);
 		}
@@ -1176,7 +1176,7 @@ final class Challenge_Threads {
 			array(
 				'side'        => 'a',
 				'user_id'     => $user,
-				'author_name' => ( $user ? (string) get_userdata( $user )->display_name : '' ),
+				'author_name' => $user ? clanbite_get_player_name( (int) $user, array( 'context' => 'thread' ) ) : '',
 				'kind'        => 'outcome',
 				'body'        => mb_substr( $body, 0, self::MAX_BODY ),
 				'data'        => array( 'status' => $status ),

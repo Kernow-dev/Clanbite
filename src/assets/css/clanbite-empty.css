@@ -1,0 +1,11 @@
+/*
+ * The shared "nothing here yet" message. Zero specificity, so a block's own
+ * styling for it (its `…__empty` class) always wins.
+ */
+:where(.clanbite-empty) {
+	color: var(--clanbite-muted, inherit);
+}
+
+:where(.clanbite-empty__action) {
+	margin-inline-start: 0.35em;
+}

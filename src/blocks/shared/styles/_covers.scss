@@ -117,11 +117,11 @@
 		pointer-events: none;
 	}
 
-	.clanbite-cover__content :is(.wp-block-clanbite-team-name, .wp-block-clanbite-player-display-name):not(.has-text-color) {
+	.clanbite-cover__content :is(.wp-block-clanbite-team-name, .wp-block-clanbite-team-motto, .wp-block-clanbite-player-display-name):not(.has-text-color) {
 		color: var(--clanbite-cover-text, #fff);
 		text-shadow: 0 1px 4px rgb(0 0 0 / 70%);
 
-		:is(h1, h2, h3, h4, h5, h6, p, a) {
+		:is(h1, h2, h3, h4, h5, h6, p, a, .clanbite-team-motto__text) {
 			color: inherit;
 		}
 	}

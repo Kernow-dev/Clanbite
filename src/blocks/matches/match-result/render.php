@@ -52,7 +52,7 @@ if ( '' === (string) $view['state'] && ( empty( $view['applies'] ) || ! $involve
 
 $names = array_column( (array) $view['teams'], 'name', 'id' );
 $ids   = array_keys( $names );
-$when  = static fn( int $time ): string => wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time );
+$when  = static fn( int $time ): string => clanbite_format_time( $time, array( 'context' => 'match' ) );
 
 // Two number boxes named after the teams.
 $scores = static function ( array $filled = array() ) use ( $names, $ids ): void {

@@ -23,7 +23,7 @@ $cover_placeholder = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAA
 $cover_alt = sprintf(
 	/* translators: %s: team name */
 	__( 'Cover for %s', 'clanbite' ),
-	$team_id >= 1 ? get_the_title( $team_id ) : ''
+	$team_id >= 1 ? clanbite_get_team_name( $team_id, array( 'context' => 'cover' ) ) : ''
 );
 
 if ( $team_id < 1 ) {
@@ -85,7 +85,7 @@ $wrapper_attributes = get_block_wrapper_attributes(
 
 echo wp_kses(
 	'<div ' . $wrapper_attributes . '>'
-	. '<div class="clanbite-cover__media-clip"><img class="clanbite-cover__media" src="' . esc_url( $url ) . '" alt="' . esc_attr( $cover_alt ) . '"' . ( function_exists( 'clanbite_cover_image_attributes' ) ? clanbite_cover_image_attributes( $cover_id, (string) $url ) : ' loading="lazy" decoding="async"' ) . ' /></div>'
+	. '<div class="clanbite-cover__media-clip"><img class="clanbite-cover__media" src="' . esc_url( $url ) . '"' . ( $cover_id ? ' style="' . esc_attr( \Kernowdev\Clanbite\Entity_Media::cover_style( 'team', $team_id ) ) . '"' : '' ) . ' alt="' . esc_attr( $cover_alt ) . '"' . ( function_exists( 'clanbite_cover_image_attributes' ) ? clanbite_cover_image_attributes( $cover_id, (string) $url ) : ' loading="lazy" decoding="async"' ) . ' /></div>'
 	. '<div class="clanbite-cover__content">'
 	. wp_kses( $content, clanbite_block_fragment_allowed_html() )
 	. '</div></div>',

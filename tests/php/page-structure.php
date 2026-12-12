@@ -12,7 +12,8 @@ require __DIR__ . '/harness.php';
 $plugins = dirname( __DIR__, 3 );
 $files   = array();
 foreach ( array( 'clanbite', 'clanbite-forums', 'clanbite-social-kit', 'clanbite-shop', 'clanbite-support-desk', 'clanbite-awards', 'clanbite-points', 'clanbite-ranks' ) as $plugin ) {
-	$dir = $plugins . '/' . $plugin . '/templates';
+	// This plugin is found from this file, not by its folder name (a CI checkout is named after the repository, and on Linux case matters).
+	$dir = ( 'clanbite' === $plugin ? dirname( __DIR__, 2 ) : $plugins . '/' . $plugin ) . '/templates';
 	if ( ! is_dir( $dir ) ) {
 		continue;
 	}
@@ -23,13 +24,17 @@ foreach ( array( 'clanbite', 'clanbite-forums', 'clanbite-social-kit', 'clanbite
 	}
 }
 
-$pages = 0;
+$pages      = 0;
+$core_pages = 0;
 foreach ( $files as $name => $markup ) {
 	// A full page starts with the site header part; fragments (a block pattern, a part) are not pages.
 	if ( ! str_contains( $markup, '"slug":"header"' ) ) {
 		continue;
 	}
 	++$pages;
+	if ( 0 === strpos( $name, 'clanbite/' ) ) {
+		++$core_pages;
+	}
 	$mains = substr_count( $markup, '<main' );
 	$t->ok( "$name has exactly one main landmark", 1 === $mains, $mains );
 	$t->ok( "$name builds it with the group block's tagName", 1 === substr_count( $markup, '"tagName":"main"' ) );
@@ -37,7 +42,8 @@ foreach ( $files as $name => $markup ) {
 		$t->ok( "$name keeps its profile header inside main", strpos( $markup, '<main' ) < $header[0][1] && $header[0][1] < strpos( $markup, '</main>' ) );
 	}
 }
-$t->ok( 'there are page templates to check', $pages >= 10, $pages );
+// Core's own pages are always there; the add-ons' are only checked when they sit beside this plugin (as on a development site).
+$t->ok( 'there are page templates to check', $core_pages >= 5, array( $core_pages, $pages ) );
 
 // One h1: the team header has it on team pages; the create-team page has no header, so its own heading is it.
 $core = dirname( __DIR__, 2 ) . '/templates/teams/';

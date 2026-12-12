@@ -7,6 +7,30 @@ import {
 	focusActiveTabButton,
 } from '../shared/sync-team-form-tabs.js';
 
+/**
+ * A request to the server with WordPress's own `wp.apiFetch` (so its nonce and any `apiFetch.use()` middleware apply), answering with
+ * the `Response` like `fetch()` does: an error status comes back as a Response too, so callers keep checking `response.ok`. Falls back
+ * to `fetch()` when `wp.apiFetch` is not loaded.
+ *
+ * @param {string|URL} url       Where to.
+ * @param {Object}     [options] What `fetch()` takes.
+ * @return {Promise<Response>} The server's answer.
+ */
+const restFetch = ( url, options = {} ) => {
+	const apiFetch = window.wp?.apiFetch;
+	if ( ! apiFetch ) {
+		return window.fetch( url, options );
+	}
+	return apiFetch( { ...options, url: String( url ), parse: false } ).catch(
+		( error ) => {
+			if ( error instanceof Response ) {
+				return error;
+			}
+			throw error;
+		}
+	);
+};
+
 // Search timer and latest query, per invite box.
 const inviteSearches = new WeakMap();
 
@@ -94,7 +118,7 @@ const { state } = store( 'clanbite-team-manage-form', {
 				try {
 					const url = new URL( searchUrl );
 					url.searchParams.set( 'q', query );
-					const response = await fetch( url, {
+					const response = await restFetch( url, {
 						credentials: 'same-origin',
 						headers: { 'X-WP-Nonce': restNonce },
 					} );
@@ -136,7 +160,7 @@ const { state } = store( 'clanbite-team-manage-form', {
 			const name = button.dataset.inviteName;
 			button.disabled = true;
 			try {
-				const response = await fetch( inviteUrl, {
+				const response = await restFetch( inviteUrl, {
 					method: 'POST',
 					credentials: 'same-origin',
 					headers: {
@@ -220,6 +244,8 @@ const { state } = store( 'clanbite-team-manage-form', {
 			if (
 				key !== 'ArrowLeft' &&
 				key !== 'ArrowRight' &&
+				key !== 'ArrowUp' &&
+				key !== 'ArrowDown' &&
 				key !== 'Home' &&
 				key !== 'End'
 			) {
@@ -228,9 +254,9 @@ const { state } = store( 'clanbite-team-manage-form', {
 			event.preventDefault();
 			const max = state.maxStep();
 			let next = state.step;
-			if ( key === 'ArrowRight' ) {
+			if ( key === 'ArrowRight' || key === 'ArrowDown' ) {
 				next = Math.min( state.step + 1, max );
-			} else if ( key === 'ArrowLeft' ) {
+			} else if ( key === 'ArrowLeft' || key === 'ArrowUp' ) {
 				next = Math.max( state.step - 1, 1 );
 			} else if ( key === 'Home' ) {
 				next = 1;

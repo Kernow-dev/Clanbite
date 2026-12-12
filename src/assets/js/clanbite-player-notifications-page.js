@@ -1,4 +1,37 @@
 /**
+ * A request to the server with WordPress's own `wp.apiFetch` (so its nonce and any `apiFetch.use()` middleware apply), answering with
+ * the `Response` like `fetch()` does: an error status comes back as a Response too, so callers keep checking `response.ok`. Falls back
+ * to `fetch()` when `wp.apiFetch` is not loaded.
+ *
+ * @param {string|URL} url       Where to.
+ * @param {Object}     [options] What `fetch()` takes.
+ * @return {Promise<Response>} The server's answer.
+ */
+const restFetch = ( url, options = {} ) => {
+	const apiFetch = window.wp?.apiFetch;
+	if ( ! apiFetch ) {
+		return window.fetch( url, options );
+	}
+	return apiFetch( { ...options, url: String( url ), parse: false } ).catch(
+		( error ) => {
+			if ( error instanceof Response ) {
+				return error;
+			}
+			throw error;
+		}
+	);
+};
+/**
+ * Ask before something that cannot be undone, through Clanbite's shared confirmation dialog (the browser's own box when it is not loaded).
+ *
+ * @param {string} message What is about to happen.
+ * @return {Promise<boolean>} True when the visitor confirmed.
+ */
+const askConfirm = ( message ) =>
+	window.clanbite?.confirm
+		? window.clanbite.confirm( message )
+		: Promise.resolve( window.confirm( message ) ); // eslint-disable-line no-alert
+/**
  * The player notifications subpage: runs a notification's buttons (such as accepting a team invitation), and marks a
  * notification read before following its link. The notification bell handles its own dropdown.
  *
@@ -80,7 +113,7 @@
 		}
 	}
 
-	root.addEventListener( 'click', function ( ev ) {
+	root.addEventListener( 'click', async function ( ev ) {
 		const button = ev.target.closest(
 			'button[data-action][data-notification-id]'
 		);
@@ -89,14 +122,13 @@
 		}
 		ev.preventDefault();
 		const question = button.getAttribute( 'data-confirm' );
-		// eslint-disable-next-line no-alert -- the site's own wording, asked before something that can not be undone.
-		if ( question && ! window.confirm( question ) ) {
+		if ( question && ! ( await askConfirm( question ) ) ) {
 			return;
 		}
 		const actions = button.closest( '.clanbite-notification__actions' );
 		const buttons = actions.querySelectorAll( 'button' );
 		buttons.forEach( ( b ) => ( b.disabled = true ) );
-		fetch(
+		restFetch(
 			restBase.replace( /\/?$/, '/' ) +
 				'notifications/' +
 				encodeURIComponent(
@@ -153,7 +185,7 @@
 			} );
 	} );
 
-	root.addEventListener( 'click', function ( ev ) {
+	root.addEventListener( 'click', async function ( ev ) {
 		const a = ev.target.closest(
 			'a.clanbite-notification__link[data-notification-id]'
 		);
@@ -178,7 +210,7 @@
 			'notifications/' +
 			encodeURIComponent( id ) +
 			'/read';
-		fetch( url, {
+		restFetch( url, {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: {

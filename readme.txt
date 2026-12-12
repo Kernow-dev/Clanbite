@@ -4,7 +4,7 @@ Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.14.0
+Stable tag: 1.15.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -145,6 +145,18 @@ Only after a site administrator turns on **Push team feed updates to other sites
 
 These addresses belong to other people, under their own terms and privacy policies. Nothing is sent to the author of Clanbite.
 
+= Steam, run by Valve Corporation (off until you turn it on) =
+
+The optional **Steam** extension is not installed by default. After a site administrator installs it under Clanbite → Extensions **and** ticks **Allow this site to contact Steam** under Clanbite → Steam, members can sign in with Steam, link their Steam account and, if the administrator adds a Steam Web API key, show their Steam profile. Until both are done your site makes no request to Steam.
+
+* **Signing in or linking (steamcommunity.com):** when a visitor chooses "Sign in with Steam" or "Link Steam", their browser is sent to Steam's OpenID sign-in page, where they sign in to Steam themselves (this site never sees their Steam password). Steam sends the browser back with a signed answer, and your server asks `https://steamcommunity.com/openid/login` to confirm it. What is sent to Steam: this site's address and, for the confirmation, Steam's own answer. What comes back: the visitor's public Steam ID. No Steam Web API key is needed for this.
+* **Profile and games (api.steampowered.com):** only for members who linked Steam, and only when the administrator has entered a Steam Web API key, your server asks `https://api.steampowered.com` in the background (never while a page loads) for that member's public Steam profile (name and profile address), level, ban record, owned games with hours played, and achievements of their most played games. Members who are on the site are also asked every few minutes what they are playing. Requests carry the member's Steam ID and your key. The API is limited to 100,000 calls a day per key, and Clanbite counts calls and stops before that. Each site owner must use their own key under Valve's [Web API terms](https://steamcommunity.com/dev/apiterms).
+* **Game pictures (Steam's image servers):** only if the administrator chooses "Steam's picture" for games that have no page on the site, visitors' browsers load a game's picture from Steam's servers. The default is not to, and a game page on your site always shows its own picture.
+* **Profile picture copy (avatars.steamstatic.com):** once, when a new member is created by signing in with Steam, and only if **Copy the Steam picture when a member registers** is on, your server downloads that member's Steam profile picture from Steam's image servers and stores it as their avatar here. It never repeats and never replaces a picture they chose.
+* **What is stored here:** the Steam ID, the profile fields received, owned games with hours played and unlocked achievements, only for members who linked Steam. A member chooses who sees each kind of it under Privacy → Steam, and until they choose nothing is shown to anyone else. Unlinking deletes all of it, and WordPress's personal-data export and erase tools include it.
+
+Steam is run by Valve Corporation under its own [terms](https://store.steampowered.com/subscriber_agreement/) and [privacy policy](https://store.steampowered.com/privacy_agreement/). Nothing is sent to the author of Clanbite. Clanbite is not endorsed by or affiliated with Valve; Steam and the Steam logo are trademarks of Valve Corporation.
+
 == Human-readable source code ==
 
 JavaScript and CSS shipped in this plugin (for example `build/**/index.js`, block `view.js` bundles, and `assets/dist/clanbite-admin.js`) are **compiled and minified** for performance. Per the [WordPress plugin guidelines](https://developer.wordpress.org/plugins/wordpress-org/detailed-plugin-guidelines/#4-code-must-be-mostly-human-readable), the original source is publicly available so it can be reviewed, studied, and forked.
@@ -223,7 +235,7 @@ WordPress 6.9 or later and PHP 8.2 or later. Your host or the Site Health screen
 
 Clanbite keeps its data on your own WordPress site, and nothing is sent to the author of Clanbite. Matches and events have visibility settings, so you can keep them to the right people. A player's personal events can also be kept to themselves.
 
-Connections with other Clanbite websites are off until a site administrator turns them on. Avatars in notifications may come from Gravatar. The External services section above explains both, including what is sent.
+Connections with other Clanbite websites, and the optional Steam extension, are off until a site administrator turns them on. Avatars in notifications may come from Gravatar. The External services section above explains each, including what is sent.
 
 = How do I report a security problem? =
 
@@ -242,11 +254,33 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 
 == Changelog ==
 
+= 1.15.0 - 2026-12-12 =
+
+**New**
+* Rewards for any extension: register an event once with `clanbite_register_reward_event()` and Clanbite Points can pay it and Clanbite Awards can count it, with a repeat of the same event never rewarded twice. Core registers events for teams, matches, challenges, event RSVPs and profiles, so these now earn points as well as counting for awards.
+* Invite links for teams, with a time limit (from 30 minutes to never) and a use limit (once for one person, a set number, or no limit). Opening a link never joins anyone: the person sees what they are invited to and presses Join. Clanbite records who invited whom, and add-ons can pay or reward the inviter. Other plugins can make anything joinable by link with `clanbite_register_invite_target()`.
+* Reports and moderation in core: report a team or a player, and add-ons register their own content (the forums already do). One queue for moderators, a shared Report button and block, and the actions `clanbite_report_created` and `clanbite_report_handled`.
+* One settings screen for players, teams and groups: a list of sections with its own address for each, one Save button per section, and the same look everywhere. Add-ons add their own sections with `clanbite_register_settings_section()`. Checkboxes on these screens are drawn as switches (keep a plain one with `data-clanbite-checkbox`).
+* The avatar and cover editor players have (drag the focal point, zoom in) now works for teams, and for groups with Social Kit. Add-ons can use it for their own post-based entities with `clanbite_render_entity_media_editor()`.
+* Team pages have a public Players tab (a Teams setting turns it off), and with Social Kit a Media tab for teams and groups.
+* Team settings now hold the connected game servers, the captains' Messages and Delete team, as sections of the same settings screen.
+* One shared "⋯" menu for posts, cards and rows, with keyboard use and a single place for add-ons to hook into.
+* Steam, as an optional extension that does nothing until an administrator turns it on and allows the site to contact Steam: members sign in with or link Steam, show the games they play with hours and achievements on their profile, and choose who sees each part. Nothing is fetched while a page loads.
+* The teams archive uses the team list and shows a Create team button only when team creation is allowed.
+
+**Improved**
+* Team pages: the motto sits under the team name, a team without a description shows nothing instead of "No description yet", the menu no longer touches the cover image, and page templates use the theme's wide width.
+* Team and group forms use the full width, and the team Branding tab is no longer squashed.
+* Settings: the section list is grouped, the open section is a card, and every save reports success or the problem on the section itself.
+* The invitation page has a proper main heading and a page title of its own.
+* Tested with WordPress 7.2.
+
 = 1.14.0 - 2026-12-08 =
 
 **New**
 * Games, game modes and maps. A game is edited like any page in the block editor: a title, a logo (the featured image), a summary, the page itself and a Game details panel for how it is scored, its game modes and maps, and whether it has a page of its own (yoursite.com/games/your-game/, editable in the Site Editor, with a list at /games/). Teams and players choose the games they play by searching and adding them right on their page with the new **Team games** and **Player games** blocks, and a match says which game, mode and map it is. Team, Player and Match lists can be narrowed to a game, a **Team filter** block lets visitors filter teams by game and country, and a game's page lists its matches, teams and players. Only the site owner adds games; captains and players can ask for one and the owner approves.
 * Sport profiles: a match now follows a chosen sport or game (Matches settings, or per match). The live scorer's buttons and wording, the points in league tables and whether a match may end level come from it, and add-ons can register their own with `clanbite_register_sport()`. The built-in profile is what Clanbite always did, so nothing changes unless you choose another.
+* Each team can switch off challenges from visitors who are not signed in (Manage team and the team editor); they are then offered a sign-in link instead of the form. Guest challenges can also be refused with the new `clanbite_team_challenge_guest_allowed` filter (for turning them off, or for a spam check), and the per-visitor limit now counts an IPv6 visitor's whole /64 block, so rotating addresses no longer resets it.
 * "Sam is typing…" in challenge conversations, under a comment box in the feed and under the forum reply box, when a realtime service is connected. Only the fact that someone is typing is shared, never what they type, and the name always comes from the server.
 * Instant updates, for any provider. Clanbite can now push changes to the browser through any WebSocket or push service that has a small adapter, with no service built in or required. Without one, everything polls exactly as before. With an adapter active, the notification bell, points popups, avatar progress bars, team captain conversations, live match timelines, team feeds, avatars and covers, online dots, other people's reactions and comments, and support ticket replies update the moment something happens. Developers: see Realtime in the README.
 
@@ -397,6 +431,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 [Changelog for 1.8.1 and earlier](https://plugins.svn.wordpress.org/clanbite/trunk/changelog.txt)
 
 == Upgrade Notice ==
+
+= 1.15.0 =
+Adds invite links, reports, one settings screen for players, teams and groups, and the avatar and cover editor for teams. Update Clanbite Social Kit and Clanbite Forums to their matching releases.
 
 = 1.14.0 =
 Games, modes and maps on matches (all optional), sport profiles, and instant updates through any realtime service. Fixes the player settings page, which showed every panel on WordPress 7.2. Back up first.

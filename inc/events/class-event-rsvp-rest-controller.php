@@ -270,7 +270,7 @@ final class Event_Rsvp_Rest_Controller extends WP_REST_Controller {
 			$name       = '';
 			$u          = get_userdata( $uid );
 			if ( $u instanceof \WP_User ) {
-				$name = (string) $u->display_name;
+				$name = (string) clanbite_get_player_name( $u, array( 'context' => 'event' ) );
 			}
 			$attendees[] = array(
 				'user_id' => $uid,

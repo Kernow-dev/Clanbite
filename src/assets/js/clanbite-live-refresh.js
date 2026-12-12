@@ -19,12 +19,12 @@
 		/**
 		 * Show the "something new" popup once for a key, with a button that runs `onAction` (a page reload by default).
 		 *
-		 * @param {string}   key                   Same key = one popup at a time.
-		 * @param {Object}   detail                `{ channel, event, data }` for the filter.
-		 * @param {Object}   options               Options.
-		 * @param {string}   options.message       What is new.
-		 * @param {string}   [options.actionLabel] Button text; "Refresh" by default.
-		 * @param {Function} [options.onAction]    Runs when the button is pressed, instead of reloading the page.
+		 * @param {string}                          key                   Same key = one popup at a time.
+		 * @param {Object}                          detail                `{ channel, event, data }` for the filter.
+		 * @param {Object}                          options               Options.
+		 * @param {string}                          options.message       What is new.
+		 * @param {string}                          [options.actionLabel] Button text; "Refresh" by default.
+		 * @param {(...args: unknown[]) => unknown} [options.onAction]    Runs when the button is pressed, instead of reloading the page.
 		 */
 		prompt( key, detail = {}, options = {} ) {
 			/**
@@ -86,7 +86,7 @@
 		 * @param {string} options.key           Same key = one popup at a time.
 		 * @param {string} options.message       What is new, for example "New replies in this topic".
 		 * @param {string} [options.actionLabel] Button text; "Refresh" by default.
-		 * @return {Function} Stop watching.
+		 * @return {() => void} Stop watching.
 		 */
 		watch( channel, event, options = {} ) {
 			const key = options.key || `${ channel }:${ event }`;

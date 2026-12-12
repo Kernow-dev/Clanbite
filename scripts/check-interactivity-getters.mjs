@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- a command-line check, its output is the point. */
 /**
  * Fails when an Interactivity store defines derived state as a plain function.
  *
@@ -15,7 +16,11 @@ import { fileURLToPath } from 'url';
 const require = createRequire( import.meta.url );
 const parser = require( '@babel/parser' );
 const traverse = require( '@babel/traverse' ).default;
-const root = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..', 'src' );
+const root = path.resolve(
+	path.dirname( fileURLToPath( import.meta.url ) ),
+	'..',
+	'src'
+);
 // Functions that are only ever called as `state.name()` in script and never bound in markup.
 const CALLED_ONLY = new Set( [ 'maxStep' ] );
 
@@ -36,7 +41,10 @@ for ( const file of walk( root ) ) {
 	}
 	let ast;
 	try {
-		ast = parser.parse( code, { sourceType: 'module', plugins: [ 'jsx' ] } );
+		ast = parser.parse( code, {
+			sourceType: 'module',
+			plugins: [ 'jsx' ],
+		} );
 	} catch {
 		continue;
 	}
@@ -46,15 +54,22 @@ for ( const file of walk( root ) ) {
 				return;
 			}
 			const config = nodePath.node.arguments[ 1 ];
-			const state = config?.properties?.find( ( p ) => ( p.key?.name || p.key?.value ) === 'state' );
+			const state = config?.properties?.find(
+				( p ) => ( p.key?.name || p.key?.value ) === 'state'
+			);
 			if ( state?.value?.type !== 'ObjectExpression' ) {
 				return;
 			}
 			for ( const member of state.value.properties ) {
 				const name = member.key?.name || member.key?.value;
-				const isFunction = member.type === 'ObjectMethod' ? member.kind === 'method' : /Function/.test( member.value?.type || '' );
+				const isFunction =
+					member.type === 'ObjectMethod'
+						? member.kind === 'method'
+						: /Function/.test( member.value?.type || '' );
 				if ( isFunction && ! CALLED_ONLY.has( name ) ) {
-					console.error( `${ path.relative( root, file ) }: state.${ name } is a function; make it a getter (get ${ name }() {})` );
+					console.error(
+						`${ path.relative( root, file ) }: state.${ name } is a function; make it a getter (get ${ name }() {})`
+					);
 					failed++;
 				}
 			}

@@ -31,6 +31,34 @@ class Maintenance {
 	}
 
 	/**
+	 * The table that remembers which reward events were already paid (1.15.0). Safe to run again.
+	 *
+	 * @return void
+	 */
+	private static function run_11(): void {
+		\Kernowdev\Clanbite\Rewards::create_table();
+	}
+
+	/**
+	 * The invite tables (1.15.0). Safe to run again.
+	 *
+	 * @return void
+	 */
+	private static function run_10(): void {
+		\Kernowdev\Clanbite\Invites\Schema::create_tables();
+	}
+
+	/**
+	 * The reports table, and the reports Forums collected before reports lived in core (1.15.0). Safe to run again.
+	 *
+	 * @return void
+	 */
+	private static function run_9(): void {
+		\Kernowdev\Clanbite\Reports\Schema::create_table();
+		\Kernowdev\Clanbite\Reports\Migration::run( true );
+	}
+
+	/**
 	 * The tables of challenge conversations and the blocks teams make (1.13.1).
 	 *
 	 * @return void

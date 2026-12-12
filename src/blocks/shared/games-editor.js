@@ -150,7 +150,8 @@ export function mountGamesEditor( root ) {
 				draw();
 			},
 		} );
-		editor.append(
+		// `append()` prints a null as the word "null", so only real nodes are passed.
+		const parts = [
 			picker,
 			message
 				? el( 'p', {
@@ -193,12 +194,14 @@ export function mountGamesEditor( root ) {
 						draw();
 					} )
 				: el( 'p', {
+						class: 'clanbite-game-picker__empty',
 						text: __(
 							'No games yet. Search above to add one.',
 							'clanbite'
 						),
-					} )
-		);
+					} ),
+		];
+		editor.append( ...parts.filter( Boolean ) );
 	};
 	draw();
 }

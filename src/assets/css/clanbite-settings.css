@@ -1,0 +1,250 @@
+/*
+ * The shared settings screen: a list of sections on the left, the open one on
+ * the right. Zero-specificity defaults, so a theme restyles it with an
+ * ordinary rule.
+ */
+:where(.clanbite-settings) {
+	display: grid;
+	grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr);
+	gap: 1.5rem 2rem;
+	align-items: start;
+}
+
+:where(.clanbite-settings__nav) {
+	position: sticky;
+	top: 1rem;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 22%, transparent));
+	border-radius: calc(var(--clanbite-radius, 0.375em) * 1.5);
+	overflow: hidden;
+}
+
+:where(.clanbite-settings__group) {
+	margin: 0;
+	padding: 0.6rem 1rem 0.3rem;
+	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 62%, transparent));
+	font-size: 0.75rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+:where(.clanbite-settings__list) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.clanbite-settings__link {
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+	padding: 0.85rem 1rem;
+	border-bottom: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 16%, transparent));
+	color: inherit;
+	text-decoration: none;
+}
+
+.clanbite-settings__list li:last-child .clanbite-settings__link {
+	border-bottom: 0;
+}
+
+.clanbite-settings__link:hover {
+	background: color-mix(in srgb, currentcolor 6%, transparent);
+}
+
+.clanbite-settings__link.is-active {
+	background: color-mix(in srgb, var(--clanbite-accent, currentcolor) 16%, transparent);
+	box-shadow: inset 3px 0 0 var(--clanbite-accent, currentcolor);
+}
+
+:where(.clanbite-settings__link-title) {
+	font-weight: 600;
+}
+
+:where(.clanbite-settings__link-description) {
+	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 62%, transparent));
+	font-size: 0.8125rem;
+}
+
+:where(.clanbite-settings__panel) {
+	min-width: 0;
+	box-sizing: border-box;
+	padding: 1rem 1.15rem 1.15rem;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 14%, transparent));
+	border-radius: calc(var(--clanbite-radius, 0.375em) * 2);
+	box-shadow: 0 1px 4px color-mix(in srgb, currentcolor 8%, transparent);
+}
+
+:where(.clanbite-settings__title) {
+	margin: 0 0 1rem;
+	font-size: 1.35em;
+}
+
+:where(.clanbite-settings__notice) {
+	margin: 0 0 1rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid transparent;
+	border-radius: var(--clanbite-radius, 0.375em);
+}
+
+.clanbite-settings__notice[hidden] {
+	display: none;
+}
+
+:where(.clanbite-settings__notice.is-success) {
+	border-color: color-mix(in srgb, var(--clanbite-success, #00a32a) 45%, transparent);
+	background: color-mix(in srgb, var(--clanbite-success, #00a32a) 12%, transparent);
+}
+
+:where(.clanbite-settings__notice.is-error) {
+	border-color: color-mix(in srgb, var(--clanbite-danger, #b32d2e) 45%, transparent);
+	background: color-mix(in srgb, var(--clanbite-danger, #b32d2e) 12%, transparent);
+}
+
+:where(.clanbite-settings__actions) {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 1.5rem;
+}
+
+@media (max-width: 48rem) {
+
+	:where(.clanbite-settings) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	:where(.clanbite-settings__nav) {
+		position: static;
+	}
+}
+
+:where(.clanbite-invites__heading) {
+	margin: 1.5rem 0 0.5rem;
+	font-size: 1.05em;
+}
+
+:where(.clanbite-invites__list) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+:where(.clanbite-invites__item) {
+	margin: 0 0 0.75rem;
+	padding: 0.75rem;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+	border-radius: var(--clanbite-radius, 0.375em);
+}
+
+:where(.clanbite-invites__item:not(.is-ok)) {
+	opacity: 0.65;
+}
+
+:where(.clanbite-invites__line) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+:where(.clanbite-invites__url) {
+	flex: 1 1 14rem;
+	min-width: 0;
+}
+
+:where(.clanbite-invites__meta) {
+	margin: 0.4rem 0 0;
+	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 62%, transparent));
+	font-size: 0.8125rem;
+}
+
+:where(.clanbite-invites__joins) {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+:where(.clanbite-invites__joins :is(th, td)) {
+	padding: 0.4rem 0.5rem;
+	border-bottom: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 14%, transparent));
+	text-align: start;
+}
+
+/*
+ * Checkboxes on a settings screen are drawn as switches. It is only a look:
+ * the input stays a real checkbox, so saving, keyboard use and screen readers
+ * work as before. Keep a plain checkbox with data-clanbite-checkbox on the
+ * input, or
+ * the class has-plain-checkboxes on a whole section (its `class` setting).
+ */
+:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]) {
+	appearance: none;
+	position: relative;
+	flex: none;
+	box-sizing: border-box;
+	width: 2.25em;
+	height: 1.25em;
+	margin: 0 0.5em 0 0;
+	padding: 0;
+	vertical-align: middle;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 35%, transparent));
+	border-radius: 999px;
+	background: var(--clanbite-surface-alt, color-mix(in srgb, currentcolor 18%, transparent));
+	cursor: pointer;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox])::before {
+	content: "";
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-start: 0.15em;
+	width: 0.85em;
+	height: 0.85em;
+	margin: 0;
+	border-radius: 50%;
+	background: var(--clanbite-muted, color-mix(in srgb, currentcolor 70%, transparent));
+	transform: translateY(-50%);
+	transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]):checked {
+	border-color: var(--clanbite-accent, #2271b1);
+	background: var(--clanbite-accent, #2271b1);
+}
+
+:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]):checked::before {
+	background: #fff;
+	transform: translate(1em, -50%);
+}
+
+:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]):focus-visible {
+	outline: 2px solid var(--clanbite-accent, #2271b1);
+	outline-offset: 2px;
+}
+
+:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]):disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+[dir="rtl"] :where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]):checked::before {
+	transform: translate(-1em, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]),
+	:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox])::before {
+		transition: none;
+	}
+}
+
+@media (forced-colors: active) {
+
+	:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]):checked {
+		background: Highlight;
+	}
+
+	:where(.clanbite-settings__panel:not(.has-plain-checkboxes)) input[type="checkbox"]:not([data-clanbite-checkbox]):checked::before {
+		background: HighlightText;
+	}
+}

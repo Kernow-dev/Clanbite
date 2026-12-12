@@ -55,7 +55,7 @@ if ( 'neutral' === $host ) {
 } elseif ( in_array( $host, array( 'home', 'away' ), true ) ) {
 	$team_key = 'home' === $host ? 'clanbite_match_home_team_id' : 'clanbite_match_away_team_id';
 	$team     = (int) get_post_meta( $match_id, $team_key, true );
-	$name     = $team > 0 ? get_the_title( $team ) : (string) get_post_meta( $match_id, 'clanbite_match_away_external_label', true );
+	$name     = $team > 0 ? clanbite_get_team_name( $team, array( 'context' => 'match' ) ) : (string) get_post_meta( $match_id, 'clanbite_match_away_external_label', true );
 	/* translators: %s: team name. */
 	$host_text = '' !== $name ? sprintf( __( 'Hosted by %s.', 'clanbite' ), $name ) : '';
 }

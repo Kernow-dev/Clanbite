@@ -1,0 +1,31 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/team-create-link",
+	"version": "1.0.0",
+	"title": "Create team button",
+	"category": "clanbite-teams",
+	"icon": "plus",
+	"description": "A button that takes a signed-in member to the page for creating a team. It shows only when this site lets that person create one.",
+	"keywords": ["new team", "create", "clan"],
+	"example": {
+		"viewportWidth": 500
+	},
+	"textdomain": "clanbite",
+	"attributes": {
+		"label": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"spacing": {
+			"margin": true
+		},
+		"html": false,
+		"align": true
+	},
+	"editorScript": "file:./index.js",
+	"style": ["file:./style-index.css", "clanbite-buttons"],
+	"render": "file:./render.php"
+}

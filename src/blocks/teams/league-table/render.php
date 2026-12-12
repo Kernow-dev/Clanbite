@@ -78,7 +78,18 @@ $head = static function ( string $key, string $short, string $long ) use ( $sort
 
 	<?php if ( array() === $shown ) : ?>
 		<?php $empty = trim( (string) ( $attributes['emptyText'] ?? '' ) ); ?>
-		<p class="clanbite-league-table__empty"><?php echo esc_html( '' !== $empty ? $empty : __( 'No team has played a match yet.', 'clanbite' ) ); ?></p>
+		<?php
+		echo wp_kses(
+			clanbite_render_empty_state(
+				'' !== $empty ? $empty : __( 'No team has played a match yet.', 'clanbite' ),
+				array(
+					'context' => 'matches',
+					'class'   => 'clanbite-league-table__empty',
+				)
+			),
+			array( 'p' => array( 'class' => true ) )
+		);
+		?>
 	<?php else : ?>
 		<div class="clanbite-league-table__scroll">
 			<table>
@@ -97,7 +108,7 @@ $head = static function ( string $key, string $short, string $long ) use ( $sort
 				<tbody>
 					<?php foreach ( $shown as $row ) : ?>
 						<tr<?php echo ! empty( $attributes['highlightTeam'] ) && $row['team_id'] === $current ? ' class="is-current" aria-current="true"' : ''; ?>>
-							<td data-value="<?php echo esc_attr( (string) $row['position'] ); ?>"><?php echo esc_html( number_format_i18n( $row['position'] ) ); ?></td>
+							<td data-value="<?php echo esc_attr( (string) $row['position'] ); ?>"><?php echo esc_html( clanbite_format_number( $row['position'] ) ); ?></td>
 							<th scope="row" data-value="<?php echo esc_attr( $row['name'] ); ?>">
 								<span class="clanbite-league-table__team">
 									<?php
@@ -120,7 +131,7 @@ $head = static function ( string $key, string $short, string $long ) use ( $sort
 								</span>
 							</th>
 							<?php foreach ( array_keys( $columns ) as $key ) : ?>
-								<td data-value="<?php echo esc_attr( (string) $row[ $key ] ); ?>"><?php echo esc_html( 'winrate' === $key ? clanbite_format_stat( (float) $row[ $key ], 'percent' ) : number_format_i18n( $row[ $key ] ) ); ?></td>
+								<td data-value="<?php echo esc_attr( (string) $row[ $key ] ); ?>"><?php echo esc_html( 'winrate' === $key ? clanbite_format_stat( (float) $row[ $key ], 'percent' ) : clanbite_format_number( $row[ $key ] ) ); ?></td>
 							<?php endforeach; ?>
 						</tr>
 					<?php endforeach; ?>

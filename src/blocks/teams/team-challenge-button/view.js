@@ -4,6 +4,30 @@
 import { store, getContext, getElement } from '@wordpress/interactivity';
 
 /**
+ * A request to the server with WordPress's own `wp.apiFetch` (so its nonce and any `apiFetch.use()` middleware apply), answering with
+ * the `Response` like `fetch()` does: an error status comes back as a Response too, so callers keep checking `response.ok`. Falls back
+ * to `fetch()` when `wp.apiFetch` is not loaded.
+ *
+ * @param {string|URL} url       Where to.
+ * @param {Object}     [options] What `fetch()` takes.
+ * @return {Promise<Response>} The server's answer.
+ */
+const restFetch = ( url, options = {} ) => {
+	const apiFetch = window.wp?.apiFetch;
+	if ( ! apiFetch ) {
+		return window.fetch( url, options );
+	}
+	return apiFetch( { ...options, url: String( url ), parse: false } ).catch(
+		( error ) => {
+			if ( error instanceof Response ) {
+				return error;
+			}
+			throw error;
+		}
+	);
+};
+
+/**
  * Popup lifecycle (`clanbite.popup.toggled`, `clanbite.popup.shouldOpen`) comes from the shared popups client
  * (`window.clanbite.popups`, component `popups`), so every Clanbite popup reports and can be vetoed the same way.
  *
@@ -81,7 +105,7 @@ store( 'clanbite-team-challenge-button', {
 					'challenge_nonce',
 					String( ctx.challengeNonce )
 				);
-				const res = await fetch( endpoint.toString(), {
+				const res = await restFetch( endpoint.toString(), {
 					credentials: 'same-origin',
 					headers: {
 						'X-WP-Nonce': String( ctx.restNonce ),
@@ -132,7 +156,7 @@ store( 'clanbite-team-challenge-button', {
 			// A large picture: a smaller copy travels with the untouched original.
 			await window.clanbite?.images?.append( fd, 'file', file );
 			try {
-				const res = await fetch(
+				const res = await restFetch(
 					joinRestPath( ctx.restUrl, 'team-challenge-media' ),
 					{
 						method: 'POST',
@@ -203,7 +227,7 @@ store( 'clanbite-team-challenge-button', {
 				challenger_team_logo_id: ctx.logoAttachmentId || 0,
 			};
 			try {
-				const res = await fetch(
+				const res = await restFetch(
 					joinRestPath( ctx.restUrl, 'team-challenges' ),
 					{
 						method: 'POST',

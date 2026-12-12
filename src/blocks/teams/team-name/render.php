@@ -21,7 +21,7 @@ if ( $team_id < 1 ) {
 	return;
 }
 
-$title = get_the_title( $team_id );
+$title = clanbite_get_team_name( $team_id, array( 'context' => 'profile' ) );
 if ( '' === $title ) {
 	$title = __( 'Untitled team', 'clanbite' );
 }
@@ -40,7 +40,7 @@ $inner = esc_html( $title );
 
 if ( ! empty( $attributes['isLink'] ) && function_exists( 'clanbite_block_entity_link_url' ) ) {
 	$href = clanbite_block_entity_link_url(
-		(string) get_permalink( $team_id ),
+		clanbite_get_team_url( $team_id, array( 'context' => 'profile' ) ),
 		'clanbite/team-name',
 		$team_id,
 		$block

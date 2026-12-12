@@ -225,6 +225,9 @@ class Settings {
 		if ( ! in_array( 'media-editor', $deps, true ) ) {
 			$deps[] = 'media-editor';
 		}
+		// The shared confirmation dialog (`window.clanbite.confirm()`) asks before a row is deleted.
+		$deps[] = 'clanbite-confirm';
+		wp_enqueue_style( 'clanbite-confirm' );
 
 		wp_enqueue_script(
 			$handle,

@@ -1,0 +1,137 @@
+name: Quality
+
+# Runs on every push and pull request: coding standards, static analysis, JavaScript lint, the hook reference and the
+# checks that need no WordPress. The PHP test suites in tests/php/ create and delete records, so they run against a
+# WordPress database (see the `tests` job).
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - feat/**
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      - name: Coding standards (WordPress Core, Docs, Security, PHP 8.2 compatibility)
+        run: composer lint:php
+
+      - name: Static analysis (PHPStan)
+        run: composer phpstan
+
+      - name: Hook reference is up to date
+        run: composer docs:hooks:check
+
+      - name: Autoload lists every helper file
+        run: composer check:autoload
+
+      - name: Every browser write fires a hook
+        run: php tests/php/browser-hooks.php
+
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --legacy-peer-deps
+
+      - name: Lint JavaScript
+        run: npm run lint:js
+
+      - name: Lint styles
+        run: npm run lint:css
+
+      - name: Derived Interactivity state is a getter
+        run: npm run check:interactivity
+
+      - name: Build
+        run: npm run build:production
+
+      - name: No block left in build/ without a source
+        run: npm run check:stale-build
+
+  tests:
+    # The suites in tests/php/ write to the database they connect to: this job gives them a throwaway WordPress and MySQL.
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, gd, mbstring
+          tools: composer, wp-cli
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist
+
+      # Blocks and shared scripts are built, not committed; a few suites (team permissions, Steam) read the built files.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the blocks and scripts
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build:production
+
+      - name: Install a throwaway WordPress with this plugin
+        run: |
+          mkdir -p /tmp/wp && cd /tmp/wp
+          wp core download
+          wp config create --dbname=wordpress_test --dbuser=root --dbpass=root --dbhost=127.0.0.1
+          wp core install --url=http://localhost --title=ci --admin_user=admin --admin_password=admin --admin_email=ci@example.com --skip-email
+          ln -s "$GITHUB_WORKSPACE" wp-content/plugins/clanbite
+          wp plugin activate clanbite
+          # Switch on the extensions a real site has (teams, matches, events, notifications), as the suites expect.
+          wp eval-file "$GITHUB_WORKSPACE/scripts/ci-setup.php"
+
+      - name: Run the PHP suites
+        env:
+          WP_LOAD_PATH: /tmp/wp/wp-load.php
+        run: |
+          failed=0
+          for f in tests/php/*.php; do
+            case "$(basename "$f")" in harness.php|run.php|browser-hooks.php|worker-debit.php) continue;; esac
+            out=$(php -d memory_limit=1024M "$f" 2>&1 | tail -1)
+            echo "$(basename "$f"): $out"
+            # A suite that says SKIP (for example the Points one, which needs another plugin) is not a failure.
+            echo "$out" | grep -Eq " 0 failed|^SKIP" || failed=1
+          done
+          exit $failed

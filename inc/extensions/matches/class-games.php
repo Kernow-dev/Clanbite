@@ -34,6 +34,7 @@ final class Games {
 	public const META_MODES     = 'clanbite_game_modes';
 	public const META_MAPS      = 'clanbite_game_maps';
 	public const META_PUBLIC    = 'clanbite_game_public';
+	public const META_STEAM_APP = 'clanbite_game_steam_appid';
 	public const REQUEST_OPTION = 'clanbite_game_requests';
 	public const META_GAME      = 'clanbite_match_game';
 	public const META_MODE      = 'clanbite_match_mode';
@@ -69,6 +70,7 @@ final class Games {
 		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueue_game_editor' ) );
 		add_filter( 'single_template', array( $this, 'classic_single' ) );
 		add_filter( 'archive_template', array( $this, 'classic_archive' ) );
+		( new Games_Editors() )->register();
 		self::register_messages();
 	}
 
@@ -181,6 +183,18 @@ final class Games {
 				'single'            => true,
 				'default'           => false,
 				'sanitize_callback' => 'rest_sanitize_boolean',
+				'show_in_rest'      => true,
+				'auth_callback'     => $auth,
+			)
+		);
+		register_post_meta(
+			self::POST_TYPE,
+			self::META_STEAM_APP,
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => '',
+				'sanitize_callback' => static fn( $value ): string => preg_replace( '/\D/', '', (string) $value ),
 				'show_in_rest'      => true,
 				'auth_callback'     => $auth,
 			)
@@ -368,6 +382,33 @@ final class Games {
 	}
 
 	/**
+	 * A published game by its Steam app number (the Steam extension's way of matching a game to a page on this site).
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param int $appid Steam app ID.
+	 * @return array<string, mixed>|null
+	 */
+	public static function find_by_steam_appid( int $appid ): ?array {
+		if ( $appid < 1 ) {
+			return null;
+		}
+		$posts = get_posts(
+			array(
+				'post_type'              => self::POST_TYPE,
+				'post_status'            => 'publish',
+				'posts_per_page'         => 1,
+				'no_found_rows'          => true,
+				'update_post_term_cache' => false,
+				'meta_key'               => self::META_STEAM_APP, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One exact lookup.
+				'meta_value'             => (string) $appid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- One exact lookup.
+			)
+		);
+
+		return $posts ? self::present( $posts[0] ) : null;
+	}
+
+	/**
 	 * How many games there are to choose from.
 	 *
 	 * @return int
@@ -445,36 +486,36 @@ final class Games {
 	 * The games a team plays.
 	 *
 	 * @param int  $team_id Team post ID.
-	 * @param bool $public  Only games that have a page of their own.
+	 * @param bool $only_public  Only games that have a page of their own.
 	 * @return array<int, array<string, mixed>> Keyed by game ID, by name; a game since removed is left out.
 	 */
-	public static function for_team( int $team_id, bool $public = false ): array {
-		return self::owned( array_map( 'intval', (array) get_post_meta( $team_id, self::TEAM_META, false ) ), $public );
+	public static function for_team( int $team_id, bool $only_public = false ): array {
+		return self::owned( array_map( 'intval', (array) get_post_meta( $team_id, self::TEAM_META, false ) ), $only_public );
 	}
 
 	/**
 	 * The games a player plays.
 	 *
 	 * @param int  $user_id User ID.
-	 * @param bool $public  Only games that have a page of their own.
+	 * @param bool $only_public  Only games that have a page of their own.
 	 * @return array<int, array<string, mixed>>
 	 */
-	public static function for_player( int $user_id, bool $public = false ): array {
-		return self::owned( array_map( 'intval', (array) get_user_meta( $user_id, self::PLAYER_META, false ) ), $public );
+	public static function for_player( int $user_id, bool $only_public = false ): array {
+		return self::owned( array_map( 'intval', (array) get_user_meta( $user_id, self::PLAYER_META, false ) ), $only_public );
 	}
 
 	/**
 	 * Turn a list of IDs into games.
 	 *
 	 * @param int[] $ids    Game IDs.
-	 * @param bool  $public Only games with a page.
+	 * @param bool  $only_public Only games with a page.
 	 * @return array<int, array<string, mixed>>
 	 */
-	private static function owned( array $ids, bool $public ): array {
+	private static function owned( array $ids, bool $only_public ): array {
 		$out = array();
 		foreach ( array_slice( array_unique( array_filter( $ids ) ), 0, self::MAX_OWN ) as $id ) {
 			$game = self::get( (int) $id );
-			if ( $game && ( ! $public || $game['public'] ) ) {
+			if ( $game && ( ! $only_public || $game['public'] ) ) {
 				$out[ $game['id'] ] = $game;
 			}
 		}
@@ -1062,7 +1103,7 @@ final class Games {
 			'mode' => __( 'game mode', 'clanbite' ),
 			'map'  => __( 'map', 'clanbite' ),
 		);
-		$who    = (int) $request['team_id'] > 0 ? get_the_title( (int) $request['team_id'] ) : (string) get_the_author_meta( 'display_name', (int) $request['user_id'] );
+		$who    = (int) $request['team_id'] > 0 ? get_the_title( (int) $request['team_id'] ) : clanbite_get_player_name( (int) $request['user_id'], array( 'context' => 'games' ) );
 		foreach (
 			get_users(
 				array(

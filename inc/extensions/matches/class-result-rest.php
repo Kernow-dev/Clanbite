@@ -267,7 +267,13 @@ final class Result_Rest {
 			'teams'   => array_map(
 				static fn( int $team ): array => array(
 					'id'   => $team,
-					'name' => wp_specialchars_decode( get_the_title( $team ), ENT_QUOTES ),
+					'name' => clanbite_get_team_name(
+						$team,
+						array(
+							'context' => 'match',
+							'plain'   => true,
+						)
+					),
 				),
 				$teams
 			),

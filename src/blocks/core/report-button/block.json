@@ -1,0 +1,49 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/report-button",
+	"version": "1.0.0",
+	"title": "Report button",
+	"category": "clanbite",
+	"icon": "flag",
+	"description": "A button that lets a signed-in member report a team or a player to the site's moderators. It shows only to people who could report that page.",
+	"keywords": [
+		"report",
+		"moderation",
+		"flag",
+		"abuse"
+	],
+	"example": {
+		"viewportWidth": 400
+	},
+	"textdomain": "clanbite",
+	"usesContext": [
+		"postId",
+		"postType",
+		"clanbite/playerId"
+	],
+	"attributes": {
+		"target": {
+			"type": "string",
+			"default": "auto"
+		},
+		"label": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"spacing": {
+			"margin": true
+		},
+		"html": false,
+		"align": true
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-buttons",
+		"clanbite-tokens"
+	],
+	"render": "file:./render.php"
+}

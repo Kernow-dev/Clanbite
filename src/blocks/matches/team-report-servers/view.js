@@ -5,6 +5,17 @@
  */
 import { __, sprintf } from '@wordpress/i18n';
 
+/**
+ * Ask before something that cannot be undone, through Clanbite's shared confirmation dialog (the browser's own box when it is not loaded).
+ *
+ * @param {string} message What is about to happen.
+ * @return {Promise<boolean>} True when the visitor confirmed.
+ */
+const askConfirm = ( message ) =>
+	window.clanbite?.confirm
+		? window.clanbite.confirm( message )
+		: Promise.resolve( window.confirm( message ) ); // eslint-disable-line no-alert
+
 ( function ( window ) {
 	'use strict';
 
@@ -122,7 +133,9 @@ import { __, sprintf } from '@wordpress/i18n';
 
 		const row = ( source ) => {
 			const seen = source.last_seen
-				? new Date( source.last_seen * 1000 ).toLocaleString()
+				? window.clanbite?.time?.format( source.last_seen, {
+						context: 'match',
+					} ) || new Date( source.last_seen * 1000 ).toLocaleString()
 				: __( 'never', 'clanbite' );
 			const toggle = el( 'button', {
 				type: 'button',
@@ -179,9 +192,9 @@ import { __, sprintf } from '@wordpress/i18n';
 				class: 'wp-element-button clanbite-button clanbite-button--danger',
 				text: __( 'Remove', 'clanbite' ),
 			} );
-			remove.addEventListener( 'click', () => {
+			remove.addEventListener( 'click', async () => {
 				if (
-					! window.confirm(
+					! ( await askConfirm(
 						sprintf(
 							/* translators: %s: server name. */
 							__(
@@ -190,7 +203,7 @@ import { __, sprintf } from '@wordpress/i18n';
 							),
 							source.name
 						)
-					)
+					) )
 				) {
 					return;
 				}
@@ -454,15 +467,15 @@ import { __, sprintf } from '@wordpress/i18n';
 				} )
 			);
 			const remove = button( __( 'Remove', 'clanbite' ), 'danger' );
-			remove.addEventListener( 'click', () => {
+			remove.addEventListener( 'click', async () => {
 				if (
-					! window.confirm(
+					! ( await askConfirm(
 						sprintf(
 							/* translators: %s: address. */
 							__( 'Stop sending updates to %s?', 'clanbite' ),
 							item.url
 						)
-					)
+					) )
 				) {
 					return;
 				}
@@ -492,7 +505,9 @@ import { __, sprintf } from '@wordpress/i18n';
 					sprintf(
 						/* translators: %s: date and time. */
 						__( 'last delivered %s', 'clanbite' ),
-						new Date( item.last_ok * 1000 ).toLocaleString()
+						window.clanbite?.time?.format( item.last_ok, {
+							context: 'match',
+						} ) || new Date( item.last_ok * 1000 ).toLocaleString()
 					);
 			}
 			if ( item.last_error ) {

@@ -32,6 +32,8 @@ if ( $team < 1 || 'clanbite_team' !== get_post_type( $team ) || ! is_user_logged
 	return;
 }
 wp_enqueue_script( 'wp-hooks' );
+clanbite_enqueue_time();
+clanbite_enqueue_confirm();
 $servers = Report_Sources::teams_may_add();
 $push    = Team_Feed_Push::enabled();
 $attrs   = array(

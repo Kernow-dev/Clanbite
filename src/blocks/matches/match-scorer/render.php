@@ -60,7 +60,7 @@ $roster  = static function ( int $team ): array {
 	foreach ( array_keys( clanbite_teams_get_member_roles_map( $team ) ) as $user_id ) {
 		$user = get_userdata( (int) $user_id );
 		if ( $user ) {
-			$players[ (int) $user->ID ] = $user->display_name;
+			$players[ (int) $user->ID ] = clanbite_get_player_name( $user, array( 'context' => 'match' ) );
 		}
 	}
 	natcasesort( $players );

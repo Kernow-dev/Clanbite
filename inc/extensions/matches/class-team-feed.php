@@ -225,8 +225,14 @@ final class Team_Feed {
 		$feed = array(
 			'team'     => array(
 				'id'   => $team,
-				'name' => wp_specialchars_decode( get_the_title( $team ), ENT_QUOTES ),
-				'url'  => (string) get_permalink( $team ),
+				'name' => clanbite_get_team_name(
+					$team,
+					array(
+						'context' => 'team-feed',
+						'plain'   => true,
+					)
+				),
+				'url'  => clanbite_get_team_url( $team, array( 'context' => 'team-feed' ) ),
 			),
 			'cursor'   => $after,
 			'page'     => max( 1, $page ),
@@ -242,14 +248,15 @@ final class Team_Feed {
 			return $feed;
 		}
 
-		$table = Match_Events::table();
+		$table = esc_sql( Match_Events::table() );
 		$in    = implode( ',', array_map( 'intval', array_keys( $matches ) ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Own table; the ID list is integers.
 		$official = array_map( 'intval', (array) $wpdb->get_col( "SELECT DISTINCT match_id FROM {$table} WHERE match_id IN ({$in}) AND authority = 'official' AND voided = 0" ) );
-		$public   = "match_id IN ({$in}) AND authority IN ('official','shared')";
 		// A team's unofficial scoring gives way once there is an official account of that match.
 		if ( array() !== $official ) {
-			$public .= " AND NOT ( authority = 'shared' AND match_id IN (" . implode( ',', $official ) . ') )';
+			$public = sprintf( "match_id IN (%1\$s) AND authority IN ('official','shared') AND NOT ( authority = 'shared' AND match_id IN (%2\$s) )", $in, implode( ',', array_map( 'intval', $official ) ) );
+		} else {
+			$public = sprintf( "match_id IN (%s) AND authority IN ('official','shared')", $in );
 		}
 		$page = max( 1, $page );
 		if ( $after > 0 ) {
@@ -372,7 +379,7 @@ final class Team_Feed {
 					'<li class="clanbite-team-feed__match"><a href="%s"><span>%s</span><strong>%s</strong><span>%s</span></a></li>',
 					esc_url( $match['url'] ),
 					esc_html( $match['home'] ),
-					'live' === $key ? sprintf( '%d – %d', (int) $match['score']['home'], (int) $match['score']['away'] ) : esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $match['startsAt'] ) ),
+					'live' === $key ? sprintf( '%d – %d', (int) $match['score']['home'], (int) $match['score']['away'] ) : esc_html( clanbite_format_time( (int) $match['startsAt'], array( 'context' => 'team-feed' ) ) ),
 					esc_html( $match['away'] )
 				);
 			}
@@ -403,7 +410,7 @@ final class Team_Feed {
 			$items .= sprintf(
 				'<li class="clanbite-team-feed__entry is-%s"><span class="clanbite-team-feed__when">%s</span><strong>%s</strong>%s<a href="%s">%s</a>%s</li>',
 				esc_attr( $entry['kind'] ),
-				esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $entry['time'] ) ),
+				esc_html( clanbite_format_time( (int) $entry['time'], array( 'context' => 'team-feed' ) ) ),
 				esc_html( $title ),
 				$who ? '<span>' . esc_html( implode( ' · ', $who ) ) . '</span>' : '',
 				esc_url( $entry['match']['url'] ),
@@ -583,7 +590,7 @@ final class Team_Feed {
 		$team = (int) get_query_var( 'clanbite_feed_team_id' );
 		if ( $team > 0 && is_array( $parts ) ) {
 			/* translators: %s: team name. */
-			$parts['title'] = sprintf( __( 'Feed — %s', 'clanbite' ), get_the_title( $team ) );
+			$parts['title'] = sprintf( __( 'Feed — %s', 'clanbite' ), clanbite_get_team_name( $team, array( 'context' => 'team-feed' ) ) );
 		}
 
 		return $parts;
@@ -634,7 +641,7 @@ final class Team_Feed {
 			return false;
 		}
 		try {
-			$table = Match_Events::table();
+			$table = esc_sql( Match_Events::table() );
 			$in    = implode( ',', array_map( 'intval', $ids ) );
 			$until = time() + $seconds;
 			while ( time() < $until && ! connection_aborted() ) {

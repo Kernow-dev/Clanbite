@@ -5,3 +5,194 @@
 	border-radius: 2px;
 	font-size: 13px;
 }
+
+// A scoreboard: a team on each side, the score (or "vs" and the time) between.
+.clanbite-match-card {
+	box-sizing: border-box;
+	padding: 1.25rem 1.5rem 1.5rem;
+	border:
+		1px solid
+		var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+	border-radius: calc(var(--clanbite-radius, 0.375em) * 2);
+	background: var(--clanbite-surface, color-mix(in srgb, currentcolor 4%, transparent));
+	color: inherit;
+
+	p {
+		margin: 0;
+	}
+
+	.clanbite-match-card__title {
+		margin: 0 0 0.75rem;
+		font-size: 1.1em;
+		text-align: center;
+	}
+
+	.clanbite-match-card__top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem 0.9rem;
+		margin-bottom: 1rem;
+		font-size: 0.8125rem;
+		color: var(--clanbite-muted, color-mix(in srgb, currentcolor 65%, transparent));
+	}
+
+	.clanbite-match-card__status {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4em;
+		padding: 0.15em 0.7em;
+		border-radius: 999px;
+		background: color-mix(in srgb, currentcolor 10%, transparent);
+		color: inherit;
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	&.is-live .clanbite-match-card__status {
+		background: color-mix(in srgb, var(--clanbite-danger, #d63638) 22%, transparent);
+		color: var(--clanbite-danger, #d63638);
+
+		&::before {
+			content: "";
+			width: 0.5em;
+			height: 0.5em;
+			border-radius: 50%;
+			background: currentcolor;
+			animation: clanbite-match-live 1.4s ease-in-out infinite;
+		}
+	}
+
+	&.is-finished .clanbite-match-card__status {
+		background: color-mix(in srgb, var(--clanbite-success, #00a32a) 20%, transparent);
+		color: var(--clanbite-success, #00a32a);
+	}
+
+	&.is-cancelled .clanbite-match-card__status {
+		text-decoration: line-through;
+	}
+
+	.clanbite-match-card__teams {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.clanbite-match-card__team {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+		text-align: center;
+		transition: opacity 0.2s ease;
+
+		.clanbite-avatar {
+			--clanbite-avatar-size: 4.5rem;
+		}
+	}
+
+	.clanbite-match-card__away-logo {
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 50%;
+		object-fit: cover;
+	}
+
+	.clanbite-match-card__name {
+		font-size: 1.1rem;
+		font-weight: 700;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+
+		a {
+			color: inherit;
+			text-decoration: none;
+
+			&:hover,
+			&:focus-visible {
+				text-decoration: underline;
+			}
+		}
+	}
+
+	// A finished match: the loser steps back.
+	&.is-finished .clanbite-match-card__teams:has(.is-winner) .clanbite-match-card__team:not(.is-winner) {
+		opacity: 0.7;
+	}
+
+	.clanbite-match-card__center {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.35rem;
+		text-align: center;
+	}
+
+	.clanbite-match-card__score {
+		font-size: clamp(2rem, 6vw, 3.25rem);
+		font-weight: 800;
+		line-height: 1;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.clanbite-match-card__vs {
+		font-size: 1.5rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--clanbite-muted, color-mix(in srgb, currentcolor 65%, transparent));
+	}
+
+	.clanbite-match-card__when {
+		font-size: 0.875rem;
+		color: var(--clanbite-muted, color-mix(in srgb, currentcolor 65%, transparent));
+	}
+
+	@media (max-width: 540px) {
+
+		padding: 1rem;
+
+		.clanbite-match-card__teams {
+			gap: 0.5rem;
+		}
+
+		.clanbite-match-card__team .clanbite-avatar,
+		.clanbite-match-card__away-logo {
+			--clanbite-avatar-size: 3rem;
+			width: 3rem;
+			height: 3rem;
+		}
+
+		.clanbite-match-card__name {
+			font-size: 0.95rem;
+		}
+	}
+}
+
+@keyframes clanbite-match-live {
+
+	0% {
+		opacity: 1;
+	}
+
+	50% {
+		opacity: 0.25;
+	}
+
+	100% {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.clanbite-match-card.is-live .clanbite-match-card__status::before {
+		animation: none;
+	}
+}
