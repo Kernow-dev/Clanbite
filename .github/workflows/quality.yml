@@ -99,6 +99,18 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist
 
+      # Blocks and shared scripts are built, not committed; a few suites (team permissions, Steam) read the built files.
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the blocks and scripts
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build:production
+
       - name: Install a throwaway WordPress with this plugin
         run: |
           mkdir -p /tmp/wp && cd /tmp/wp
