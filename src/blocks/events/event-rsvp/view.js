@@ -3,6 +3,30 @@
  */
 import { store, getContext, getElement } from '@wordpress/interactivity';
 
+/**
+ * A request to the server with WordPress's own `wp.apiFetch` (so its nonce and any `apiFetch.use()` middleware apply), answering with
+ * the `Response` like `fetch()` does: an error status comes back as a Response too, so callers keep checking `response.ok`. Falls back
+ * to `fetch()` when `wp.apiFetch` is not loaded.
+ *
+ * @param {string|URL} url       Where to.
+ * @param {Object}     [options] What `fetch()` takes.
+ * @return {Promise<Response>} The server's answer.
+ */
+const restFetch = ( url, options = {} ) => {
+	const apiFetch = window.wp?.apiFetch;
+	if ( ! apiFetch ) {
+		return window.fetch( url, options );
+	}
+	return apiFetch( { ...options, url: String( url ), parse: false } ).catch(
+		( error ) => {
+			if ( error instanceof Response ) {
+				return error;
+			}
+			throw error;
+		}
+	);
+};
+
 function esc( s ) {
 	const d = document.createElement( 'div' );
 	d.textContent = s;
@@ -10,7 +34,7 @@ function esc( s ) {
 }
 
 function apiFetchJson( url, opts ) {
-	return fetch( url, opts ).then( ( r ) => {
+	return restFetch( url, opts ).then( ( r ) => {
 		if ( ! r.ok ) {
 			return r.json().then(
 				( err ) => {

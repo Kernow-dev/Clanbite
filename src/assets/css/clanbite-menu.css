@@ -1,0 +1,82 @@
+/*
+ * The shared "⋯" action menu. Zero-specificity defaults: a theme or an
+ * extension restyles it with an ordinary rule.
+ */
+:where(.clanbite-menu) {
+	position: relative;
+	display: inline-block;
+}
+
+:where(.clanbite-menu__trigger) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 2rem;
+	min-height: 2rem;
+	padding: 0 0.4rem;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 1.25rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+:where(.clanbite-menu__trigger:hover, .clanbite-menu__trigger[aria-expanded="true"]) {
+	background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+:where(.clanbite-menu__list) {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	z-index: 20;
+	min-width: 10rem;
+	margin: 0.25rem 0 0;
+	padding: 0.25rem;
+	list-style: none;
+	border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 20%, transparent));
+	border-radius: 0.5rem;
+	background: var(--clanbite-surface, Canvas);
+	color: var(--clanbite-on-surface, CanvasText);
+	box-shadow: 0 6px 20px rgb(0 0 0 / 18%);
+	text-align: start;
+}
+
+:where(.clanbite-menu.is-align-start .clanbite-menu__list) {
+	right: auto;
+	left: 0;
+}
+
+.clanbite-menu__list[hidden] {
+	display: none;
+}
+
+:where(.clanbite-menu__item) {
+	display: block;
+	width: 100%;
+	padding: 0.5rem 0.75rem;
+	border: 0;
+	border-radius: 0.35rem;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+:where(.clanbite-menu__item:hover:not(:disabled), .clanbite-menu__item:focus-visible) {
+	background: color-mix(in srgb, currentcolor 10%, transparent);
+}
+
+:where(.clanbite-menu__item:disabled) {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+:where(.clanbite-menu__item--danger) {
+	color: var(--clanbite-danger, #b32d2e);
+}

@@ -380,10 +380,10 @@ $event_create_form_root_open = '<div '
 								<?php if ( ! $friend ) : ?>
 									<?php continue; ?>
 								<?php endif; ?>
-								<li class="clanbite-event-create-form__invite" data-name="<?php echo esc_attr( strtolower( $friend->display_name ) ); ?>">
+								<li class="clanbite-event-create-form__invite" data-name="<?php echo esc_attr( strtolower( clanbite_get_player_name( $friend, array( 'context' => 'event' ) ) ) ); ?>">
 									<label>
 										<input type="checkbox" class="clanbite-event-create-form__invite-checkbox" value="<?php echo esc_attr( (string) $friend_id ); ?>" <?php checked( in_array( (int) $friend_id, $invited_ids, true ) ); ?> />
-										<span><?php echo esc_html( $friend->display_name ); ?></span>
+										<span><?php echo esc_html( clanbite_get_player_name( $friend, array( 'context' => 'event' ) ) ); ?></span>
 									</label>
 								</li>
 							<?php endforeach; ?>

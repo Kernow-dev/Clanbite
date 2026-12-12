@@ -47,7 +47,7 @@ if ( null !== $data ) {
 			/* translators: %s: age in years. */
 			$age_template = 'date_age' === $display ? __( '(age %s)', 'clanbite' ) : '%s';
 		}
-		$age_html = '<span class="clanbite-player-birthday__age">' . esc_html( str_replace( '%s', number_format_i18n( $data['age'] ), $age_template ) ) . '</span>';
+		$age_html = '<span class="clanbite-player-birthday__age">' . esc_html( str_replace( '%s', clanbite_format_number( $data['age'] ), $age_template ) ) . '</span>';
 	}
 
 	switch ( $display ) {
@@ -69,7 +69,7 @@ if ( null !== $data ) {
 					sprintf(
 						/* translators: %s: number of days. */
 						_n( 'Birthday in %s day', 'Birthday in %s days', $data['days_until'], 'clanbite' ),
-						number_format_i18n( $data['days_until'] )
+						clanbite_format_number( $data['days_until'] )
 					)
 				);
 			}

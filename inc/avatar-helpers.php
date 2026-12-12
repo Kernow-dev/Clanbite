@@ -578,7 +578,7 @@ function clanbite_get_avatar_profile_url( string $type, int $id ): string {
 					$url = clanbite_teams_get_team_profile_url_for_slug( $team_post->post_name );
 				}
 				if ( '' === $url ) {
-					$url = (string) get_permalink( $team_post );
+					$url = clanbite_get_team_url( $team_post, array( 'context' => 'avatar' ) );
 				}
 			}
 			break;
@@ -617,8 +617,8 @@ function clanbite_get_avatar_alt_text( string $type, int $id ): string {
 
 	switch ( $type ) {
 		case 'player':
-			if ( function_exists( 'clanbite_players_get_display_name' ) ) {
-				$name = clanbite_players_get_display_name( $id );
+			if ( function_exists( 'clanbite_get_player_name' ) ) {
+				$name = clanbite_get_player_name( $id, array( 'context' => 'avatar' ) );
 				/* translators: %s: player name */
 				$alt = sprintf( __( '%s avatar', 'clanbite' ), $name );
 			}
@@ -1281,4 +1281,50 @@ function clanbite_avatar_badge_html( string $shape, array $badge, string $bind =
 		: '<span class="clanbite-avatar__badge-text">' . esc_html( $text ) . '</span>';
 
 	return '<span class="clanbite-avatar__badge" role="img" aria-label="' . esc_attr( $aria ) . '">' . $svg . $inner . '</span>';
+}
+
+/**
+ * Inline style that shows the chosen part of an entity's cover picture, zoomed (the position and zoom set in the shared editor).
+ *
+ * @since 1.15.0
+ *
+ * @param string $type Kind of entity (`team`, `group`, or one added with the `clanbite_entity_media_types` filter).
+ * @param int    $id   Entity post ID.
+ * @return string `object-position` and `transform` declarations for the cover `<img>`.
+ */
+function clanbite_get_entity_cover_style( string $type, int $id ): string {
+	return \Kernowdev\Clanbite\Entity_Media::cover_style( $type, $id );
+}
+
+/**
+ * Print the shared avatar and cover editor for a team, group or other post-based entity.
+ *
+ * Use it inside a settings section with `uploads` on, and save with {@see clanbite_save_entity_media()}.
+ *
+ * @since 1.15.0
+ *
+ * @param string $type Kind of entity.
+ * @param int    $id   Entity post ID.
+ * @return void
+ */
+function clanbite_render_entity_media_editor( string $type, int $id ): void {
+	\Kernowdev\Clanbite\Entity_Media::render_editor( $type, $id );
+}
+
+/**
+ * Save what the shared avatar and cover editor sent.
+ *
+ * The caller checks who may edit the entity. For a settings section pass the section's nonce:
+ * `\Kernowdev\Clanbite\Settings_Screens\Renderer::nonce_action( $screen, $section, $id )` and `_clanbite_settings_nonce`.
+ *
+ * @since 1.15.0
+ *
+ * @param string $type         Kind of entity.
+ * @param int    $id           Entity post ID.
+ * @param string $nonce_action Nonce action of the form.
+ * @param string $nonce_key    `$_POST` key holding the nonce.
+ * @return true|\WP_Error
+ */
+function clanbite_save_entity_media( string $type, int $id, string $nonce_action, string $nonce_key ) {
+	return \Kernowdev\Clanbite\Entity_Media::save( $type, $id, $nonce_action, $nonce_key );
 }

@@ -118,6 +118,9 @@ $config['ssrTotal']    = $list_ssr_total;
 $clanbite_event_list_hide_pagination = ! $list_ssr_hydrated
 	|| (int) ceil( max( 1, $list_ssr_total ) / max( 1, $limit ) ) <= 1;
 
+// The list is redrawn in the browser (paging, filters): its dates use the shared browser time, in the site's timezone.
+clanbite_enqueue_time();
+
 $wrapper = get_block_wrapper_attributes(
 	array(
 		'class' => 'clanbite-event-list-wrap clanbite-event-list-wrap--interactive',

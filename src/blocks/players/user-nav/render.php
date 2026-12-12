@@ -20,7 +20,7 @@ $is_logged_in = is_user_logged_in();
 if ( $is_logged_in ) {
 	$user         = wp_get_current_user();
 	$user_id      = $user->ID;
-	$display_name = $user->display_name;
+	$display_name = clanbite_get_player_name( $user, array( 'context' => 'user-nav' ) );
 
 	// The shared avatar component (core always loads it).
 	$avatar_trigger = clanbite_render_avatar(

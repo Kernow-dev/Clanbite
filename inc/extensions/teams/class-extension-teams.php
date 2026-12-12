@@ -211,6 +211,10 @@ class Teams extends Skeleton {
 		add_filter( 'render_block_context', array( $this, 'filter_team_singular_block_context' ), 10, 3 );
 		add_filter( 'get_block_templates', array( $this, 'prefer_plugin_single_clanbite_team_block_template' ), 100, 3 );
 		add_filter( 'single_template', array( $this, 'maybe_single_team_template' ) );
+		add_action( 'clanbite_register_settings_screens', array( $this, 'register_team_settings_screen' ) );
+		add_filter( 'clanbite_settings_sections_team', array( $this, 'add_manage_sections_to_settings_screen' ), 5, 4 );
+		add_action( 'clanbite_settings_after_section', array( $this, 'relay_manage_after_section' ), 10, 3 );
+		add_filter( 'archive_template', array( $this, 'maybe_archive_team_template' ) );
 		add_filter( 'rest_prepare_clanbite_team', array( $this, 'rest_prepare_clanbite_team_merge_meta' ), 10, 3 );
 		add_action( 'add_meta_boxes', array( $this, 'add_team_events_meta_box' ) );
 		add_action( 'save_post_clanbite_team', array( $this, 'save_team_events_meta_box' ), 10, 2 );
@@ -222,6 +226,7 @@ class Teams extends Skeleton {
 
 		Team_Challenges::instance()->register();
 		( new \Kernowdev\Clanbite\Extensions\Teams\Challenge_Threads() )->register();
+		( new \Kernowdev\Clanbite\Extensions\Teams\Team_Players_Tab() )->register();
 	}
 
 	/**
@@ -2222,7 +2227,7 @@ class Teams extends Skeleton {
 		$title = clanbite_get_message(
 			'team_invite.title',
 			array(
-				'inviter' => $inviter ? $inviter->display_name : __( 'Someone', 'clanbite' ),
+				'inviter' => $inviter ? clanbite_get_player_name( $inviter, array( 'context' => 'team' ) ) : __( 'Someone', 'clanbite' ),
 				'team'    => $team_name,
 			)
 		);
@@ -2441,6 +2446,179 @@ class Teams extends Skeleton {
 	}
 
 	/**
+	 * Register the team's settings screen with the shared settings component (`clanbite_register_settings_screen()`).
+	 *
+	 * @since 1.15.0
+	 *
+	 * @return void
+	 */
+	public function register_team_settings_screen(): void {
+		\clanbite_register_settings_screen(
+			'team',
+			array(
+				'label'      => __( 'Team settings', 'clanbite' ),
+				'can_access' => fn( int $team_id, int $user_id ): bool => 'clanbite_team' === get_post_type( $team_id ) && $this->user_can_manage_team_on_frontend( $team_id, $user_id ),
+				'url'        => fn( int $team_id ): string => $this->get_team_manage_url( $team_id ),
+				'title'      => static fn(): string => __( 'Edit team sections', 'clanbite' ),
+				'groups'     => array(
+					'team'     => __( 'Team', 'clanbite' ),
+					'people'   => __( 'People', 'clanbite' ),
+					'settings' => __( 'Settings', 'clanbite' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * The team's sections from the older registry (`clanbite_team_manage_form_sections`, the tab and render filters), as settings sections.
+	 * Anything an extension added there keeps working; sections added with `clanbite_register_settings_section( 'team', … )` win on a clash.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param mixed  $sections Sections registered with the settings component.
+	 * @param string $screen   Screen ID.
+	 * @param int    $team_id  Team post ID.
+	 * @param int    $user_id  Person looking.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function add_manage_sections_to_settings_screen( $sections, $screen = 'team', $team_id = 0, $user_id = 0 ): array {
+		$sections = is_array( $sections ) ? $sections : array();
+		$team_id  = (int) $team_id;
+		if ( $team_id < 1 ) {
+			return $sections;
+		}
+		$legacy       = $this->get_team_manage_form_sections( $team_id );
+		$descriptions = $this->get_team_manage_tab_descriptions();
+		$tabs         = array();
+		foreach ( $legacy as $section_id => $section ) {
+			if ( empty( $section['callback'] ) || ! is_callable( $section['callback'] ) ) {
+				continue;
+			}
+			/** This filter is documented in inc/extensions/teams/class-extension-teams.php */
+			if ( ! apply_filters( 'clanbite_team_manage_should_render_section', true, (string) $section_id, $team_id, $this ) ) {
+				continue;
+			}
+			$tabs[] = array(
+				'id'          => (string) $section_id,
+				'title'       => (string) ( $section['title'] ?? '' ),
+				'description' => (string) ( $descriptions[ $section_id ] ?? '' ),
+			);
+		}
+		/**
+		 * Filter tab definitions for the team settings (order and labels).
+		 *
+		 * Each item: `id` (section id), `title`, `description` (optional).
+		 *
+		 * @param array<int, array{id: string, title: string, description: string}> $tabs
+		 * @param int   $team_id
+		 * @param Teams $extension
+		 */
+		$tabs = (array) apply_filters( 'clanbite_team_manage_form_tabs', $tabs, $team_id, $this );
+
+		$converted = array();
+		$order     = 0;
+		foreach ( $tabs as $tab ) {
+			$id = sanitize_key( (string) ( $tab['id'] ?? '' ) );
+			if ( '' === $id || empty( $legacy[ $id ]['callback'] ) || ! is_callable( $legacy[ $id ]['callback'] ) ) {
+				continue;
+			}
+			$callback         = $legacy[ $id ]['callback'];
+			$converted[ $id ] = array(
+				'title'       => (string) ( $tab['title'] ?? $legacy[ $id ]['title'] ?? $id ),
+				'description' => (string) ( $tab['description'] ?? '' ),
+				'priority'    => ( ++$order ) * 10,
+				'render'      => function ( int $id ) use ( $callback ): void {
+					call_user_func( $callback, $id, $this );
+				},
+				'save'        => null,
+				'can'         => null,
+				'uploads'     => false,
+				'save_label'  => '',
+				'class'       => 'clanbite-team-manage-form__section clanbite-team-manage-form__section--' . sanitize_html_class( $id ),
+				'group'       => array(
+					'profile'      => 'team',
+					'media'        => 'team',
+					'roster'       => 'people',
+					'team_options' => 'settings',
+					'delete'       => 'settings',
+				)[ $id ] ?? '',
+			);
+		}
+		$savers = array(
+			'profile'      => 'save_manage_profile',
+			'media'        => 'save_manage_media',
+			'team_options' => 'save_manage_options',
+			'roster'       => 'save_manage_roster',
+		);
+		foreach ( $savers as $id => $method ) {
+			if ( ! isset( $converted[ $id ] ) ) {
+				continue;
+			}
+			$converted[ $id ]['save'] = fn( int $team_id ) => $this->{$method}( $team_id );
+		}
+		if ( isset( $converted['media'] ) ) {
+			$converted['media']['uploads'] = true;
+			$inner                         = $converted['media']['render'];
+			$converted['media']['render']  = static function ( int $team_id ) use ( $inner ): void {
+				// The upload helper checks this nonce (the same one the old single form carried).
+				wp_nonce_field( 'clanbite_team_manage_' . $team_id, '_clanbite_team_manage_nonce' );
+				$inner( $team_id );
+			};
+		}
+		if ( isset( $converted['roster'] ) ) {
+			$converted['roster']['can'] = fn( int $team_id, int $user_id ): bool => $this->user_is_team_admin_on_frontend( $team_id, $user_id );
+		}
+
+		return array_merge( $converted, $sections );
+	}
+
+	/**
+	 * Keep the older "after a section" action working on the team's settings.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param string $screen    Screen ID.
+	 * @param string $section   Section ID.
+	 * @param int    $object_id Team post ID.
+	 * @return void
+	 */
+	public function relay_manage_after_section( $screen, $section, $object_id ): void {
+		if ( 'team' !== $screen ) {
+			return;
+		}
+		/**
+		 * Fires after a manage form section’s inner markup.
+		 *
+		 * @param string $section_id Section key (e.g. profile, team_options).
+		 * @param int    $team_id    Team post ID.
+		 * @param Teams  $extension  Teams extension instance.
+		 */
+		do_action( 'clanbite_team_manage_after_section', (string) $section, (int) $object_id, $this );
+	}
+
+	/**
+	 * Whether the settings offer deleting the team to this person.
+	 *
+	 * @param int $team_id Team post ID.
+	 * @return bool
+	 */
+	private function should_offer_team_delete( int $team_id ): bool {
+		/**
+		 * Filters whether the delete-team form is shown on the front-end management screen.
+		 *
+		 * @param bool                                 $show      Whether to show the form (defaults to the current user's delete capability).
+		 * @param int                                  $team_id   Team post ID.
+		 * @param \Kernowdev\Clanbite\Extensions\Teams $extension Teams extension.
+		 */
+		return (bool) apply_filters(
+			'clanbite_team_manage_should_render_delete_form',
+			$this->user_can_delete_team_on_frontend( $team_id ),
+			$team_id,
+			$this
+		);
+	}
+
+	/**
 	 * Sections for the front-end team manage form (filterable).
 	 *
 	 * Each section: `title` (string), `priority` (int), `callback` (callable( int $team_id, Teams $extension ): void).
@@ -2450,6 +2628,13 @@ class Teams extends Skeleton {
 	 */
 	public function get_team_manage_form_sections( int $team_id ): array {
 		$sections = $this->get_default_team_manage_form_sections();
+		if ( $team_id > 0 && $this->should_offer_team_delete( $team_id ) ) {
+			$sections['delete_team'] = array(
+				'title'    => __( 'Delete team', 'clanbite' ),
+				'priority' => 90,
+				'callback' => array( $this, 'render_team_manage_section_delete' ),
+			);
+		}
 
 		/**
 		 * Filter registered sections for the front-end team manage form.
@@ -2564,99 +2749,8 @@ class Teams extends Skeleton {
 	public function render_team_manage_section_media( int $team_id, Teams $extension ): void {
 		unset( $extension );
 
-		$team = $this->get_team( $team_id );
-		if ( ! $team ) {
-			return;
-		}
-
-		$avatar_id = (int) $team->get_avatar_id();
-		$cover_id  = (int) $team->get_cover_id();
-		?>
-		<div class="clanbite-team-manage-form__media-inner">
-			<div class="clanbite-team-manage-form__media-field">
-				<p>
-					<strong><?php esc_html_e( 'Avatar', 'clanbite' ); ?></strong>
-				</p>
-				<?php if ( $avatar_id > 0 ) : ?>
-					<p class="clanbite-team-manage-form__media-preview">
-						<?php
-						echo wp_get_attachment_image(
-							$avatar_id,
-							'thumbnail',
-							false,
-							array(
-								'class' => 'clanbite-team-manage-form__media-thumb',
-								'alt'   => '',
-							)
-						);
-						?>
-					</p>
-					<p>
-						<label for="clanbite-manage-team-avatar-remove">
-							<input
-								type="checkbox"
-								id="clanbite-manage-team-avatar-remove"
-								name="team_avatar_remove"
-								value="1"
-							/>
-							<?php esc_html_e( 'Remove current avatar', 'clanbite' ); ?>
-						</label>
-					</p>
-				<?php endif; ?>
-				<p>
-					<label for="clanbite-manage-team-avatar"><?php esc_html_e( 'Upload new avatar', 'clanbite' ); ?></label><br />
-					<input
-						type="file"
-						id="clanbite-manage-team-avatar"
-						name="team_avatar"
-						accept="image/png,image/jpeg"
-					/>
-				</p>
-				<p class="description"><?php esc_html_e( 'PNG or JPEG images only. Uploading replaces the current image.', 'clanbite' ); ?></p>
-			</div>
-			<div class="clanbite-team-manage-form__media-field">
-				<p>
-					<strong><?php esc_html_e( 'Cover image', 'clanbite' ); ?></strong>
-				</p>
-				<?php if ( $cover_id > 0 ) : ?>
-					<p class="clanbite-team-manage-form__media-preview">
-						<?php
-						echo wp_get_attachment_image(
-							$cover_id,
-							'medium',
-							false,
-							array(
-								'class' => 'clanbite-team-manage-form__media-cover-preview',
-								'alt'   => '',
-							)
-						);
-						?>
-					</p>
-					<p>
-						<label for="clanbite-manage-team-cover-remove">
-							<input
-								type="checkbox"
-								id="clanbite-manage-team-cover-remove"
-								name="team_cover_remove"
-								value="1"
-							/>
-							<?php esc_html_e( 'Remove current cover image', 'clanbite' ); ?>
-						</label>
-					</p>
-				<?php endif; ?>
-				<p>
-					<label for="clanbite-manage-team-cover"><?php esc_html_e( 'Upload new cover image', 'clanbite' ); ?></label><br />
-					<input
-						type="file"
-						id="clanbite-manage-team-cover"
-						name="team_cover"
-						accept="image/png,image/jpeg"
-					/>
-				</p>
-				<p class="description"><?php esc_html_e( 'PNG or JPEG images only. Uploading replaces the current image.', 'clanbite' ); ?></p>
-			</div>
-		</div>
-		<?php
+		// The same editor players use: choose a picture, then drag the focal point and zoom.
+		\Kernowdev\Clanbite\Entity_Media::render_editor( 'team', $team_id );
 	}
 
 	/**
@@ -2744,6 +2838,21 @@ class Teams extends Skeleton {
 				</label>
 			</p>
 			<p class="description"><?php esc_html_e( 'When off, other teams can’t arrange matches with yours. Needs Matches.', 'clanbite' ); ?></p>
+
+			<p>
+				<input type="hidden" name="team_accept_guest_challenges" value="0" />
+				<label for="clanbite-manage-team-accept-guest-challenges">
+					<input
+						type="checkbox"
+						id="clanbite-manage-team-accept-guest-challenges"
+						name="team_accept_guest_challenges"
+						value="1"
+						<?php checked( $team->get_accept_guest_challenges() ); ?>
+					/>
+					<?php esc_html_e( 'Allow visitors who are not signed in to challenge this team', 'clanbite' ); ?>
+				</label>
+			</p>
+			<p class="description"><?php esc_html_e( 'Turn this off if you get unwanted challenges. People must then sign in to challenge you.', 'clanbite' ); ?></p>
 		</div>
 		<?php
 	}
@@ -2787,10 +2896,10 @@ class Teams extends Skeleton {
 						}
 						?>
 						<tr>
-							<td><?php echo esc_html( $member->display_name ); ?> <span class="description">(<?php echo esc_html( $member->user_login ); ?>)</span></td>
+							<td><?php echo esc_html( clanbite_get_player_name( $member, array( 'context' => 'team' ) ) ); ?> <span class="description">(<?php echo esc_html( $member->user_login ); ?>)</span></td>
 							<td>
 								<?php /* translators: %s: member name. */ ?>
-								<select name="member_roles[<?php echo esc_attr( (string) $member_id ); ?>]" aria-label="<?php echo esc_attr( sprintf( __( 'Role for %s', 'clanbite' ), $member->display_name ) ); ?>">
+								<select name="member_roles[<?php echo esc_attr( (string) $member_id ); ?>]" aria-label="<?php echo esc_attr( sprintf( __( 'Role for %s', 'clanbite' ), clanbite_get_player_name( $member, array( 'context' => 'team' ) ) ) ); ?>">
 									<?php foreach ( $roles as $value => $label ) : ?>
 										<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $member_role, $value ); ?>><?php echo esc_html( $label ); ?></option>
 									<?php endforeach; ?>
@@ -2858,7 +2967,7 @@ class Teams extends Skeleton {
 				<h4><?php esc_html_e( 'Waiting for a reply', 'clanbite' ); ?></h4>
 				<ul data-invite-pending-list>
 					<?php foreach ( $pending as $user ) : ?>
-						<li><?php echo esc_html( sprintf( '%1$s (%2$s)', $user->display_name, $user->user_login ) ); ?></li>
+						<li><?php echo esc_html( sprintf( '%1$s (%2$s)', clanbite_get_player_name( $user, array( 'context' => 'team' ) ), $user->user_login ) ); ?></li>
 					<?php endforeach; ?>
 				</ul>
 			</div>
@@ -2916,16 +3025,25 @@ class Teams extends Skeleton {
 	 * @return array<string, string>
 	 */
 	protected function get_team_manage_tab_descriptions(): array {
-		return array(
-			'profile'      => __( 'Name, description, record', 'clanbite' ),
-			'media'        => __( 'Avatar and cover images', 'clanbite' ),
-			'team_options' => __( 'Join mode and permissions', 'clanbite' ),
-			'roster'       => __( 'Member roles', 'clanbite' ),
+		/**
+		 * Filters the short description under each tab of the team manage form.
+		 *
+		 * @param array<string, string> $descriptions Section key => description.
+		 */
+		return (array) apply_filters(
+			'clanbite_team_manage_tab_descriptions',
+			array(
+				'profile'      => __( 'Name, description, record', 'clanbite' ),
+				'media'        => __( 'Avatar and cover images', 'clanbite' ),
+				'team_options' => __( 'Join mode and permissions', 'clanbite' ),
+				'roster'       => __( 'Member roles', 'clanbite' ),
+				'delete_team'  => __( 'Remove this team for good', 'clanbite' ),
+			)
 		);
 	}
 
 	/**
-	 * Render the front-end team manage UI (included from template).
+	 * Render the front-end team manage UI (included from template): the shared settings screen for a team.
 	 *
 	 * @param int $team_id Team post ID.
 	 * @return void
@@ -2936,87 +3054,15 @@ class Teams extends Skeleton {
 		}
 
 		$post = get_post( $team_id );
-		if ( ! $post || 'clanbite_team' !== $post->post_type ) {
+		if ( ! $post || 'clanbite_team' !== $post->post_type || ! $this->user_can_manage_team_on_frontend( $team_id ) ) {
 			return;
 		}
 
-		$can_edit = $this->user_can_manage_team_on_frontend( $team_id );
-		if ( ! $can_edit ) {
-			return;
-		}
-
-		wp_enqueue_style( 'clanbite-forms' );
-		$this->maybe_enqueue_team_manage_form_assets( true );
-
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display-only status query arg after save redirect; value is `sanitize_key()`-ed.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Display-only status query arg after a redirect; value is `sanitize_key()`-ed.
 		$manage_status = isset( $_GET['clanbite_team_manage_status'] )
 			? sanitize_key( wp_unslash( $_GET['clanbite_team_manage_status'] ) )
 			: '';
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
-
-		$action_url = admin_url( 'admin-post.php' );
-		$sections   = $this->get_team_manage_form_sections( $team_id );
-
-		$tab_descriptions = $this->get_team_manage_tab_descriptions();
-		$tabs             = array();
-
-		foreach ( $sections as $section_id => $section ) {
-			if ( 'roster' === $section_id && ! $this->user_is_team_admin_on_frontend( $team_id ) ) {
-				continue;
-			}
-
-			/**
-			 * Filters whether a section of the front-end team management screen is rendered.
-			 *
-			 * @param bool                                 $render     Whether to render the section (default true).
-			 * @param string                               $section_id Section identifier.
-			 * @param int                                  $team_id    Team post ID.
-			 * @param \Kernowdev\Clanbite\Extensions\Teams $extension  Teams extension.
-			 */
-			if ( ! apply_filters( 'clanbite_team_manage_should_render_section', true, (string) $section_id, $team_id, $this ) ) {
-				continue;
-			}
-
-			if ( empty( $section['callback'] ) || ! is_callable( $section['callback'] ) ) {
-				continue;
-			}
-
-			$title = isset( $section['title'] ) ? (string) $section['title'] : '';
-
-			$tabs[] = array(
-				'id'          => (string) $section_id,
-				'title'       => $title,
-				'description' => $tab_descriptions[ $section_id ] ?? '',
-			);
-		}
-
-		/**
-		 * Filter tab definitions for the manage form (order and labels).
-		 *
-		 * Each item: `id` (section id), `title`, `description` (optional).
-		 *
-		 * @param array<int, array{id: string, title: string, description: string}> $tabs
-		 * @param int   $team_id
-		 * @param Teams $extension
-		 */
-		$tabs = (array) apply_filters( 'clanbite_team_manage_form_tabs', $tabs, $team_id, $this );
-
-		$valid_tabs = array();
-		foreach ( $tabs as $tab ) {
-			$sid = isset( $tab['id'] ) ? sanitize_key( (string) $tab['id'] ) : '';
-			if ( '' === $sid || empty( $sections[ $sid ]['callback'] ) || ! is_callable( $sections[ $sid ]['callback'] ) ) {
-				continue;
-			}
-			$valid_tabs[] = $tab;
-		}
-		$tabs = $valid_tabs;
-
-		$step_count = max( 1, count( $tabs ) );
-		$context    = wp_json_encode(
-			array(
-				'stepCount' => $step_count,
-			)
-		);
 
 		/**
 		 * Fires before the team manage form markup (after capability checks).
@@ -3025,169 +3071,23 @@ class Teams extends Skeleton {
 		 * @param Teams $extension Teams extension instance.
 		 */
 		do_action( 'clanbite_team_manage_form_before', $team_id, $this );
-		?>
-		<?php \clanbite_enqueue_image_upload(); ?>
-		<?php if ( 'saved' === $manage_status ) : ?>
-			<p id="clanbite-team-manage-notice" class="clanbite-team-manage-form__notice is-success" role="status" tabindex="-1"><?php esc_html_e( 'Changes saved.', 'clanbite' ); ?></p>
-		<?php elseif ( 'missing_name' === $manage_status ) : ?>
-			<p id="clanbite-team-manage-notice" class="clanbite-team-manage-form__notice is-error" role="alert" tabindex="-1"><?php esc_html_e( 'Team name is required.', 'clanbite' ); ?></p>
-		<?php elseif ( 'wordban' === $manage_status ) : ?>
-			<p id="clanbite-team-manage-notice" class="clanbite-team-manage-form__notice is-error" role="alert" tabindex="-1"><?php esc_html_e( 'That text is not allowed.', 'clanbite' ); ?></p>
-		<?php elseif ( 'roster_invalid' === $manage_status ) : ?>
-			<p id="clanbite-team-manage-notice" class="clanbite-team-manage-form__notice is-error" role="alert" tabindex="-1"><?php esc_html_e( 'Roster must include at least one admin.', 'clanbite' ); ?></p>
-		<?php elseif ( 'delete_failed' === $manage_status ) : ?>
-			<p id="clanbite-team-manage-notice" class="clanbite-team-manage-form__notice is-error" role="alert" tabindex="-1"><?php esc_html_e( 'Could not delete the team. Please try again.', 'clanbite' ); ?></p>
-		<?php endif; ?>
 
-		<div
-			class="wp-block-clanbite-team-create-form clanbite-team-create-form clanbite-team-manage-form--tabbed"
-			data-wp-interactive="clanbite-team-manage-form"
-			data-wp-context="<?php echo esc_attr( $context ); ?>"
-			data-wp-init="callbacks.init"
-		>
-		<form class="clanbite-team-create-form__form clanbite-team-manage-form__form" method="post" enctype="multipart/form-data" data-clanbite-image-upload action="<?php echo esc_url( $action_url ); ?>" data-active-step="1">
-			<?php wp_nonce_field( 'clanbite_team_manage_' . $team_id, '_clanbite_team_manage_nonce' ); ?>
-			<input type="hidden" name="_clanbite_team_media_nonce" value="<?php echo esc_attr( wp_create_nonce( 'clanbite_team_media' ) ); ?>" />
-			<input type="hidden" name="action" value="clanbite_save_team_manage" />
-			<input type="hidden" name="clanbite_team_id" value="<?php echo esc_attr( (string) $team_id ); ?>" />
-
-			<div
-				class="clanbite-team-create-form__tabs"
-				role="tablist"
-				aria-label="<?php esc_attr_e( 'Edit team sections', 'clanbite' ); ?>"
-				aria-orientation="horizontal"
-				data-wp-on--keydown="actions.onTabListKeydown"
-			>
-				<?php
-				$tab_index = 1;
-				foreach ( $tabs as $tab ) :
-					$tab_id    = isset( $tab['id'] ) ? sanitize_key( (string) $tab['id'] ) : '';
-					$tab_title = isset( $tab['title'] ) && '' !== $tab['title']
-						? (string) $tab['title']
-						: sprintf(
-							/* translators: %d: tab index */
-							__( 'Step %d', 'clanbite' ),
-							$tab_index
-						);
-					$tab_desc  = isset( $tab['description'] ) ? (string) $tab['description'] : '';
-					$is_first  = 1 === $tab_index;
-					$tab_class = 'clanbite-team-create-form__tab' . ( $is_first ? ' is-active' : ' is-upcoming' );
-					?>
-					<button
-						type="button"
-						class="<?php echo esc_attr( $tab_class ); ?>"
-						role="tab"
-						id="clanbite-team-manage-form-tab-<?php echo esc_attr( (string) $tab_index ); ?>"
-						data-team-tab="<?php echo esc_attr( (string) $tab_index ); ?>"
-						data-wp-on--click="actions.goToStepTab"
-						aria-controls="clanbite-team-manage-form-panel-<?php echo esc_attr( (string) $tab_index ); ?>"
-						aria-selected="<?php echo $is_first ? 'true' : 'false'; ?>"
-						tabindex="<?php echo $is_first ? '0' : '-1'; ?>"
-						data-team-section="<?php echo esc_attr( $tab_id ); ?>"
-					>
-						<span class="clanbite-team-create-form__tab-index" aria-hidden="true"><?php echo esc_html( (string) $tab_index ); ?></span>
-						<span class="clanbite-team-create-form__tab-text">
-							<span class="clanbite-team-create-form__tab-title"><?php echo esc_html( $tab_title ); ?></span>
-							<?php if ( '' !== $tab_desc ) : ?>
-								<span class="clanbite-team-create-form__tab-description"><?php echo esc_html( $tab_desc ); ?></span>
-							<?php endif; ?>
-						</span>
-					</button>
-					<?php
-					++$tab_index;
-				endforeach;
-				?>
-			</div>
-
-			<?php
-			$step_number = 1;
-			foreach ( $tabs as $tab ) :
-				$section_id = isset( $tab['id'] ) ? sanitize_key( (string) $tab['id'] ) : '';
-
-				$section_classes = array(
-					'clanbite-team-create-form__step',
-					'clanbite-team-manage-form__section',
-					'clanbite-team-manage-form__section--' . sanitize_html_class( $section_id ),
-				);
-				if ( 'profile' === $section_id ) {
-					$section_classes[] = 'clanbite-team-manage-form__fields';
-				}
-				if ( 'roster' === $section_id ) {
-					$section_classes[] = 'clanbite-team-manage-form__roster';
-				}
-				if ( 'team_options' === $section_id ) {
-					$section_classes[] = 'clanbite-team-manage-form__matches';
-				}
-				if ( 'media' === $section_id ) {
-					$section_classes[] = 'clanbite-team-manage-form__media';
-				}
-				?>
-				<div
-					class="<?php echo esc_attr( implode( ' ', $section_classes ) ); ?>"
-					role="tabpanel"
-					id="clanbite-team-manage-form-panel-<?php echo esc_attr( (string) $step_number ); ?>"
-					aria-labelledby="clanbite-team-manage-form-tab-<?php echo esc_attr( (string) $step_number ); ?>"
-					data-team-step="<?php echo esc_attr( (string) $step_number ); ?>"
-					data-clanbite-section="<?php echo esc_attr( $section_id ); ?>"
-					<?php echo $step_number > 1 ? ' hidden' : ''; ?>
-				>
-					<?php
-					call_user_func( $sections[ $section_id ]['callback'], $team_id, $this );
-					/**
-					 * Fires after a manage form section’s inner markup.
-					 *
-					 * @param string $section_id Section key (e.g. profile, team_options).
-					 * @param int    $team_id    Team post ID.
-					 * @param Teams  $extension  Teams extension instance.
-					 */
-					do_action( 'clanbite_team_manage_after_section', $section_id, $team_id, $this );
-					?>
-				</div>
-				<?php
-				++$step_number;
-			endforeach;
-			?>
-
-			<?php
-			/**
-			 * Fires after all default/filtered sections, before navigation and submit.
-			 *
-			 * @param int   $team_id Team post ID.
-			 * @param Teams $extension Teams extension instance.
-			 */
-			do_action( 'clanbite_team_manage_form_after_sections', $team_id, $this );
-			?>
-
-			<div class="clanbite-team-create-form__actions clanbite-team-create-form__actions--split clanbite-team-manage-form__step-actions" role="navigation" aria-label="<?php esc_attr_e( 'Step navigation', 'clanbite' ); ?>">
-				<button type="button" class="wp-element-button clanbite-button clanbite-button--ghost clanbite-team-create-form__nav-btn" data-wp-on--click="actions.previousStep" data-wp-bind--hidden="!state.canGoBack"><?php esc_html_e( 'Back', 'clanbite' ); ?></button>
-				<div class="clanbite-team-create-form__actions-end">
-					<button type="button" class="wp-element-button clanbite-button clanbite-button--primary clanbite-team-create-form__nav-btn" data-wp-on--click="actions.nextStep" data-wp-bind--hidden="!state.canGoNext"><?php esc_html_e( 'Next', 'clanbite' ); ?></button>
-					<button type="submit" class="wp-element-button clanbite-button clanbite-button--primary clanbite-team-create-form__nav-btn clanbite-team-create-form__nav-btn--primary"><?php esc_html_e( 'Save changes', 'clanbite' ); ?></button>
-					<a class="wp-element-button clanbite-button clanbite-button--ghost clanbite-team-create-form__nav-btn" href="<?php echo esc_url( get_permalink( $team_id ) ); ?>"><?php esc_html_e( 'View team', 'clanbite' ); ?></a>
-				</div>
-			</div>
-		</form>
-		</div>
-		<?php
-		/**
-		 * Filters whether the delete-team form is shown on the front-end management screen.
-		 *
-		 * @param bool                                 $show      Whether to show the form (defaults to the current user's delete capability).
-		 * @param int                                  $team_id   Team post ID.
-		 * @param \Kernowdev\Clanbite\Extensions\Teams $extension Teams extension.
-		 */
-		$show_delete = (bool) apply_filters(
-			'clanbite_team_manage_should_render_delete_form',
-			$this->user_can_delete_team_on_frontend( $team_id ),
-			$team_id,
-			$this
+		$notices = array(
+			'saved'          => array( 'is-success', __( 'Changes saved.', 'clanbite' ) ),
+			'missing_name'   => array( 'is-error', __( 'Team name is required.', 'clanbite' ) ),
+			'wordban'        => array( 'is-error', __( 'That text is not allowed.', 'clanbite' ) ),
+			'roster_invalid' => array( 'is-error', __( 'Roster must include at least one admin.', 'clanbite' ) ),
+			'delete_failed'  => array( 'is-error', __( 'Could not delete the team. Please try again.', 'clanbite' ) ),
 		);
-		if ( $show_delete ) {
-			$this->render_team_manage_delete_form( $team_id );
+		if ( isset( $notices[ $manage_status ] ) ) {
+			wp_enqueue_style( 'clanbite-forms' );
+			echo '<p id="clanbite-team-manage-notice" class="clanbite-team-manage-form__notice ' . esc_attr( $notices[ $manage_status ][0] ) . '" role="' . ( 'saved' === $manage_status ? 'status' : 'alert' ) . '" tabindex="-1">' . esc_html( $notices[ $manage_status ][1] ) . '</p>';
 		}
 
+		\clanbite_render_settings_screen( 'team', $team_id );
+
 		/**
-		 * Fires after the team manage form closes.
+		 * Fires after the team manage screen.
 		 *
 		 * @param int   $team_id Team post ID.
 		 * @param Teams $extension Teams extension instance.
@@ -3196,32 +3096,24 @@ class Teams extends Skeleton {
 	}
 
 	/**
-	 * Separate form to delete the team (cannot nest inside the main save/upload form).
+	 * The "Delete team" section of the settings: its own form, because this section has no Save button.
+	 *
+	 * @since 1.15.0
 	 *
 	 * @param int $team_id Team post ID.
 	 * @return void
 	 */
-	protected function render_team_manage_delete_form( int $team_id ): void {
-		$delete_action_url = admin_url( 'admin-post.php' );
+	public function render_team_manage_section_delete( int $team_id ): void {
 		?>
-		<div class="clanbite-team-manage-form__section clanbite-team-manage-form__section--delete_team clanbite-team-manage-form__danger-zone">
-			<h3><?php esc_html_e( 'Delete team', 'clanbite' ); ?></h3>
-			<p class="description">
-				<?php esc_html_e( 'Permanently delete this team and its settings. This cannot be undone.', 'clanbite' ); ?>
-			</p>
-			<form class="clanbite-team-manage-form clanbite-team-manage-form--delete" method="post" action="<?php echo esc_url( $delete_action_url ); ?>">
+		<div class="clanbite-team-manage-form__danger-zone">
+			<p class="description"><?php esc_html_e( 'Permanently delete this team and its settings. This cannot be undone.', 'clanbite' ); ?></p>
+			<form class="clanbite-team-manage-form--delete" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<?php wp_nonce_field( 'clanbite_delete_team_' . $team_id, '_clanbite_delete_team_nonce' ); ?>
 				<input type="hidden" name="action" value="clanbite_delete_team" />
 				<input type="hidden" name="clanbite_team_id" value="<?php echo esc_attr( (string) $team_id ); ?>" />
 				<p>
 					<label for="clanbite-delete-team-confirm">
-						<input
-							type="checkbox"
-							id="clanbite-delete-team-confirm"
-							name="clanbite_delete_team_confirm"
-							value="1"
-							required
-						/>
+						<input type="checkbox" id="clanbite-delete-team-confirm" name="clanbite_delete_team_confirm" value="1" required />
 						<?php esc_html_e( 'I understand this team will be permanently deleted.', 'clanbite' ); ?>
 					</label>
 				</p>
@@ -3243,6 +3135,133 @@ class Teams extends Skeleton {
 	public function handle_save_team_manage_nopriv(): void {
 		wp_safe_redirect( wp_login_url( $this->get_current_url() ) );
 		exit;
+	}
+
+	/**
+	 * Save the "Team profile" section: name, code, motto, description, country and record.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param int $team_id Team post ID.
+	 * @return true|\WP_Error `missing_name` or `wordban` when the text is refused.
+	 */
+	public function save_manage_profile( int $team_id ) {
+		$team_name        = clanbite_request_post_text( 'team_name' );
+		$team_code        = clanbite_request_post_text( 'team_code' );
+		$team_motto       = clanbite_request_post_text( 'team_motto' );
+		$team_description = clanbite_request_post_html( 'team_description' );
+
+		if ( '' === $team_name ) {
+			return new \WP_Error( 'missing_name', __( 'Team name is required.', 'clanbite' ), array( 'status' => 400 ) );
+		}
+		if ( function_exists( 'clanbite_wordban_validate_strict_text' ) ) {
+			foreach ( array_filter( array( $team_name, $team_code ), 'strlen' ) as $text ) {
+				if ( clanbite_wordban_validate_strict_text( $text ) instanceof \WP_Error ) {
+					return new \WP_Error( 'wordban', __( 'That text is not allowed.', 'clanbite' ), array( 'status' => 400 ) );
+				}
+			}
+		}
+		if ( function_exists( 'clanbite_wordban_mask_plain_text' ) ) {
+			$team_motto = clanbite_wordban_mask_plain_text( $team_motto );
+		}
+		if ( function_exists( 'clanbite_wordban_mask_html_content' ) ) {
+			$team_description = clanbite_wordban_mask_html_content( $team_description );
+		}
+
+		$team_entity = $this->get_team( $team_id );
+		if ( ! $team_entity ) {
+			return new \WP_Error( 'invalid_team', __( 'Invalid team.', 'clanbite' ), array( 'status' => 400 ) );
+		}
+		$team_entity->set_name( $team_name );
+		$team_entity->set_description( $team_description );
+		$team_entity->set_code( $team_code );
+		$team_entity->set_motto( $team_motto );
+		$team_entity->set_country( $this->sanitize_team_country_input( clanbite_request_post_text( 'team_country' ) ) );
+		$team_entity->set_wins( clanbite_request_post_absint( 'team_wins', 0 ) );
+		$team_entity->set_losses( clanbite_request_post_absint( 'team_losses', 0 ) );
+		$team_entity->set_draws( clanbite_request_post_absint( 'team_draws', 0 ) );
+
+		/** This action is documented in this file (`clanbite_team_manage_before_save`). */
+		do_action( 'clanbite_team_manage_before_save', $team_id, $team_entity, $this );
+		$this->get_team_data_store()->update( $team_entity );
+
+		return true;
+	}
+
+	/**
+	 * Save the "Membership & options" section: join mode and what members and visitors may do.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param int $team_id Team post ID.
+	 * @return true|\WP_Error
+	 */
+	public function save_manage_options( int $team_id ) {
+		$team_entity = $this->get_team( $team_id );
+		if ( ! $team_entity ) {
+			return new \WP_Error( 'invalid_team', __( 'Invalid team.', 'clanbite' ), array( 'status' => 400 ) );
+		}
+		$team_entity->set_join_mode( $this->sanitize_team_join_mode( clanbite_request_post_text( 'team_join_mode', 'open_join' ) ) );
+		$team_entity->set_allow_invites( clanbite_request_post_flag( 'team_allow_invites' ) );
+		$team_entity->set_allow_frontend_edit( clanbite_request_post_flag( 'team_allow_frontend_edit' ) );
+		$team_entity->set_allow_ban_players( clanbite_request_post_flag( 'team_allow_ban_players' ) );
+		$team_entity->set_accept_challenges( clanbite_request_post_flag( 'team_accept_challenges' ) );
+		if ( clanbite_request_post_has_key( 'team_accept_guest_challenges' ) ) {
+			$team_entity->set_accept_guest_challenges( clanbite_request_post_flag( 'team_accept_guest_challenges' ) );
+		}
+
+		/** This action is documented in this file (`clanbite_team_manage_before_save`). */
+		do_action( 'clanbite_team_manage_before_save', $team_id, $team_entity, $this );
+		$this->get_team_data_store()->update( $team_entity );
+
+		return true;
+	}
+
+	/**
+	 * Save the "Team images" section: remove or replace the avatar and the cover.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param int $team_id Team post ID.
+	 * @return true
+	 */
+	public function save_manage_media( int $team_id ) {
+		// A section saved from the settings screen carries that screen's nonce; the older all-in-one form carries the team form's.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Only picks which nonce the upload helper verifies.
+		if ( isset( $_POST['_clanbite_settings_nonce'] ) ) {
+			return \Kernowdev\Clanbite\Entity_Media::save( 'team', $team_id, \Kernowdev\Clanbite\Settings_Screens\Renderer::nonce_action( 'team', 'media', $team_id ), '_clanbite_settings_nonce' );
+		}
+
+		return \Kernowdev\Clanbite\Entity_Media::save( 'team', $team_id, 'clanbite_team_manage_' . $team_id, '_clanbite_team_manage_nonce' );
+	}
+
+	/**
+	 * Save the "Members & roles" section: who is an admin, editor or member.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param int $team_id Team post ID.
+	 * @return true|\WP_Error `roster_invalid` when the team would be left without an admin.
+	 */
+	public function save_manage_roster( int $team_id ) {
+		$user_id = get_current_user_id();
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- The caller verified the nonce (admin-post) or the REST cookie nonce.
+		if ( ! $this->user_is_team_admin_on_frontend( $team_id, $user_id ) || ! isset( $_POST['member_roles'] ) || ! is_array( $_POST['member_roles'] ) ) {
+			return true;
+		}
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Unslashed map; each role string is sanitized in the loop.
+		$member_roles = wp_unslash( $_POST['member_roles'] );
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$new_map = array();
+		foreach ( $member_roles as $mid => $role ) {
+			$new_map[ absint( $mid ) ] = $this->sanitize_team_member_role( sanitize_text_field( (string) $role ) );
+		}
+		$new_map = $this->restrict_roster_submission( $team_id, $user_id, $new_map );
+		if ( ! $this->persist_team_roles_map( $team_id, $new_map ) ) {
+			return new \WP_Error( 'roster_invalid', __( 'Roster must include at least one admin.', 'clanbite' ), array( 'status' => 400 ) );
+		}
+
+		return true;
 	}
 
 	/**
@@ -3274,130 +3293,21 @@ class Teams extends Skeleton {
 			wp_die( esc_html__( 'Invalid team.', 'clanbite' ), '', array( 'response' => 400 ) );
 		}
 
-		$team_name        = clanbite_request_post_text( 'team_name' );
-		$team_code        = clanbite_request_post_text( 'team_code' );
-		$team_motto       = clanbite_request_post_text( 'team_motto' );
-		$team_description = clanbite_request_post_html( 'team_description' );
-
-		if ( '' === $team_name ) {
-			wp_safe_redirect(
-				add_query_arg(
-					'clanbite_team_manage_status',
-					'missing_name',
-					$this->get_team_manage_url( $team_id )
-				)
-			);
-			exit;
-		}
-
-		if ( function_exists( 'clanbite_wordban_validate_strict_text' ) ) {
-			$wb = clanbite_wordban_validate_strict_text( $team_name );
-			if ( $wb instanceof \WP_Error ) {
-				wp_safe_redirect(
-					add_query_arg(
-						'clanbite_team_manage_status',
-						'wordban',
-						$this->get_team_manage_url( $team_id )
-					)
-				);
-				exit;
-			}
-			if ( '' !== $team_code ) {
-				$wb = clanbite_wordban_validate_strict_text( $team_code );
-				if ( $wb instanceof \WP_Error ) {
-					wp_safe_redirect(
-						add_query_arg(
-							'clanbite_team_manage_status',
-							'wordban',
-							$this->get_team_manage_url( $team_id )
-						)
-					);
+		// The same savers the settings screen uses, one per section. This handler stays for forms that still post everything at once.
+		$savers = array(
+			array( $this, 'save_manage_profile' ),
+			array( $this, 'save_manage_options' ),
+			array( $this, 'save_manage_media' ),
+			array( $this, 'save_manage_roster' ),
+		);
+		foreach ( $savers as $saver ) {
+			$result = call_user_func( $saver, $team_id );
+			if ( is_wp_error( $result ) ) {
+				if ( in_array( $result->get_error_code(), array( 'missing_name', 'wordban', 'roster_invalid' ), true ) ) {
+					wp_safe_redirect( add_query_arg( 'clanbite_team_manage_status', $result->get_error_code(), $this->get_team_manage_url( $team_id ) ) );
 					exit;
 				}
-			}
-		}
-		if ( function_exists( 'clanbite_wordban_mask_plain_text' ) ) {
-			$team_motto = clanbite_wordban_mask_plain_text( $team_motto );
-		}
-		if ( function_exists( 'clanbite_wordban_mask_html_content' ) ) {
-			$team_description = clanbite_wordban_mask_html_content( $team_description );
-		}
-
-		$team_entity = $this->get_team( $team_id );
-		if ( ! $team_entity ) {
-			wp_die( esc_html__( 'Invalid team.', 'clanbite' ), '', array( 'response' => 400 ) );
-		}
-
-		$team_entity->set_name( $team_name );
-		$team_entity->set_description( $team_description );
-		$team_entity->set_code( $team_code );
-		$team_entity->set_motto( $team_motto );
-		$team_entity->set_country( $this->sanitize_team_country_input( clanbite_request_post_text( 'team_country' ) ) );
-		$team_entity->set_wins( clanbite_request_post_absint( 'team_wins', 0 ) );
-		$team_entity->set_losses( clanbite_request_post_absint( 'team_losses', 0 ) );
-		$team_entity->set_draws( clanbite_request_post_absint( 'team_draws', 0 ) );
-
-		$team_entity->set_join_mode( $this->sanitize_team_join_mode( clanbite_request_post_text( 'team_join_mode', 'open_join' ) ) );
-		$team_entity->set_allow_invites( clanbite_request_post_flag( 'team_allow_invites' ) );
-		$team_entity->set_allow_frontend_edit( clanbite_request_post_flag( 'team_allow_frontend_edit' ) );
-		$team_entity->set_allow_ban_players( clanbite_request_post_flag( 'team_allow_ban_players' ) );
-		$team_entity->set_accept_challenges( clanbite_request_post_flag( 'team_accept_challenges' ) );
-
-		/**
-		 * Fires after the manage form has populated the team entity and before it is saved.
-		 *
-		 * @param int   $team_id     Team post ID.
-		 * @param Team  $team_entity Mutable team entity.
-		 * @param Teams $extension   Teams extension instance.
-		 */
-		do_action( 'clanbite_team_manage_before_save', $team_id, $team_entity, $this );
-
-		$this->get_team_data_store()->update( $team_entity );
-
-		$has_avatar_upload = $this->team_manage_form_has_image_upload( 'team_avatar' );
-		$has_cover_upload  = $this->team_manage_form_has_image_upload( 'team_cover' );
-
-		if ( ! $has_avatar_upload && clanbite_request_post_flag( 'team_avatar_remove' ) ) {
-			$this->maybe_remove_team_manage_image( $team_id, 'clanbite_team_avatar_id' );
-		}
-		if ( ! $has_cover_upload && clanbite_request_post_flag( 'team_cover_remove' ) ) {
-			$this->maybe_remove_team_manage_image( $team_id, 'clanbite_team_cover_id' );
-		}
-
-		$this->maybe_handle_team_media_upload(
-			$team_id,
-			'team_avatar',
-			'clanbite_team_avatar_id',
-			'clanbite_team_manage_' . $team_id,
-			'_clanbite_team_manage_nonce'
-		);
-		$this->maybe_handle_team_media_upload(
-			$team_id,
-			'team_cover',
-			'clanbite_team_cover_id',
-			'clanbite_team_manage_' . $team_id,
-			'_clanbite_team_manage_nonce'
-		);
-
-		if ( $this->user_is_team_admin_on_frontend( $team_id, $user_id )
-			&& isset( $_POST['member_roles'] )
-			&& is_array( $_POST['member_roles'] ) ) {
-			$new_map = array();
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Unslashed map; each role string is sanitized in the loop.
-			$member_roles = wp_unslash( $_POST['member_roles'] );
-			foreach ( $member_roles as $mid => $role ) {
-				$new_map[ absint( $mid ) ] = $this->sanitize_team_member_role( sanitize_text_field( (string) $role ) );
-			}
-			$new_map = $this->restrict_roster_submission( $team_id, $user_id, $new_map );
-			if ( ! $this->persist_team_roles_map( $team_id, $new_map ) ) {
-				wp_safe_redirect(
-					add_query_arg(
-						'clanbite_team_manage_status',
-						'roster_invalid',
-						$this->get_team_manage_url( $team_id )
-					)
-				);
-				exit;
+				wp_die( esc_html( $result->get_error_message() ), '', array( 'response' => 400 ) );
 			}
 		}
 
@@ -3706,6 +3616,17 @@ class Teams extends Skeleton {
 		);
 
 		$this->register_clanbite_team_meta_key(
+			'clanbite_team_accept_guest_challenges',
+			array(
+				'type'              => 'boolean',
+				'single'            => true,
+				'default'           => true,
+				'sanitize_callback' => 'rest_sanitize_boolean',
+				'show_in_rest'      => true,
+			)
+		);
+
+		$this->register_clanbite_team_meta_key(
 			'clanbite_team_country',
 			array(
 				'type'              => 'string',
@@ -3899,6 +3820,7 @@ class Teams extends Skeleton {
 			'clanbite_team_avatar_id',
 			'clanbite_team_cover_id',
 			'clanbite_team_accept_challenges',
+			'clanbite_team_accept_guest_challenges',
 			'clanbite_team_country',
 			'clanbite_team_wins',
 			'clanbite_team_losses',
@@ -3914,7 +3836,7 @@ class Teams extends Skeleton {
 				$data['meta'][ $key ] = $this->sanitize_team_join_mode( $raw );
 				continue;
 			}
-			if ( in_array( $key, array( 'clanbite_team_allow_invites', 'clanbite_team_allow_frontend_edit', 'clanbite_team_allow_ban_players', 'clanbite_team_accept_challenges' ), true ) ) {
+			if ( in_array( $key, array( 'clanbite_team_allow_invites', 'clanbite_team_allow_frontend_edit', 'clanbite_team_allow_ban_players', 'clanbite_team_accept_challenges', 'clanbite_team_accept_guest_challenges' ), true ) ) {
 				$data['meta'][ $key ] = ( '' === $raw || null === $raw ) ? true : rest_sanitize_boolean( $raw );
 				continue;
 			}
@@ -3968,6 +3890,7 @@ class Teams extends Skeleton {
 		update_post_meta( $team_id, 'clanbite_team_allow_frontend_edit', $team->get_allow_frontend_edit() );
 		update_post_meta( $team_id, 'clanbite_team_allow_ban_players', $team->get_allow_ban_players() );
 		update_post_meta( $team_id, 'clanbite_team_accept_challenges', $team->get_accept_challenges() );
+		update_post_meta( $team_id, 'clanbite_team_accept_guest_challenges', $team->get_accept_guest_challenges() );
 		update_post_meta( $team_id, 'clanbite_team_avatar_id', $team->get_avatar_id() );
 		update_post_meta( $team_id, 'clanbite_team_cover_id', $team->get_cover_id() );
 	}
@@ -4107,18 +4030,22 @@ class Teams extends Skeleton {
 		$accept_challenges = ! metadata_exists( 'post', $team_id, 'clanbite_team_accept_challenges' )
 			|| rest_sanitize_boolean( get_post_meta( $team_id, 'clanbite_team_accept_challenges', true ) );
 
+		$accept_guest_challenges = ! metadata_exists( 'post', $team_id, 'clanbite_team_accept_guest_challenges' )
+			|| rest_sanitize_boolean( get_post_meta( $team_id, 'clanbite_team_accept_guest_challenges', true ) );
+
 		$team_obj = $this->get_team( $team_id );
 
 		$options = array(
-			'join_mode'           => $this->sanitize_team_join_mode( get_post_meta( $team_id, 'clanbite_team_join_mode', true ) ),
-			'allow_invites'       => rest_sanitize_boolean( get_post_meta( $team_id, 'clanbite_team_allow_invites', true ) ),
-			'allow_frontend_edit' => rest_sanitize_boolean( get_post_meta( $team_id, 'clanbite_team_allow_frontend_edit', true ) ),
-			'allow_ban_players'   => rest_sanitize_boolean( get_post_meta( $team_id, 'clanbite_team_allow_ban_players', true ) ),
-			'accept_challenges'   => $accept_challenges,
-			'country'             => $team_obj ? $team_obj->get_country() : '',
-			'wins'                => $team_obj ? $team_obj->get_wins() : 0,
-			'losses'              => $team_obj ? $team_obj->get_losses() : 0,
-			'draws'               => $team_obj ? $team_obj->get_draws() : 0,
+			'join_mode'               => $this->sanitize_team_join_mode( get_post_meta( $team_id, 'clanbite_team_join_mode', true ) ),
+			'allow_invites'           => rest_sanitize_boolean( get_post_meta( $team_id, 'clanbite_team_allow_invites', true ) ),
+			'allow_frontend_edit'     => rest_sanitize_boolean( get_post_meta( $team_id, 'clanbite_team_allow_frontend_edit', true ) ),
+			'allow_ban_players'       => rest_sanitize_boolean( get_post_meta( $team_id, 'clanbite_team_allow_ban_players', true ) ),
+			'accept_challenges'       => $accept_challenges,
+			'accept_guest_challenges' => $accept_guest_challenges,
+			'country'                 => $team_obj ? $team_obj->get_country() : '',
+			'wins'                    => $team_obj ? $team_obj->get_wins() : 0,
+			'losses'                  => $team_obj ? $team_obj->get_losses() : 0,
+			'draws'                   => $team_obj ? $team_obj->get_draws() : 0,
 		);
 
 		/**
@@ -4140,11 +4067,12 @@ class Teams extends Skeleton {
 	 */
 	public function update_team_options( int $team_id, array $options ): void {
 		$sanitized = array(
-			'join_mode'           => $this->sanitize_team_join_mode( $options['join_mode'] ?? 'open_join' ),
-			'allow_invites'       => rest_sanitize_boolean( $options['allow_invites'] ?? true ),
-			'allow_frontend_edit' => rest_sanitize_boolean( $options['allow_frontend_edit'] ?? true ),
-			'allow_ban_players'   => rest_sanitize_boolean( $options['allow_ban_players'] ?? true ),
-			'accept_challenges'   => rest_sanitize_boolean( $options['accept_challenges'] ?? true ),
+			'join_mode'               => $this->sanitize_team_join_mode( $options['join_mode'] ?? 'open_join' ),
+			'allow_invites'           => rest_sanitize_boolean( $options['allow_invites'] ?? true ),
+			'allow_frontend_edit'     => rest_sanitize_boolean( $options['allow_frontend_edit'] ?? true ),
+			'allow_ban_players'       => rest_sanitize_boolean( $options['allow_ban_players'] ?? true ),
+			'accept_challenges'       => rest_sanitize_boolean( $options['accept_challenges'] ?? true ),
+			'accept_guest_challenges' => rest_sanitize_boolean( $options['accept_guest_challenges'] ?? true ),
 		);
 
 		$team_entity = $this->get_team( $team_id );
@@ -4154,6 +4082,7 @@ class Teams extends Skeleton {
 			$team_entity->set_allow_frontend_edit( $sanitized['allow_frontend_edit'] );
 			$team_entity->set_allow_ban_players( $sanitized['allow_ban_players'] );
 			$team_entity->set_accept_challenges( $sanitized['accept_challenges'] );
+			$team_entity->set_accept_guest_challenges( $sanitized['accept_guest_challenges'] );
 			$this->get_team_data_store()->update( $team_entity );
 		}
 
@@ -4467,7 +4396,7 @@ class Teams extends Skeleton {
 			static function ( \WP_User $user ): array {
 				return array(
 					'id'    => (int) $user->ID,
-					'label' => sprintf( '%1$s (%2$s)', $user->display_name, $user->user_login ),
+					'label' => sprintf( '%1$s (%2$s)', clanbite_get_player_name( $user, array( 'context' => 'team' ) ), $user->user_login ),
 				);
 			},
 			$users
@@ -5076,6 +5005,27 @@ class Teams extends Skeleton {
 	}
 
 	/**
+	 * A classic theme without its own teams archive uses Clanbite's.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param string $template Template path so far.
+	 * @return string
+	 */
+	public function maybe_archive_team_template( string $template ): string {
+		if ( ! is_post_type_archive( 'clanbite_team' ) || str_ends_with( $template, 'template-canvas.php' ) ) {
+			return $template;
+		}
+		if ( str_starts_with( $template, get_stylesheet_directory() ) || str_starts_with( $template, get_template_directory() ) ) {
+			return $template;
+		}
+
+		$plugin = clanbite()->path . 'templates/teams/archive-clanbite_team.php';
+
+		return is_readable( $plugin ) ? $plugin : $template;
+	}
+
+	/**
 	 * Get all FSE templates owned by the Teams extension.
 	 *
 	 * @return array<string, array<string, string>>
@@ -5083,46 +5033,56 @@ class Teams extends Skeleton {
 	protected function get_team_templates(): array {
 		// Slug must be `single-clanbite_team` so it matches the singular template hierarchy for this CPT.
 		$templates = array(
-			'single-clanbite_team' => array(
+			'single-clanbite_team'  => array(
 				'title'       => __( 'Single Team', 'clanbite' ),
 				'description' => __( 'A team’s page, with its cover, avatar, record, motto and description.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/single-clanbite_team.html',
 				// WP 6.7+: tie the plugin template to this CPT so singular views use it in the Site Editor hierarchy.
 				'post_types'  => array( 'clanbite_team' ),
 			),
+			'archive-clanbite_team' => array(
+				'title'       => __( 'Teams', 'clanbite' ),
+				'description' => __( 'The list of teams, with a button to create one when that is allowed.', 'clanbite' ),
+				'path'        => clanbite()->path . 'templates/teams/archive-clanbite_team.html',
+			),
 			// Virtual routes (create / manage / events) stay gated by `is_team_directories_mode()` in rewrites
 			// and template loaders; templates are always registered so they remain editable in the Site Editor.
-			'teams-create'         => array(
+			'teams-create'          => array(
 				'title'       => __( 'Create a team', 'clanbite' ),
 				'description' => __( 'The page for creating a team, when teams have their own pages.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-create.html',
 			),
-			'teams-manage'         => array(
+			'teams-manage'          => array(
 				'title'       => __( 'Manage a team', 'clanbite' ),
 				'description' => __( 'The page for managing a team, when teams have their own pages.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-manage.html',
 			),
-			'teams-messages'       => array(
+			'teams-messages'        => array(
 				'title'       => __( 'Team messages', 'clanbite' ),
 				'description' => __( 'A team’s conversations with the teams it plays.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-messages.html',
 			),
-			'teams-events'         => array(
+			'teams-players'         => array(
+				'title'       => __( 'Team players', 'clanbite' ),
+				'description' => __( 'A team’s members.', 'clanbite' ),
+				'path'        => clanbite()->path . 'templates/teams/teams-players.html',
+			),
+			'teams-events'          => array(
 				'title'       => __( 'Team events', 'clanbite' ),
 				'description' => __( 'A team’s list of events.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-events.html',
 			),
-			'teams-events-single'  => array(
+			'teams-events-single'   => array(
 				'title'       => __( 'Team event', 'clanbite' ),
 				'description' => __( 'One of a team’s events.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-events-single.html',
 			),
-			'teams-events-create'  => array(
+			'teams-events-create'   => array(
 				'title'       => __( 'Create a team event', 'clanbite' ),
 				'description' => __( 'The page where team managers create an event.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-events-create.html',
 			),
-			'teams-matches'        => array(
+			'teams-matches'         => array(
 				'title'       => __( 'Team matches', 'clanbite' ),
 				'description' => __( 'A team’s matches, when team match pages are turned on.', 'clanbite' ),
 				'path'        => clanbite()->path . 'templates/teams/teams-matches.html',

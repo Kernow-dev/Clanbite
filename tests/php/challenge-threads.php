@@ -75,6 +75,59 @@ $challenge = static function ( int $as, int $to, int $from, string $msg = 'Fancy
 	return array( $res->get_status(), (array) $res->get_data() );
 };
 
+// Guests: a site (or a spam check) can refuse them; signed-in people are never checked by that filter; IPv6 is counted per /64.
+$guest = static function ( int $to ) {
+	wp_set_current_user( 0 );
+	$r = new WP_REST_Request( 'POST', '/clanbite/v1/team-challenges' );
+	$r->set_header( 'content-type', 'application/json' );
+	$r->set_body( (string) wp_json_encode( array( 'team_id' => $to, 'challenge_nonce' => wp_create_nonce( 'clanbite_team_challenge_' . $to ) ) ) );
+	return rest_do_request( $r );
+};
+$block_guests = static fn(): bool => false;
+add_filter( 'clanbite_team_challenge_guest_allowed', $block_guests );
+$ok( 'a site can turn guest challenges off', 403 === $guest( $red )->get_status() && 'clanbite_challenge_guests_off' === ( $guest( $red )->get_data()['code'] ?? '' ) );
+$gate_method = new ReflectionMethod( \Kernowdev\Clanbite\Extensions\Teams\Team_Challenges::class, 'guest_challenge_gate' );
+$gate_inst   = ( new ReflectionClass( \Kernowdev\Clanbite\Extensions\Teams\Team_Challenges::class ) )->newInstanceWithoutConstructor();
+wp_set_current_user( $bob );
+$ok( 'and that does not stop a signed-in captain', true === $gate_method->invoke( $gate_inst, $red, new WP_REST_Request( 'POST', '/clanbite/v1/team-challenges' ) ) );
+remove_filter( 'clanbite_team_challenge_guest_allowed', $block_guests );
+$ok( 'with the filter removed a guest gets past it (the rest is checked as before)', 'clanbite_challenge_guests_off' !== ( $guest( $red )->get_data()['code'] ?? '' ) );
+// The per-team switch.
+update_post_meta( $red, 'clanbite_team_accept_guest_challenges', false );
+$team_off = $guest( $red );
+$ok( 'a team can turn guest challenges off for itself', 403 === $team_off->get_status() && 'clanbite_challenge_guests_off' === ( $team_off->get_data()['code'] ?? '' ) );
+$ok( 'only that team: another still takes them', 'clanbite_challenge_guests_off' !== ( $guest( $blue )->get_data()['code'] ?? '' ) && ! clanbite_team_accepts_guest_challenges( $red ) && clanbite_team_accepts_guest_challenges( $blue ) );
+$ok( 'a team never saved either way means yes', ( delete_post_meta( $red, 'clanbite_team_accept_guest_challenges' ) || true ) && clanbite_team_accepts_guest_challenges( $red ) );
+update_post_meta( $red, 'clanbite_team_accept_guest_challenges', false );
+$ok( 'the option survives a save through the team entity', ( function () use ( $red ) { $store = clanbite_teams()->get_team_data_store(); $team = $store->read( $red ); $same = false === $team->get_accept_guest_challenges(); $team->set_accept_guest_challenges( true ); $store->update( $team ); return $same && clanbite_team_accepts_guest_challenges( $red ); } )() );
+update_post_meta( $red, 'clanbite_team_accept_guest_challenges', false );
+wp_set_current_user( 0 );
+$render_button = static function ( int $team ): string {
+	$block = new WP_Block( array( 'blockName' => 'clanbite/team-challenge-button', 'attrs' => array() ), array( 'postId' => $team, 'postType' => 'clanbite_team' ) );
+	return (string) $block->render();
+};
+$html_off = $render_button( $red );
+$ok( 'a signed-out visitor is offered sign in, not a form', false !== strpos( $html_off, 'wp-login.php' ) && false === strpos( $html_off, 'challenge_nonce' ) );
+delete_post_meta( $red, 'clanbite_team_accept_guest_challenges' );
+$limiter = new ReflectionMethod( \Kernowdev\Clanbite\Extensions\Teams\Team_Challenges::class, 'rate_limit_challenge_submission' );
+$limit1  = static fn(): int => 2;
+add_filter( 'clanbite_team_challenge_rate_limit', $limit1 );
+$teams_ext = \Kernowdev\Clanbite\Extensions\Teams\Team_Challenges::class;
+$inst      = ( new ReflectionClass( $teams_ext ) )->newInstanceWithoutConstructor();
+$hits      = array();
+foreach ( array( '2001:db8:abcd:12::1', '2001:db8:abcd:12::2', '2001:db8:abcd:12:ffff:ffff:ffff:ffff' ) as $addr ) {
+	$_SERVER['REMOTE_ADDR'] = $addr;
+	$hits[]                 = $limiter->invoke( $inst, 'zz_v6' );
+}
+$_SERVER['REMOTE_ADDR'] = '2001:db8:abcd:13::1';
+$other_block            = $limiter->invoke( $inst, 'zz_v6' );
+remove_filter( 'clanbite_team_challenge_rate_limit', $limit1 );
+delete_transient( 'clanbite_ch_' . md5( 'zz_v6|' . bin2hex( substr( inet_pton( '2001:db8:abcd:12::1' ), 0, 8 ) ) . '::/64' ) );
+delete_transient( 'clanbite_ch_' . md5( 'zz_v6|' . bin2hex( substr( inet_pton( '2001:db8:abcd:13::1' ), 0, 8 ) ) . '::/64' ) );
+unset( $_SERVER['REMOTE_ADDR'] );
+$ok( 'three addresses in one IPv6 /64 share one allowance, so rotating them does not reset it', array( true, true, false ) === $hits );
+$ok( 'while another /64 has its own', true === $other_block );
+
 // A challenge between two teams here opens a conversation.
 list( $code, $made ) = $challenge( $bob, $red, $blue );
 $cid    = (int) ( $made['challenge_id'] ?? 0 );

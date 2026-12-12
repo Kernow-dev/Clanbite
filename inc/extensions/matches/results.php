@@ -238,8 +238,8 @@ function clanbite_matches_get_standings( array $args = array() ): array {
 	foreach ( $teams as $team ) {
 		$row = array(
 			'team_id' => (int) $team->ID,
-			'name'    => get_the_title( $team ),
-			'url'     => (string) get_permalink( $team ),
+			'name'    => clanbite_get_team_name( $team, array( 'context' => 'match' ) ),
+			'url'     => clanbite_get_team_url( $team, array( 'context' => 'match' ) ),
 		);
 		foreach ( array( 'wins', 'draws', 'losses' ) as $column ) {
 			$row[ $column ] = $from_matches ? (int) ( $records[ $team->ID ][ $column ] ?? 0 ) : max( 0, (int) get_post_meta( $team->ID, 'clanbite_team_' . $column, true ) );

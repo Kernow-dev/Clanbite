@@ -198,7 +198,7 @@ final class Match_Events_View {
 			$user            = get_userdata( $pid );
 			$players[ $pid ] = $user ? array(
 				'id'   => (int) $user->ID,
-				'name' => $user->display_name,
+				'name' => clanbite_get_player_name( $user, array( 'context' => 'match' ) ),
 				'url'  => function_exists( 'clanbite_get_player_profile_url' ) ? clanbite_get_player_profile_url( (int) $user->ID ) : '',
 			) : null;
 		}
@@ -312,7 +312,13 @@ final class Match_Events_View {
 			if ( $item['clock'] > 0 ) {
 				$when[] = sprintf( '%d:%02d', intdiv( $item['clock'], 60 ), $item['clock'] % 60 );
 			}
-			$when[] = wp_date( get_option( 'time_format' ), (int) $item['time'] );
+			$when[] = clanbite_format_time(
+				(int) $item['time'],
+				array(
+					'type'    => 'time',
+					'context' => 'match-timeline',
+				)
+			);
 			$html  .= sprintf(
 				'<li class="clanbite-match-timeline__event is-%s%s"><span class="clanbite-match-timeline__when">%s</span><span class="clanbite-match-timeline__what"><strong>%s</strong>%s%s</span></li>',
 				esc_attr( $item['kind'] ),

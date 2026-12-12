@@ -45,6 +45,20 @@ if ( ! $teams ) {
 }
 
 $uid = is_user_logged_in() ? (int) get_current_user_id() : 0;
+
+// The team takes challenges only from signed-in people: offer the way in instead of a form that would be refused.
+if ( ! $challenge_preview && 0 === $uid && function_exists( 'clanbite_team_accepts_guest_challenges' ) && ! clanbite_team_accepts_guest_challenges( $team_id ) ) {
+	$login_url = wp_login_url( get_permalink( $team_id ) ? (string) get_permalink( $team_id ) : home_url( '/' ) );
+	?>
+	<div <?php echo get_block_wrapper_attributes(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by core. ?>>
+		<div class="wp-block-button">
+			<a class="wp-block-button__link wp-element-button clanbite-button clanbite-button--primary" href="<?php echo esc_url( $login_url ); ?>"><?php esc_html_e( 'Sign in to challenge this team', 'clanbite' ); ?></a>
+		</div>
+	</div>
+	<?php
+	return;
+}
+
 if ( ! $challenge_preview && $uid > 0 && $teams->user_can_manage_team_on_frontend( $team_id, $uid ) ) {
 	return;
 }

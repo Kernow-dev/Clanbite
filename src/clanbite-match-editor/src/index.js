@@ -227,9 +227,9 @@ function MatchTime( { value, onChange } ) {
 /**
  * Which reporting server may send this match's events. Only the site owner sees it, and only once servers exist.
  *
- * @param {Object}   props          Props.
- * @param {number}   props.value    Chosen server.
- * @param {Function} props.onChange Called with a server ID, or 0.
+ * @param {Object}                          props          Props.
+ * @param {number}                          props.value    Chosen server.
+ * @param {(...args: unknown[]) => unknown} props.onChange Called with a server ID, or 0.
  * @return {?Object} Control.
  */
 function ReportingServer( { value, onChange } ) {
@@ -271,9 +271,9 @@ function ReportingServer( { value, onChange } ) {
 /**
  * Game, game mode and map of a match. There can be thousands of games, so the game is found by typing its name.
  *
- * @param {Object}   props       Props.
- * @param {Object}   props.meta  The match's details.
- * @param {Function} props.patch Changes one detail.
+ * @param {Object}                          props       Props.
+ * @param {Object}                          props.meta  The match's details.
+ * @param {(...args: unknown[]) => unknown} props.patch Changes one detail.
  * @return {Element} The fields.
  */
 function GameFields( { meta, patch } ) {

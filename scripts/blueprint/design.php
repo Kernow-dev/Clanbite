@@ -116,11 +116,6 @@ body{background:radial-gradient(1200px 500px at 50% -120px,#1d2b44 0,#0e1219 70%
 .cb-addons img{width:100%;height:auto}
 .cb-cta{text-align:center;padding:2.5rem 1.5rem;border-radius:22px;background:linear-gradient(135deg,#1b2940,#14202f);border:1px solid rgba(158,203,232,.25)}
 .cb-cta .cb-actions{justify-content:center}
-.clanbite-match-list{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
-.clanbite-match-list__link{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.35rem 1rem;padding:.9rem 1.15rem;border-radius:12px;background:#171e29;border:1px solid rgba(158,203,232,.18);text-decoration:none!important;color:#e9eef5!important}
-.clanbite-match-list__link:hover,.clanbite-match-list__link:focus-visible{border-color:#9ecbe8}
-.clanbite-match-list__teams{font-weight:700;font-size:1.05rem}
-.clanbite-match-list__meta{font-size:.85rem;color:#9aa8ba}
 .clanbite-players-directory__list{list-style:none;margin:0;padding:0}
 .clanbite-players-directory__item>a:only-child{display:block;padding:1rem 1.15rem;border-radius:12px;background:#171e29;border:1px solid rgba(158,203,232,.18);text-decoration:none;font-weight:700}
 .clanbite-players-directory__list:has(>li>a:only-child){display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr))}

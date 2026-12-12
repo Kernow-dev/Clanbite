@@ -43,6 +43,7 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 			'clanbite_team_cover_id',
 			'clanbite_team_member_roles',
 			'clanbite_team_accept_challenges',
+			'clanbite_team_accept_guest_challenges',
 			'clanbite_team_country',
 			'clanbite_team_wins',
 			'clanbite_team_losses',
@@ -94,6 +95,10 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 		$team->set_accept_challenges(
 			! metadata_exists( 'post', $id, 'clanbite_team_accept_challenges' )
 			|| rest_sanitize_boolean( get_post_meta( $id, 'clanbite_team_accept_challenges', true ) )
+		);
+		$team->set_accept_guest_challenges(
+			! metadata_exists( 'post', $id, 'clanbite_team_accept_guest_challenges' )
+			|| rest_sanitize_boolean( get_post_meta( $id, 'clanbite_team_accept_guest_challenges', true ) )
 		);
 
 		$team->set_country( (string) get_post_meta( $id, 'clanbite_team_country', true ) );
@@ -198,6 +203,7 @@ class Team_Data_Store_CPT extends WP_Post_Meta_Data_Store implements Team_Data_S
 		$this->update_or_delete_post_meta( $id, 'clanbite_team_cover_id', $team->get_cover_id() );
 		$this->update_or_delete_post_meta( $id, 'clanbite_team_member_roles', $team->get_member_roles() );
 		$this->update_or_delete_post_meta( $id, 'clanbite_team_accept_challenges', $team->get_accept_challenges() );
+		$this->update_or_delete_post_meta( $id, 'clanbite_team_accept_guest_challenges', $team->get_accept_guest_challenges() );
 		$this->update_or_delete_post_meta( $id, 'clanbite_team_country', $team->get_country() );
 		$this->update_or_delete_post_meta( $id, 'clanbite_team_wins', $team->get_wins() );
 		$this->update_or_delete_post_meta( $id, 'clanbite_team_losses', $team->get_losses() );

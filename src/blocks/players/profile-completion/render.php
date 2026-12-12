@@ -69,7 +69,7 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-profile-com
 			<button type="button" class="clanbite-profile-completion__toggle" aria-controls="<?php echo esc_attr( $list_id ); ?>" aria-expanded="false" data-wp-bind--aria-expanded="context.open" data-wp-on--click="actions.toggle">
 				<?php
 				/* translators: 1: steps done, 2: steps in total. */
-				echo esc_html( sprintf( __( 'All steps (%1$s of %2$s done)', 'clanbite' ), number_format_i18n( $done ), number_format_i18n( $total ) ) );
+				echo esc_html( sprintf( __( 'All steps (%1$s of %2$s done)', 'clanbite' ), clanbite_format_number( $done ), clanbite_format_number( $total ) ) );
 				?>
 			</button>
 		<?php endif; ?>

@@ -317,7 +317,47 @@ function clanbite_block_fragment_allowed_html(): array {
 	 *
 	 * @param array<string, array<string, bool>> $allowed Base allow-list (post rules plus Clanbite SVG tags).
 	 */
-	return (array) apply_filters( 'clanbite_block_fragment_allowed_html', $base_allowed );
+	$base_allowed = (array) apply_filters( 'clanbite_block_fragment_allowed_html', $base_allowed );
+
+	/**
+	 * Filters the HTML Clanbite allows in one place. The one filter to extend what a Clanbite output may contain.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param array<string, array<string, bool>> $allowed Tag => attributes map.
+	 * @param string                             $context  `fragment`, `affix`, `list`, `notification`, `card` or `forum_post`.
+	 */
+	return (array) apply_filters( 'clanbite_allowed_html', $base_allowed, 'fragment' );
+}
+
+/**
+ * The HTML Clanbite lets a given output contain, from one place.
+ *
+ * Every Clanbite output that is passed through `wp_kses()` takes its allow-list from here, so a developer who needs another tag or
+ * attribute (say a `data-` attribute their script reads) adds it once with the filter `clanbite_allowed_html` and checks `$context`.
+ *
+ * @since 1.15.0
+ *
+ * @param string $context `fragment` (block markup, the default), `affix` (text before and after a value), `list` (a member, team or
+ *                        group list entry), `notification` (a notification row), `card` (Social Kit's player card) or `forum_post`
+ *                        (a forum topic or reply body).
+ * @return array<string, array<string, bool>> Tag => attributes map for `wp_kses()`.
+ */
+function clanbite_allowed_html( string $context = 'fragment' ): array {
+	switch ( $context ) {
+		case 'affix':
+			return clanbite_block_affix_allowed_html();
+		case 'list':
+			return clanbite_list_allowed_html();
+		case 'notification':
+			return clanbite_notification_allowed_html();
+		case 'card':
+			return function_exists( 'clanbite_social_kit_card_allowed_html' ) ? clanbite_social_kit_card_allowed_html() : clanbite_block_fragment_allowed_html();
+		case 'forum_post':
+			return function_exists( 'clanbite_forums_post_allowed_html' ) ? clanbite_forums_post_allowed_html() : (array) wp_kses_allowed_html( 'post' );
+		default:
+			return clanbite_block_fragment_allowed_html();
+	}
 }
 
 /**

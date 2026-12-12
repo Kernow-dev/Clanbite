@@ -299,7 +299,7 @@ final class Team_Invites {
 			}
 			$results[] = array(
 				'id'    => (int) $user->ID,
-				'label' => sprintf( '%1$s (%2$s)', $user->display_name, $user->user_login ),
+				'label' => sprintf( '%1$s (%2$s)', clanbite_get_player_name( $user, array( 'context' => 'team' ) ), $user->user_login ),
 			);
 			if ( count( $results ) >= 10 ) {
 				break;

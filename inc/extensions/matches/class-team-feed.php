@@ -225,8 +225,14 @@ final class Team_Feed {
 		$feed = array(
 			'team'     => array(
 				'id'   => $team,
-				'name' => wp_specialchars_decode( get_the_title( $team ), ENT_QUOTES ),
-				'url'  => (string) get_permalink( $team ),
+				'name' => clanbite_get_team_name(
+					$team,
+					array(
+						'context' => 'team-feed',
+						'plain'   => true,
+					)
+				),
+				'url'  => clanbite_get_team_url( $team, array( 'context' => 'team-feed' ) ),
 			),
 			'cursor'   => $after,
 			'page'     => max( 1, $page ),
@@ -372,7 +378,7 @@ final class Team_Feed {
 					'<li class="clanbite-team-feed__match"><a href="%s"><span>%s</span><strong>%s</strong><span>%s</span></a></li>',
 					esc_url( $match['url'] ),
 					esc_html( $match['home'] ),
-					'live' === $key ? sprintf( '%d – %d', (int) $match['score']['home'], (int) $match['score']['away'] ) : esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $match['startsAt'] ) ),
+					'live' === $key ? sprintf( '%d – %d', (int) $match['score']['home'], (int) $match['score']['away'] ) : esc_html( clanbite_format_time( (int) $match['startsAt'], array( 'context' => 'team-feed' ) ) ),
 					esc_html( $match['away'] )
 				);
 			}
@@ -403,7 +409,7 @@ final class Team_Feed {
 			$items .= sprintf(
 				'<li class="clanbite-team-feed__entry is-%s"><span class="clanbite-team-feed__when">%s</span><strong>%s</strong>%s<a href="%s">%s</a>%s</li>',
 				esc_attr( $entry['kind'] ),
-				esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $entry['time'] ) ),
+				esc_html( clanbite_format_time( (int) $entry['time'], array( 'context' => 'team-feed' ) ) ),
 				esc_html( $title ),
 				$who ? '<span>' . esc_html( implode( ' · ', $who ) ) . '</span>' : '',
 				esc_url( $entry['match']['url'] ),
@@ -583,7 +589,7 @@ final class Team_Feed {
 		$team = (int) get_query_var( 'clanbite_feed_team_id' );
 		if ( $team > 0 && is_array( $parts ) ) {
 			/* translators: %s: team name. */
-			$parts['title'] = sprintf( __( 'Feed — %s', 'clanbite' ), get_the_title( $team ) );
+			$parts['title'] = sprintf( __( 'Feed — %s', 'clanbite' ), clanbite_get_team_name( $team, array( 'context' => 'team-feed' ) ) );
 		}
 
 		return $parts;

@@ -1,32 +1,14 @@
 <!-- wp:template-part {"slug":"header","area":"header","tagName":"header"} /-->
 
-<!-- wp:group {"tagName":"main","layout":{"type":"constrained"}} -->
+<!-- wp:group {"tagName":"main","style":{"spacing":{"blockGap":"2rem"}},"layout":{"type":"constrained","contentSize":"var(--clanbite-page-width, var(--wp--style--global-wide-size, var(--wp--style--global-content-size, 1200px)))"}} -->
 <main class="wp-block-group">
 	<!-- wp:template-part {"slug":"clanbite-team-profile-header","tagName":"div"} /-->
 
-	<!-- wp:clanbite/player-query {"teamId":0,"inheritTeamContext":true,"excludeBannedMembers":true} -->
-	<div class="wp-block-clanbite-player-query">
-		<!-- wp:clanbite/player-template {"layout":{"type":"grid","columnCount":null,"minimumColumnWidth":"15rem"}} -->
-		<!-- wp:group {"style":{"color":{"background":"var(--clanbite-surface-alt, transparent)"},"border":{"radius":{"topLeft":"16px","topRight":"16px","bottomLeft":"16px","bottomRight":"16px"}}},"layout":{"type":"constrained"}} -->
-		<div class="wp-block-group has-background" style="border-top-left-radius:16px;border-top-right-radius:16px;border-bottom-left-radius:16px;border-bottom-right-radius:16px;background-color:var(--clanbite-surface-alt, transparent)">
-			<!-- wp:clanbite/player-cover {"style":{"border":{"radius":{"topLeft":"12px","topRight":"12px","bottomLeft":"0px","bottomRight":"0px"}}}} -->
-			<!-- wp:clanbite/player-avatar {"avatarPreset":"medium"} /-->
-			<!-- /wp:clanbite/player-cover -->
+	<!-- wp:clanbite/team-description /-->
 
-			<!-- wp:group {"style":{"spacing":{"padding":{"top":"var:preset|spacing|20","bottom":"var:preset|spacing|20","left":"var:preset|spacing|20","right":"var:preset|spacing|20"}}},"layout":{"type":"constrained"}} -->
-			<div class="wp-block-group" style="padding-top:var(--wp--preset--spacing--20);padding-right:var(--wp--preset--spacing--20);padding-bottom:var(--wp--preset--spacing--20);padding-left:var(--wp--preset--spacing--20)">
-				<!-- wp:clanbite/player-display-name {"fontSize":"medium"} /-->
+	<!-- wp:clanbite/team-games {"size":40,"display":"both","heading":"Games","headingLevel":2} /-->
 
-				<!-- wp:paragraph -->
-				<p></p>
-				<!-- /wp:paragraph -->
-			</div>
-			<!-- /wp:group -->
-		</div>
-		<!-- /wp:group -->
-		<!-- /wp:clanbite/player-template -->
-	</div>
-	<!-- /wp:clanbite/player-query -->
+	<!-- wp:clanbite/player-list {"source":"team-roster","layout":"cards","columns":4,"perPage":24,"pagination":"load-more","showHandle":true,"showTagline":true,"showLocation":true,"showMemberSince":true,"heading":"Members","headingLevel":2,"hideWhenEmpty":true} /-->
 </main>
 <!-- /wp:group -->
 

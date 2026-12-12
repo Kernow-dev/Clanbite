@@ -948,11 +948,11 @@ function clanbite_players_get_player_avatar_img_html( int $user_id, array $args 
 		return '';
 	}
 
-	if ( ! $presentational && '' === $args['alt'] && function_exists( 'clanbite_players_get_display_name' ) ) {
+	if ( ! $presentational && '' === $args['alt'] && function_exists( 'clanbite_get_player_name' ) ) {
 		$args['alt'] = sprintf(
 			/* translators: %s: Player display name. */
 			__( '%s player avatar', 'clanbite' ),
-			clanbite_players_get_display_name( $user_id )
+			clanbite_get_player_name( $user_id, array( 'context' => 'avatar' ) )
 		);
 	}
 
@@ -1266,29 +1266,8 @@ function clanbite_players_get_display_cover_zoom( int $player_id = 0, bool $supp
  * @return string
  */
 function clanbite_players_get_display_name( int $player_id = 0, bool $suppress_filters = false ): string {
-	if ( ! $player_id ) {
-		$player_id = get_current_user_id();
-	}
-
-	$player = get_userdata( $player_id );
-
-	if ( ! $player ) {
-		return '';
-	}
-
-	if ( $suppress_filters ) {
-		return $player->display_name;
-	}
-
-	/**
-	 * Allows filtering of the players display name, this can be bypassed by setting $suppress_filters param
-	 * to true.
-	 *
-	 * @param string   $display_name Display name.
-	 * @param int      $player_id    Player (user) ID.
-	 * @param \WP_User $player       Player user object.
-	 */
-	return apply_filters( 'clanbite_players_get_display_name', $player->display_name, $player_id, $player );
+	// One implementation: see clanbite_get_player_name() (inc/player-name.php). Kept for existing callers.
+	return clanbite_get_player_name( $player_id, array( 'raw' => $suppress_filters ) );
 }
 
 /**

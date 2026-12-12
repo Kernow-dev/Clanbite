@@ -250,7 +250,13 @@ function clanbite_events_format_time_for_calendar( string $starts_at ): string {
 		return '';
 	}
 
-	return wp_date( get_option( 'time_format' ), $dt->getTimestamp() );
+	return clanbite_format_time(
+		$dt->getTimestamp(),
+		array(
+			'type'    => 'time',
+			'context' => 'event',
+		)
+	);
 }
 
 /**
@@ -385,7 +391,14 @@ function clanbite_event_calendar_render_week_surface_html( string $anchor_ymd, a
 		$html  .= '<div class="clanbite-event-calendar__week-day-head">' . esc_html( wp_date( 'D, M j', $day->getTimestamp() ) ) . '</div><ul>';
 		$ranges = clanbite_events_touching_ymd( $items, $ymd );
 		if ( array() === $ranges ) {
-			$html .= '<li class="clanbite-event-calendar__empty">' . esc_html( $no_events ) . '</li>';
+			$html .= clanbite_render_empty_state(
+				(string) $no_events,
+				array(
+					'context' => 'events',
+					'tag'     => 'li',
+					'class'   => 'clanbite-event-calendar__empty',
+				)
+			);
 		} else {
 			foreach ( $ranges as $r ) {
 				$ev       = $r['ev'];
@@ -423,7 +436,14 @@ function clanbite_event_calendar_render_day_surface_html( string $anchor_ymd, ar
 	$ranges = clanbite_events_touching_ymd( $items, $anchor_ymd );
 	$html   = '<div class="clanbite-event-calendar__day"><ul>';
 	if ( array() === $ranges ) {
-		$html .= '<li class="clanbite-event-calendar__empty">' . esc_html( $no_events ) . '</li>';
+		$html .= clanbite_render_empty_state(
+			(string) $no_events,
+			array(
+				'context' => 'events',
+				'tag'     => 'li',
+				'class'   => 'clanbite-event-calendar__empty',
+			)
+		);
 	} else {
 		foreach ( $ranges as $r ) {
 			$ev       = $r['ev'];
@@ -476,7 +496,14 @@ function clanbite_event_calendar_render_list_surface_html( array $items, array $
 
 	$html = '<div class="clanbite-event-calendar__list-view"><ul class="clanbite-event-calendar__list">';
 	if ( array() === $sorted ) {
-		$html .= '<li class="clanbite-event-calendar__empty">' . esc_html( $no_events ) . '</li>';
+		$html .= clanbite_render_empty_state(
+			(string) $no_events,
+			array(
+				'context' => 'events',
+				'tag'     => 'li',
+				'class'   => 'clanbite-event-calendar__empty',
+			)
+		);
 	} else {
 		foreach ( $sorted as $ev ) {
 			$t = isset( $ev['title'] ) && '' !== (string) $ev['title'] ? (string) $ev['title'] : $untitled;
@@ -486,19 +513,13 @@ function clanbite_event_calendar_render_list_surface_html( array $items, array $
 
 			$when = '';
 			if ( $s ) {
-				$when = wp_date(
-					get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
-					$s->getTimestamp()
-				);
+				$when = clanbite_format_time( $s->getTimestamp(), array( 'context' => 'event' ) );
 			}
 			if ( $e && $s && $e->getTimestamp() > $s->getTimestamp() ) {
 				$s_ymd = $s->setTimezone( wp_timezone() )->format( 'Y-m-d' );
 				$e_ymd = $e->setTimezone( wp_timezone() )->format( 'Y-m-d' );
 				if ( $s_ymd !== $e_ymd ) {
-					$when .= ' – ' . wp_date(
-						get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
-						$e->getTimestamp()
-					);
+					$when .= ' – ' . clanbite_format_time( $e->getTimestamp(), array( 'context' => 'event' ) );
 				}
 			}
 
@@ -558,10 +579,7 @@ function clanbite_events_format_list_row_starts_at( string $starts_at ): string 
 		return '';
 	}
 
-	return wp_date(
-		get_option( 'date_format' ) . ' ' . get_option( 'time_format' ),
-		$dt->getTimestamp()
-	);
+	return clanbite_format_time( $dt->getTimestamp(), array( 'context' => 'event' ) );
 }
 
 /**
@@ -576,7 +594,14 @@ function clanbite_events_render_event_list_rows_html( array $items, array $i18n 
 	$no_events = isset( $i18n['noEvents'] ) ? (string) $i18n['noEvents'] : '';
 
 	if ( array() === $items ) {
-		return '<li class="clanbite-event-list__empty">' . esc_html( $no_events ) . '</li>';
+		return clanbite_render_empty_state(
+			(string) $no_events,
+			array(
+				'context' => 'events',
+				'tag'     => 'li',
+				'class'   => 'clanbite-event-list__empty',
+			)
+		);
 	}
 
 	$html = '';

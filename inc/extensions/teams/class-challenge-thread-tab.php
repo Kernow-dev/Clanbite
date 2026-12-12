@@ -34,6 +34,8 @@ final class Challenge_Thread_Tab {
 		add_filter( 'clanbite_team_virtual_route_team_id', array( $this, 'route_team_id' ), 10, 2 );
 		add_filter( 'clanbite_team_profile_route_current_slug', array( $this, 'current_slug' ), 10, 2 );
 		add_filter( 'clanbite_profile_subpage_nav_visible', array( $this, 'nav_visible' ), 10, 4 );
+		add_filter( 'clanbite_team_manage_form_sections', array( $this, 'manage_section' ), 10, 2 );
+		add_filter( 'clanbite_team_manage_tab_descriptions', array( $this, 'manage_tab_description' ) );
 		add_filter( 'document_title_parts', array( $this, 'title' ), 99 );
 		add_action( 'wp', array( $this, 'editor_template_id' ), 99 );
 	}
@@ -95,7 +97,8 @@ final class Challenge_Thread_Tab {
 	}
 
 	/**
-	 * Only the team's captains see the tab in the menu.
+	 * The conversations live in the team's settings, so the public team menu does not list them. The address `/teams/{team}/messages/`
+	 * still works for the links in notifications.
 	 *
 	 * @param mixed  $visible Visible so far.
 	 * @param string $context Context.
@@ -105,10 +108,53 @@ final class Challenge_Thread_Tab {
 	 */
 	public function nav_visible( $visible, $context, $slug, $team = 0 ): bool {
 		if ( 'team' === $context && self::ACTION === $slug ) {
-			return function_exists( 'clanbite_teams_user_can_manage' ) && clanbite_teams_user_can_manage( (int) $team );
+			return false;
 		}
 
 		return (bool) $visible;
+	}
+
+	/**
+	 * The "Messages" section of the team settings: the captains' conversations with the teams they play.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param mixed $sections Sections so far.
+	 * @param int   $team_id  The team.
+	 * @return array<string, mixed>
+	 */
+	public function manage_section( $sections, $team_id = 0 ): array {
+		$sections = is_array( $sections ) ? $sections : array();
+		if ( self::tab_enabled() && function_exists( 'clanbite_teams_user_can_manage' ) && clanbite_teams_user_can_manage( (int) $team_id ) ) {
+			// Keeps the count in the tab's title current while a realtime transport is connected (a no-op otherwise).
+			if ( function_exists( 'clanbite_enqueue_live_nav' ) ) {
+				clanbite_enqueue_live_nav();
+			}
+			$sections['messages'] = array(
+				'title'    => Challenge_Threads::tab_text( Challenge_Threads::unread_total( get_current_user_id() ) ),
+				'priority' => 30,
+				'callback' => static function ( int $team_id ): void {
+					echo do_blocks( '<!-- wp:clanbite/team-messages {"teamId":' . (int) $team_id . '} /-->' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by the block, which escapes its own output.
+				},
+			);
+		}
+
+		return $sections;
+	}
+
+	/**
+	 * The line under the "Messages" section in the team settings.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param mixed $descriptions Descriptions so far.
+	 * @return array<string, string>
+	 */
+	public function manage_tab_description( $descriptions ): array {
+		$descriptions             = is_array( $descriptions ) ? $descriptions : array();
+		$descriptions['messages'] = __( 'Challenges from other teams', 'clanbite' );
+
+		return $descriptions;
 	}
 
 	/**
@@ -194,7 +240,7 @@ final class Challenge_Thread_Tab {
 		$team = (int) get_query_var( 'clanbite_messages_team_id' );
 		if ( $team > 0 && is_array( $parts ) ) {
 			/* translators: %s: team name. */
-			$parts['title'] = sprintf( __( 'Messages — %s', 'clanbite' ), get_the_title( $team ) );
+			$parts['title'] = sprintf( __( 'Messages — %s', 'clanbite' ), clanbite_get_team_name( $team, array( 'context' => 'thread' ) ) );
 		}
 
 		return $parts;

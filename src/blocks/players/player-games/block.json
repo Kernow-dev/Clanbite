@@ -6,7 +6,7 @@
 	"title": "Player games",
 	"category": "clanbite-players",
 	"icon": "games",
-	"description": "The games a player plays, shown by their logo (or name), each linking to the game’s page when it has one. Players choose them right here on their own profile.",
+	"description": "The games a player plays, shown by their logo (or name), each linking to the game’s page when it has one. Players choose theirs under Profile → Games in their settings.",
 	"keywords": [
 		"game",
 		"profile",
@@ -32,6 +32,7 @@
 		}
 	},
 	"supports": {
+		"clanbiteTitle": true,
 		"spacing": {
 			"margin": true,
 			"padding": true,
@@ -78,6 +79,5 @@
 		},
 		"typography": ".wp-block-clanbite-player-tagline .clanbite-player-tagline__text",
 		"border": ".wp-block-clanbite-player-tagline"
-	},
-	"viewScript": "file:./view.js"
+	}
 }

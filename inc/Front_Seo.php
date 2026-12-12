@@ -183,7 +183,7 @@ final class Front_Seo {
 		$title = sprintf(
 			/* translators: 1: player name, 2: the word for a player, 3: site name. */
 			__( '%1$s, %2$s on %3$s', 'clanbite' ),
-			$user->display_name,
+			clanbite_get_player_name( $user, array( 'context' => 'seo' ) ),
 			// The site's own word is used here when one is set.
 			__( 'Player', 'clanbite' ),
 			wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES )
@@ -259,7 +259,7 @@ final class Front_Seo {
 		if ( $player_id > 0 && ! (int) get_query_var( 'players_settings' ) && get_queried_object() instanceof \WP_User ) {
 			$user  = get_queried_object();
 			$label = self::player_subpage_title_fragment( $player_id );
-			$base  = $user->display_name;
+			$base  = clanbite_get_player_name( $user, array( 'context' => 'seo' ) );
 			if ( '' !== $label ) {
 				$base = $label . ' &mdash; ' . $base;
 			}
@@ -523,7 +523,7 @@ final class Front_Seo {
 		}
 
 		$url         = get_author_posts_url( $user_id );
-		$display     = $user->display_name;
+		$display     = clanbite_get_player_name( $user, array( 'context' => 'seo' ) );
 		$description = '';
 		if ( function_exists( 'clanbite_players_get_display_bio' ) ) {
 			$description = wp_strip_all_tags( (string) clanbite_players_get_display_bio( $user_id, true ) );

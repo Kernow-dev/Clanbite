@@ -109,15 +109,15 @@ function clanbite_teams_self_join( int $team_id, int $user_id ) {
 			clanbite_get_message(
 				'team_join.title',
 				array(
-					'player' => $player ? $player->display_name : '',
-					'team'   => get_the_title( $team_id ),
+					'player' => $player ? clanbite_get_player_name( $player, array( 'context' => 'team' ) ) : '',
+					'team'   => clanbite_get_team_name( $team_id, array( 'context' => 'team' ) ),
 				)
 			),
 			array(
 				'actor_id'    => $user_id,
 				'object_type' => 'team',
 				'object_id'   => $team_id,
-				'url'         => (string) get_permalink( $team_id ),
+				'url'         => clanbite_get_team_url( $team_id, array( 'context' => 'team' ) ),
 			)
 		);
 	}

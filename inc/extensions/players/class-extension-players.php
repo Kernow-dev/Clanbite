@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 use Kernowdev\Clanbite\Extensions\Abstract_Settings;
 use Kernowdev\Clanbite\Extensions\Players\Admin;
 use Kernowdev\Clanbite\Extensions\Players\Player_Media;
+use Kernowdev\Clanbite\Extensions\Players\Player_Settings_Screen;
 
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/functions-player-query.php';
@@ -223,6 +224,7 @@ class Players extends Skeleton {
 		// Save profile settings.
 		add_action( 'clanbite_save_player_settings', array( $this, 'save_player_profile_settings' ), 10, 4 );
 		add_action( 'clanbite_save_player_settings', array( $this, 'save_player_account_info_settings' ), 10, 4 );
+		Player_Settings_Screen::register( $this );
 
 		// Avatar and cover positioning, remove and reset.
 		( new Player_Media() )->register();
@@ -1117,7 +1119,16 @@ class Players extends Skeleton {
 		echo '<div class="clanbite-players-directory">';
 
 		if ( empty( $users ) ) {
-			echo '<p class="clanbite-players-directory__empty">' . esc_html__( 'No players found.', 'clanbite' ) . '</p>';
+			echo wp_kses(
+				clanbite_render_empty_state(
+					__( 'No players found.', 'clanbite' ),
+					array(
+						'context' => 'players',
+						'class'   => 'clanbite-players-directory__empty',
+					)
+				),
+				array( 'p' => array( 'class' => true ) )
+			);
 		} else {
 			$this->enqueue_players_directory_style();
 			echo '<ul class="clanbite-players-directory__list">';
@@ -1203,7 +1214,7 @@ class Players extends Skeleton {
 
 		if ( '' === trim( $html ) ) {
 			$url  = \clanbite_get_player_profile_url( (int) $user->ID );
-			$html = '<div class="clanbite-players-directory__body"><a href="' . esc_url( $url ) . '">' . esc_html( $user->display_name ) . '</a></div>';
+			$html = '<div class="clanbite-players-directory__body"><a href="' . esc_url( $url ) . '">' . esc_html( \clanbite_get_player_name( $user, array( 'context' => 'directory' ) ) ) . '</a></div>';
 		}
 
 		return $html;
@@ -3118,10 +3129,28 @@ class Players extends Skeleton {
 			wp_send_json_error( 'Not logged in' );
 		}
 
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Nonce verified above.
-		$data = clanbite_sanitize_player_settings_post_array( wp_unslash( $_POST ) );
-		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified above.
+		$result = $this->run_settings_save( $user_id, wp_unslash( $_POST ) );
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( array( 'errors' => (array) ( $result->get_error_data()['errors'] ?? array() ) ) );
+		}
 
+		wp_send_json_success( $result );
+	}
+
+	/**
+	 * Run the player settings save for one person: sanitize what was sent, let every handler hooked to `clanbite_save_player_settings`
+	 * read its own fields, and collect their errors. Both the older ajax route and the shared settings screen end up here, so a section
+	 * saved on its own and the whole form saved at once behave the same (handlers only touch the fields they find).
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param int                  $user_id Profile owner user ID.
+	 * @param array<string, mixed> $post    The submitted fields (unslashed).
+	 * @return array<string, mixed>|\WP_Error What the page needs afterwards (`avatarUrl`, `coverUrl`…), or a WP_Error whose data holds `errors` by field name.
+	 */
+	public function run_settings_save( int $user_id, array $post ) {
+		$data  = clanbite_sanitize_player_settings_post_array( $post );
 		$files = clanbite_sanitize_player_settings_files_array();
 
 		/**
@@ -3160,9 +3189,12 @@ class Players extends Skeleton {
 		$errors = apply_filters( 'clanbite_save_player_settings_errors', array() );
 
 		if ( ! empty( $errors ) || ! $saved ) {
-			wp_send_json_error(
+			return new \WP_Error(
+				'clanbite_player_settings_invalid',
+				! empty( $errors ) ? implode( ' ', array_map( 'strval', array_values( (array) $errors ) ) ) : __( 'The changes could not be saved.', 'clanbite' ),
 				array(
-					'errors' => $errors,
+					'status' => 400,
+					'errors' => (array) $errors,
 				)
 			);
 		}
@@ -3183,9 +3215,7 @@ class Players extends Skeleton {
 		 * @param array<string, mixed> $success_data Data so far (`avatarUrl`, `coverUrl`).
 		 * @param int                  $user_id      Player.
 		 */
-		$success_data = (array) apply_filters( 'clanbite_player_settings_success_data', $success_data, $user_id );
-
-		wp_send_json_success( $success_data );
+		return (array) apply_filters( 'clanbite_player_settings_success_data', $success_data, $user_id );
 	}
 
 	/**

@@ -6,8 +6,37 @@
 	font-size: 13px;
 }
 
-// The title and the details each take a line, whatever the theme does
-// with links.
+// Each match is one row: who plays, the score, then when and its status.
+.clanbite-match-list {
+	display: grid;
+	gap: 0.6rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.clanbite-match-list__link {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 5.5rem minmax(13rem, auto);
+	align-items: center;
+	gap: 0.25rem 1.25rem;
+	padding: 0.85rem 1.1rem;
+	border:
+		1px solid
+		var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+	border-radius: calc(var(--clanbite-radius, 0.375em) * 1.5);
+	background: var(--clanbite-surface, color-mix(in srgb, currentcolor 4%, transparent));
+	color: inherit;
+	text-decoration: none;
+
+	&:hover,
+	&:focus-visible {
+		border-color: var(--clanbite-accent, currentcolor);
+	}
+}
+
+// The title and the details each take their own place, whatever the
+// theme does with links.
 .clanbite-match-list__teams,
 .clanbite-match-list__meta {
 	display: block;
@@ -17,6 +46,44 @@
 	font-weight: 600;
 }
 
+.clanbite-match-list__score {
+	grid-column: 2;
+	text-align: center;
+	font-size: 1.15em;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
 .clanbite-match-list__meta {
+	grid-column: 3;
 	font-size: 0.875em;
+	color: var(--clanbite-muted, color-mix(in srgb, currentcolor 65%, transparent));
+	text-align: right;
+}
+
+.clanbite-match-list__item.is-live .clanbite-match-list__status {
+	color: var(--clanbite-danger, #d63638);
+	font-weight: 700;
+}
+
+.clanbite-match-list__item.is-finished .clanbite-match-list__status {
+	color: var(--clanbite-success, #00a32a);
+}
+
+@media (max-width: 600px) {
+
+	.clanbite-match-list__link {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+
+	.clanbite-match-list__score {
+		grid-column: 2;
+		grid-row: 1;
+	}
+
+	.clanbite-match-list__meta {
+		grid-column: 1 / -1;
+		text-align: left;
+	}
 }

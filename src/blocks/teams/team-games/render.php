@@ -35,6 +35,4 @@ if ( array() === $games && $preview ) {
 		);
 	}
 }
-// Captains change the list on the page itself.
-$editable = $team_id > 0 && ! $preview && function_exists( 'clanbite_teams_user_can_manage' ) && is_user_logged_in() && clanbite_teams_user_can_manage( $team_id );
-echo clanbite_games_block_html( 'team', $team_id, $games, $attributes, $editable, $block ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside the helper.
+echo clanbite_games_block_html( 'team', $team_id, $games, $attributes, false, $block ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped inside the helper.

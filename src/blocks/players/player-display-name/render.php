@@ -27,13 +27,10 @@ if ( $user_id < 1 ) {
 	return;
 }
 
-$title = function_exists( 'clanbite_players_get_display_name' )
-	? (string) clanbite_players_get_display_name( $user_id )
-	: '';
+$title = clanbite_get_player_name( $user_id, array( 'context' => 'profile' ) );
 
 if ( '' === $title ) {
-	$u     = get_userdata( $user_id );
-	$title = ( $u instanceof WP_User ) ? $u->display_name : __( 'Player', 'clanbite' );
+	$title = __( 'Player', 'clanbite' );
 }
 
 $align = '';

@@ -1,0 +1,59 @@
+.wp-block-clanbite-steam-achievements {
+
+	.clanbite-steam-achievements__list {
+		display: grid;
+		gap: 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.clanbite-steam-achievements__game {
+		display: block;
+		min-width: 0;
+	}
+
+	.clanbite-steam-achievements__title {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+		font-weight: 600;
+	}
+
+	.clanbite-steam-achievements__count {
+		font-weight: 400;
+		font-size: 0.85em;
+		color: var(--clanbite-muted, inherit);
+	}
+
+	.clanbite-steam-achievements__bar {
+		width: 100%;
+		height: 0.4rem;
+		margin: 0.35rem 0;
+		overflow: hidden;
+		border-radius: 999px;
+		background: color-mix(in srgb, currentcolor 12%, transparent);
+		appearance: none;
+		border: 0;
+
+		&::-webkit-progress-bar {
+			background: transparent;
+		}
+
+		&::-webkit-progress-value {
+			background: var(--clanbite-accent, currentcolor);
+		}
+
+		&::-moz-progress-bar {
+			background: var(--clanbite-accent, currentcolor);
+		}
+	}
+
+	.clanbite-steam-achievements__recent,
+	.clanbite-steam-achievements__stats {
+		margin: 0.25em 0 0;
+		font-size: 0.85em;
+		color: var(--clanbite-muted, inherit);
+	}
+}

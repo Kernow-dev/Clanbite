@@ -88,7 +88,10 @@
 	}
 
 	function when( time ) {
-		return time ? new Date( time * 1000 ).toLocaleString() : '—';
+		return time
+			? window.clanbite?.time?.format( time, { context: 'admin' } ) ||
+					new Date( time * 1000 ).toLocaleString()
+			: '—';
 	}
 
 	/**

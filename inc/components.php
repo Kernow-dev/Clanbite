@@ -303,6 +303,42 @@ function clanbite_register_core_components(): void {
 	);
 
 	clanbite_register_component(
+		'player-name',
+		array(
+			'label'       => __( 'Player name', 'clanbite' ),
+			'description' => __( 'What a player is called, as text or as a link to their profile. Every name Clanbite shows comes from here, so one filter changes them all.', 'clanbite' ),
+			'provider'    => 'clanbite',
+			'version'     => '1.0.0',
+			'args'        => array(
+				'user'    => 'A user object or ID (the signed-in person by default).',
+				'context' => 'Where it is shown (feed, forum, notification…); added as the class is-{context} and passed to the filters.',
+				'link'    => 'Link to the profile: true, false, or leave out to link when profiles are on.',
+				'tag'     => 'span (default), strong, div, p, h1-h6 or a.',
+				'class'   => 'Extra CSS classes.',
+			),
+			'render'      => static fn( array $args ): string => clanbite_render_player_name( $args['user'] ?? 0, $args ),
+		)
+	);
+
+	clanbite_register_component(
+		'team-name',
+		array(
+			'label'       => __( 'Team name', 'clanbite' ),
+			'description' => __( 'What a team is called, as text or as a link to its page. Every team name Clanbite shows comes from here, so one filter changes them all.', 'clanbite' ),
+			'provider'    => 'clanbite',
+			'version'     => '1.0.0',
+			'args'        => array(
+				'team'    => 'A team post or its ID.',
+				'context' => 'Where it is shown (feed, match, notification…); added as the class is-{context} and passed to the filters.',
+				'link'    => 'Link to the team page: true, false, or leave out to link.',
+				'tag'     => 'span (default), strong, div, p, h1-h6 or a.',
+				'class'   => 'Extra CSS classes.',
+			),
+			'render'      => static fn( array $args ): string => clanbite_render_team_name( $args['team'] ?? 0, $args ),
+		)
+	);
+
+	clanbite_register_component(
 		'skeleton',
 		array(
 			'label'       => __( 'Skeleton loaders', 'clanbite' ),
@@ -352,6 +388,24 @@ function clanbite_register_core_components(): void {
 			'enqueue'     => static function (): void {
 				wp_enqueue_script( 'clanbite-clipboard' );
 			},
+		)
+	);
+
+	clanbite_register_component(
+		'action-menu',
+		array(
+			'label'       => __( 'Action menu', 'clanbite' ),
+			'description' => __( 'The “⋯” menu on posts, cards and rows.', 'clanbite' ),
+			'provider'    => 'clanbite',
+			'version'     => '1.0.0',
+			'enqueue'     => 'clanbite_enqueue_action_menu',
+			'args'        => array(
+				'items'       => 'List of entries: id, label, enabled, variant, url.',
+				'context'     => 'Where it is shown.',
+				'object_type' => 'What the menu is about.',
+				'object_id'   => 'The ID of that thing.',
+			),
+			'render'      => static fn( array $args ): string => clanbite_render_action_menu( (array) ( $args['items'] ?? array() ), $args ),
 		)
 	);
 
@@ -433,5 +487,8 @@ add_filter( 'debug_information', 'clanbite_components_debug_information' );
  */
 function clanbite_enqueue_browser_hooks(): void {
 	wp_enqueue_script( 'wp-hooks' );
+	// WordPress's own request layer, with one Clanbite middleware on it (the filter `clanbite.api.request`, the actions `clanbite.api.responded` and `.failed`).
+	wp_enqueue_script( 'wp-api-fetch' );
+	wp_enqueue_script( 'clanbite-api' );
 }
 add_action( 'wp_enqueue_scripts', 'clanbite_enqueue_browser_hooks', 1 );

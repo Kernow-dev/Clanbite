@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/invite",
+	"version": "1.0.0",
+	"title": "Invitation",
+	"category": "clanbite",
+	"icon": "groups",
+	"description": "What an invite link is for, with a button to join. It belongs on the invitation page; it prints nothing anywhere else.",
+	"keywords": ["invite", "join", "link"],
+	"textdomain": "clanbite",
+	"supports": {
+		"html": false,
+		"align": false
+	},
+	"editorScript": "file:./index.js",
+	"style": ["file:./style-index.css", "clanbite-buttons", "clanbite-tokens"],
+	"render": "file:./render.php"
+}

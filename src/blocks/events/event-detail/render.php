@@ -97,18 +97,19 @@ $country  = (string) get_post_meta( $event_id, 'clanbite_event_country', true );
 $start_label = '';
 if ( $starts ) {
 	$ts          = strtotime( $starts . ' UTC' );
-	$start_label = $ts ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $ts ) : '';
+	$start_label = $ts ? clanbite_format_time( $ts, array( 'context' => 'event' ) ) : '';
 }
 $end_label = '';
 if ( $ends ) {
 	$ts        = strtotime( $ends . ' UTC' );
-	$end_label = $ts ? wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $ts ) : '';
+	$end_label = $ts ? clanbite_format_time( $ts, array( 'context' => 'event' ) ) : '';
 }
 
 $wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-event-detail' ), $block );
 
 ob_start();
 ?>
+<?php clanbite_enqueue_confirm(); ?>
 <?php clanbite_echo_block_fragment_html( '<div ' . trim( (string) $wrapper ) . '>' ); ?>
 	<?php if ( Event_Post_Type::SCOPE_PLAYER === $scope_ev ) : ?>
 		<?php
@@ -131,7 +132,7 @@ ob_start();
 	<p class="clanbite-event-detail__host">
 		<?php
 		/* translators: %s: the player who hosts the event. */
-		echo esc_html( sprintf( __( 'Hosted by %s', 'clanbite' ), $host->display_name ) );
+		echo esc_html( sprintf( __( 'Hosted by %s', 'clanbite' ), clanbite_get_player_name( $host, array( 'context' => 'event' ) ) ) );
 		if ( Event_Permissions::user_can_manage_event( $event_id, $viewer_id ) && isset( $privacy_l[ $privacy ] ) ) {
 			echo ' · ';
 			/* translators: %s: who can see the event: Anyone, Friends or Only me. */

@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**498 PHP hooks and 80 JavaScript hooks**.
+**579 PHP hooks and 94 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -14,13 +14,13 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Avatars](#avatars) (43)
 - [Events](#events) (24)
 - [Extensions](#extensions) (27)
-- [General](#general) (88)
+- [General](#general) (152)
 - [Matches](#matches) (66)
 - [Notifications](#notifications) (21)
-- [Players](#players) (101)
+- [Players](#players) (108)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
-- [Teams](#teams) (103)
-- [JavaScript hooks](#javascript-hooks) (80)
+- [Teams](#teams) (113)
+- [JavaScript hooks](#javascript-hooks) (94)
 
 ## Admin
 
@@ -78,7 +78,7 @@ Filter: `clanbite_admin_rest_manage_capability` — primitive capability require
 | --- | --- | --- |
 | `$capability` | `string` | Default `manage_options`. |
 
-*Also fired in:* `inc/extensions/matches/class-games.php`, `inc/extensions/matches/class-match-events-rest.php`
+*Also fired in:* `inc/extensions/matches/class-games.php`, `inc/extensions/matches/class-match-events-rest.php`, `inc/steam/class-steam-admin-screen.php`
 
 #### `clanbite_admin_rest_settings_registry`
 
@@ -1005,7 +1005,7 @@ Filter slugs treated as shipped with the core Clanbite plugin (not separate firs
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `$slugs` | `list<string>` | Default: `clanbite_players`, `clanbite_notifications`, `clanbite_teams`, `clanbite_matches`, `clanbite_events`. |
+| `$slugs` | `list<string>` | Default: `clanbite_players`, `clanbite_notifications`, `clanbite_teams`, `clanbite_matches`, `clanbite_events`, `clanbite_steam`. |
 
 #### `clanbite_extension_block_directories`
 
@@ -1345,6 +1345,43 @@ in the same category using slug `clanbite` via `Abilities_Api::CATEGORY`.
 
 _No arguments._
 
+#### `clanbite_action_menu_html`
+
+*Filter* · `inc/action-menu.php`
+
+Filters the finished markup of an action menu.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$html` | `string` | The menu. |
+| `$items` | `list<array<string, mixed>>` | Its items. |
+| `$args` | `array<string, mixed>` | How it was asked for. |
+
+**Since:** 1.15.0
+
+#### `clanbite_action_menu_items`
+
+*Filter* · `inc/action-menu.php`
+
+Filters the items of an action menu, for every menu on the site.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$items` | `array<int, array<string, mixed>>` | Items (`id`, `label`, `enabled`, `variant`, `url`). |
+| `$context` | `string` | Where the menu is shown. |
+| `$object_type` | `string` | What it is about. |
+| `$object_id` | `int` | The ID of that thing. |
+
+**Since:** 1.15.0
+
+#### `clanbite_action_menu_items_{context}`
+
+*Filter* · `inc/action-menu.php`
+
+This filter is documented in inc/action-menu.php
+
+_No arguments._
+
 #### `clanbite_addon_disabled`
 
 *Action* · `inc/compat/class-compat-monitor.php`
@@ -1384,6 +1421,21 @@ Fires after an add-on that was switched off came back because it is compatible a
 | `$file` | `string` | Plugin file. |
 
 **Since:** 1.6.0
+
+#### `clanbite_allowed_html`
+
+*Filter* · `inc/clanbite-block-render-escape.php`
+
+Filters the HTML Clanbite allows in one place. The one filter to extend what a Clanbite output may contain.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$allowed` | `array<string, array<string, bool>>` | Tag => attributes map. |
+| `$context` | `string` | `fragment`, `affix`, `list`, `notification`, `card` or `forum_post`. |
+
+**Since:** 1.15.0
+
+*Also fired in:* `inc/extensions/notifications/functions.php`, `inc/functions-block-text.php`, `inc/lists/render.php`
 
 #### `clanbite_avatar_image_quality`
 
@@ -1579,6 +1631,75 @@ Fires when a block preview starts rendering. Plugins can add their own demo-data
 
 _No arguments._
 
+#### `clanbite_empty_state_html`
+
+*Filter* · `inc/functions-empty-state.php`
+
+Filters the markup of an empty-list message.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$html` | `string` | Escaped markup. |
+| `$message` | `string` | What it says (after the text filters). |
+| `$args` | `array<string, mixed>` | `context`, `tag`, `class`, `attrs`, `action`. |
+
+**Since:** 1.15.0
+
+#### `clanbite_empty_state_text`
+
+*Filter* · `inc/functions-empty-state.php`
+
+Filters the wording of an empty-list message, everywhere Clanbite shows one.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$message` | `string` | What it says. |
+| `$args` | `array<string, mixed>` | `context`, `tag`, `class`, `attrs`, `action`. |
+
+**Since:** 1.15.0
+
+#### `clanbite_empty_state_text_{context}`
+
+*Filter* · `inc/functions-empty-state.php`
+
+Filters the wording of an empty-list message in one place. The dynamic part is the context.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$message` | `string` | What it says. |
+| `$args` | `array<string, mixed>` | `context`, `tag`, `class`, `attrs`, `action`. |
+
+**Since:** 1.15.0
+
+#### `clanbite_entity_media_saved`
+
+*Action* · `inc/class-entity-media.php`
+
+Fires after an entity's avatar or cover has been saved from the shared editor.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$type` | `string` | Kind slug (`team`, `group`, …). |
+| `$id` | `int` | Entity post ID. |
+| `$actor` | `int` | Person who saved. |
+
+**Since:** 1.15.0
+
+#### `clanbite_entity_media_types`
+
+*Filter* · `inc/class-entity-media.php`
+
+Filters the kinds of entity that use the shared avatar and cover editor.
+
+Each entry: `post_type`, `avatar_key` and `cover_key` (post meta holding the attachment IDs), `subdir` (a path under uploads
+with one `%d` for the entity ID) and `label` (a lowercase noun, used in the editor's wording).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$types` | `array<string, array<string, string>>` | Kinds keyed by slug (`team` is built in). |
+
+**Since:** 1.15.0
+
 #### `clanbite_human_time_ago`
 
 *Filter* · `inc/functions-time.php`
@@ -1619,6 +1740,109 @@ Raise it on a server with plenty of memory. Larger pictures are resized by the u
 | `$pixels` | `int` | Default 25,000,000, for example 5,000 by 5,000. |
 
 **Since:** 1.10.0
+
+#### `clanbite_invite_accepted`
+
+*Action* · `inc/invites/class-invites-service.php`
+
+Fires when someone joined through an invite link, once per person and team or group. Points and Awards listen to it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$link_id` | `int` | The link they used. |
+| `$invitee_id` | `int` | The person who joined. |
+| `$inviter_id` | `int` | The person who made the link. |
+| `$target_type` | `string` | What they joined (`team`, `group`). |
+| `$object_id` | `int` | The team or group. |
+
+**Since:** 1.15.0
+
+#### `clanbite_invite_expiry_choices`
+
+*Filter* · `inc/invites/functions.php`
+
+Filters how long an invite link can last (key => label and seconds; 0 seconds means never).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$choices` | `array<string, array{label: string, seconds: int}>` | The choices. |
+
+**Since:** 1.15.0
+
+#### `clanbite_invite_link_created`
+
+*Action* · `inc/invites/class-invites-service.php`
+
+Fires after an invite link was made.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$link` | `object` | Link row (`id`, `code`, `target_type`, `object_id`, `creator_id`, `expires_at`, `max_uses`). |
+
+**Since:** 1.15.0
+
+#### `clanbite_invite_link_revoked`
+
+*Action* · `inc/invites/class-invites-service.php`
+
+Fires after an invite link was taken away.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$link` | `object` | Link row. |
+| `$user_id` | `int` | Person who removed it. |
+
+**Since:** 1.15.0
+
+#### `clanbite_invite_max_active_links`
+
+*Filter* · `inc/invites/class-invites-service.php`
+
+Filters how many working invite links one team or group may have at a time.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Default 25. |
+| `$type` | `string` | Target type. |
+| `$object_id` | `int` | What people are invited to. |
+
+**Since:** 1.15.0
+
+#### `clanbite_invite_redeem_rate_limit`
+
+*Filter* · `inc/invites/class-invites-service.php`
+
+Filters how many invitations one person may try to accept in ten minutes.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Default 15. |
+
+**Since:** 1.15.0
+
+#### `clanbite_invite_use_choices`
+
+*Filter* · `inc/invites/functions.php`
+
+Filters how many people one invite link can bring in (number => label; 0 means no limit).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$choices` | `array<int, string>` | The choices. |
+
+**Since:** 1.15.0
+
+#### `clanbite_invite_view_rate_limit`
+
+*Filter* · `inc/invites/class-invites-landing.php`
+
+Filters how many times one visitor may open invitation pages in ten minutes (this is what stops someone trying codes at random).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Default 60. |
+
+**Since:** 1.15.0
 
 #### `clanbite_legacy_addon_constraint`
 
@@ -1873,6 +2097,44 @@ Runs while translations load, so do not call translation functions inside it.
 
 **Since:** 1.10.0
 
+#### `clanbite_number_text`
+
+*Filter* · `inc/functions-number.php`
+
+Filters a number as Clanbite shows it, everywhere.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$text` | `string` | The text, for example `1,234`. |
+| `$number` | `float` | The number. |
+| `$args` | `array<string, mixed>` | `decimals`, `context`. |
+
+**Since:** 1.15.0
+
+#### `clanbite_number_text_{context}`
+
+*Filter* · `inc/functions-number.php`
+
+Filters a number in one place. The dynamic part is the context.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$text` | `string` | The text. |
+| `$number` | `float` | The number. |
+| `$args` | `array<string, mixed>` | `decimals`, `context`. |
+
+**Since:** 1.15.0
+
+#### `clanbite_player_media_editor_config`
+
+*Filter* · `inc/class-entity-media.php`
+
+This filter is documented in inc/extensions/players/class-extension-players.php
+
+_No arguments._
+
+*Also fired in:* `inc/extensions/players/class-extension-players.php`
+
 #### `clanbite_player_page_title`
 
 *Filter* · `inc/Front_Seo.php`
@@ -1978,6 +2240,16 @@ _No arguments._
 
 **Since:** 1.6.3
 
+#### `clanbite_register_invite_targets`
+
+*Action* · `inc/invites/functions.php`
+
+Fires once so core and extensions can register what people can be invited to with `clanbite_register_invite_target()`.
+
+_No arguments._
+
+**Since:** 1.15.0
+
 #### `clanbite_register_list_sources`
 
 *Action* · `inc/lists/functions.php`
@@ -2006,6 +2278,46 @@ A transport adapter calls `clanbite_register_realtime_transport()` here; an add-
 for the channels it publishes on.
 
 _No arguments._
+
+#### `clanbite_register_report_targets`
+
+*Action* · `inc/reports/functions.php`
+
+Fires once so core and extensions can register what members may report with `clanbite_register_report_target()`.
+
+_No arguments._
+
+**Since:** 1.15.0
+
+#### `clanbite_register_reward_events`
+
+*Action* · `inc/rewards/class-rewards.php`
+
+Fires once when reward events are collected. Register yours with `clanbite_register_reward_event()`.
+
+_No arguments._
+
+**Since:** 1.15.0
+
+#### `clanbite_register_settings_screens`
+
+*Action* · `inc/settings-screens/functions.php`
+
+Fires once so core and extensions can register settings screens with `clanbite_register_settings_screen()`.
+
+_No arguments._
+
+**Since:** 1.15.0
+
+#### `clanbite_register_settings_sections`
+
+*Action* · `inc/settings-screens/functions.php`
+
+Fires once so core and extensions can add sections to any settings screen with `clanbite_register_settings_section()`.
+
+_No arguments._
+
+**Since:** 1.15.0
 
 #### `clanbite_register_skeletons`
 
@@ -2040,6 +2352,164 @@ Fires before Clanbite echoes template markup through `do_blocks()`.
 | --- | --- | --- |
 | `$markup_file` | `string` | Absolute path to the template source file. |
 | `$markup` | `string` | Markup after `clanbite_block_markup_before_do_blocks`. |
+
+#### `clanbite_report_actions`
+
+*Filter* · `inc/reports/class-reports-service.php`
+
+Filters the extra actions a moderator has on one report.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$actions` | `array<string, array<string, mixed>>` | Action ID => definition. |
+| `$report` | `object` | Report row. |
+| `$user_id` | `int` | The moderator. |
+
+**Since:** 1.15.0
+
+#### `clanbite_report_button_target`
+
+*Filter* · `src/blocks/core/report-button/render.php`
+
+Filters what the Report button block reports on this page. Return the type and ID of any registered report target (see `clanbite_register_report_target()`), for a page that is about something other than a team or a player.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$resolved` | `array{0: string, 1: int}` | Target type and ID (empty type and 0 when the page is about neither). |
+| `$attributes` | `array` | Block attributes. |
+| `$block` | `WP_Block` | Block instance. |
+
+#### `clanbite_report_button_visible`
+
+*Filter* · `inc/reports/class-reports-button.php`
+
+Filters whether to show the Report button to this viewer for this content.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$show` | `bool` | Default true. |
+| `$type` | `string` | Target type. |
+| `$id` | `int` | What would be reported. |
+| `$viewer` | `int` | Person looking. |
+
+**Since:** 1.15.0
+
+#### `clanbite_report_can_submit`
+
+*Filter* · `inc/reports/class-reports-service.php`
+
+Filters whether a person may submit a report (a ban from reporting, a rate limit). Return a WP_Error to refuse.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$allowed` | `true\|WP_Error` | True to allow. |
+| `$reporter_id` | `int` | Who is reporting. |
+| `$type` | `string` | Target type. |
+| `$target_id` | `int` | What is reported. |
+
+**Since:** 1.15.0
+
+#### `clanbite_report_created`
+
+*Action* · `inc/reports/class-reports-service.php`
+
+Fires when someone reports something.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$report_id` | `int` | The new report. |
+| `$reporter_id` | `int` | Who reported it. |
+| `$type` | `string` | Target type. |
+| `$target_id` | `int` | What was reported. |
+
+**Since:** 1.15.0
+
+#### `clanbite_report_handled`
+
+*Action* · `inc/reports/class-reports-service.php`
+
+Fires after a report was handled.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$report_id` | `int` | The report. |
+| `$status` | `string` | `ignored` or `resolved`. |
+| `$handler` | `int` | The moderator. |
+| `$actions` | `string[]` | The extra actions that were run. |
+| `$response` | `string` | What the moderator told the reporter (may be empty). |
+
+**Since:** 1.15.0
+
+#### `clanbite_reports_manages_all`
+
+*Filter* · `inc/reports/class-reports-service.php`
+
+Filters whether a person handles every report on the site, whatever it is about. Default: administrators.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$manages` | `bool` | Whether the person manages all reports. |
+| `$user_id` | `int` | Person. |
+
+**Since:** 1.15.0
+
+#### `clanbite_reports_rate_limit`
+
+*Filter* · `inc/reports/class-reports-service.php`
+
+Filters how many reports one person may make per hour.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Reports per hour (default 20). |
+
+**Since:** 1.15.0
+
+#### `clanbite_reward_event`
+
+*Action* · `inc/rewards/class-rewards.php`
+
+Fires when something rewardable happened, once per real-world event.
+
+Clanbite Points listens to pay `player` events and Clanbite Awards to count them for any scope; add your own listener to react
+as well (a leaderboard, a log). The matching action `clanbite_reward_event_{key}` fires right after with the first argument removed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$key` | `string` | Event key. |
+| `$subject_id` | `int` | Who or what earned it (user, team, group …, depending on `$scope`). |
+| `$scope` | `string` | `player`, `team`, `group` or a scope an add-on registered. |
+| `$context` | `array<string, mixed>` | `scope`, `amount`, `ref` (empty when the event is not once-only) and `args` (the hook's arguments). |
+
+**Since:** 1.15.0
+
+#### `clanbite_reward_event_`
+
+*Action* · `inc/rewards/class-rewards.php`
+
+Fires for one specific reward event; see `clanbite_reward_event`.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$subject_id` | `int` | Who or what earned it. |
+| `$scope` | `string` | Scope of the subject. |
+| `$context` | `array<string, mixed>` | `scope`, `amount`, `ref` and `args`. |
+
+**Since:** 1.15.0
+
+#### `clanbite_reward_events`
+
+*Filter* · `inc/rewards/class-rewards.php`
+
+Filters the registered reward events.
+
+Prefer `clanbite_register_reward_event()`; use this filter to remove or adjust an event another plugin registered.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$events` | `array<string, array<string, mixed>>` | Events by key. |
+
+**Since:** 1.15.0
 
 #### `clanbite_seo_archive_description`
 
@@ -2137,6 +2607,89 @@ Extra JSON-LD @graph nodes for a team profile.
 | --- | --- | --- |
 | `$extra_graph` | `array<int, array<string, mixed>>` | Nodes. |
 | `$team_id` | `int` | Team post ID. |
+
+#### `clanbite_settings_after_section`
+
+*Action* · `inc/settings-screens/class-renderer.php`
+
+Fires after a section's contents.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$screen` | `string` | Screen ID. |
+| `$section` | `string` | Section ID. |
+| `$object_id` | `int` | What the settings are about. |
+
+**Since:** 1.15.0
+
+#### `clanbite_settings_before_section`
+
+*Action* · `inc/settings-screens/class-renderer.php`
+
+Fires before a section's contents.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$screen` | `string` | Screen ID. |
+| `$section` | `string` | Section ID. |
+| `$object_id` | `int` | What the settings are about. |
+
+**Since:** 1.15.0
+
+#### `clanbite_settings_can_save`
+
+*Filter* · `inc/settings-screens/class-save.php`
+
+Filters whether a section may be saved right now. Return a WP_Error to refuse (a locked team, a rate limit).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$allowed` | `true\|WP_Error` | True to allow. |
+| `$screen` | `string` | Screen ID. |
+| `$section` | `string` | Section ID. |
+| `$object_id` | `int` | What the settings are about. |
+| `$user_id` | `int` | Person saving. |
+
+**Since:** 1.15.0
+
+#### `clanbite_settings_section_saved`
+
+*Action* · `inc/settings-screens/class-save.php`
+
+Fires after a section was saved.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$screen` | `string` | Screen ID. |
+| `$section` | `string` | Section ID. |
+| `$object_id` | `int` | What the settings are about. |
+| `$result` | `array<string, mixed>` | What the save callback returned (`message`, `reload`). |
+| `$user_id` | `int` | Person who saved. |
+
+**Since:** 1.15.0
+
+#### `clanbite_settings_sections`
+
+*Filter* · `inc/settings-screens/functions.php`
+
+Filters every section of every settings screen: add, remove or reorder. Prefer `clanbite_register_settings_section()` to add one.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$sections` | `array<string, array<string, mixed>>` | Section ID => definition. |
+| `$screen` | `string` | Screen ID. |
+| `$object_id` | `int` | What the settings are about. |
+| `$user_id` | `int` | Person looking. |
+
+**Since:** 1.15.0
+
+#### `clanbite_settings_sections_{screen}`
+
+*Filter* · `inc/settings-screens/functions.php`
+
+This filter is documented in inc/settings-screens/functions.php
+
+_No arguments._
 
 #### `clanbite_single_main_landmark`
 
@@ -2246,6 +2799,256 @@ Filters a community number.
 | `$stat_args` | `array<string, mixed>` | The stat's extra settings. |
 
 **Since:** 1.10.0
+
+#### `clanbite_steam_achievement_unlocked`
+
+*Action* · `inc/steam/class-steam-sync.php`
+
+Fires when a member unlocks an achievement that was not there at the previous sync (not for the first sync).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user_id` | `int` | Member. |
+| `$appid` | `int` | Steam app ID. |
+| `$name` | `string` | Steam's name for the achievement. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_avatar_hosts`
+
+*Filter* · `inc/steam/class-steam-avatar-import.php`
+
+Filters which hosts a Steam avatar may be downloaded from (regular expressions matched against the whole host name).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$patterns` | `array<int, string>` | Host patterns. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_ban_detected`
+
+*Action* · `inc/steam/class-steam-sync.php`
+
+Fires the first time a member's Steam account is seen with a VAC or game ban. Staff only: never show it publicly.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user_id` | `int` | Member. |
+| `$bans` | `array<string, mixed>` | Steam's ban record. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_before_redirect`
+
+*Action* · `inc/steam/class-steam-flow.php`
+
+Fires just before the sign-in flow sends the visitor elsewhere.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$url` | `string` | Destination. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_can_see`
+
+*Filter* · `inc/steam/class-steam-visibility.php`
+
+Filters whether a viewer may see a kind of a member's Steam information.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$allowed` | `bool` | Whether the member's own choice allows it. |
+| `$user_id` | `int` | Member whose information it is. |
+| `$kind` | `string` | `games`, `playtime`, `achievements`, `status` or `friends`. |
+| `$viewer_id` | `int` | Person looking (0 when signed out). |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_connected`
+
+*Filter* · `inc/extensions/steam/functions.php`
+
+Filters whether Clanbite may contact Steam.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$connected` | `bool` | Whether the extension is installed and the owner ticked "Connect to Steam". |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_extension_active`
+
+*Filter* · `inc/extensions/steam/functions.php`
+
+Filters whether the Steam extension is considered active.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$active` | `bool` | True when `clanbite_steam` is in the installed-extensions option. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_game`
+
+*Filter* · `inc/steam/class-steam-library.php`
+
+Filters a Steam game as shown on the site, after it was matched to a game page and its picture chosen.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$game` | `array<string, mixed>` | `appid`, `name`, `url`, `image`, `matched`, `steam_image`. |
+| `$page` | `array<string, mixed>\|null` | The matching game page, or null. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_image_url`
+
+*Filter* · `inc/steam/class-steam-library.php`
+
+Filters the address of Steam's picture for a game, which is only used when the owner chose "Steam's picture" for games without one of their own.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$url` | `string` | Address. |
+| `$appid` | `int` | Steam app ID. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_linked`
+
+*Action* · `inc/steam/class-steam-accounts.php`
+
+Fires when a member links a Steam account (also when one registers through Steam).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user_id` | `int` | Member. |
+| `$steam_id` | `string` | 64-bit Steam ID. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_playtime_milestone`
+
+*Action* · `inc/steam/class-steam-sync.php`
+
+Fires when a member's total Steam playtime passes 10, 50, 100, 250, 500, 1,000, 2,500, 5,000 or 10,000 hours.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user_id` | `int` | Member. |
+| `$step` | `int` | The milestone, in hours. |
+| `$hours` | `int` | Total hours now. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_rate_limit`
+
+*Filter* · `inc/steam/class-steam-flow.php`
+
+Filters how many times a visitor may start a Steam sign-in per hour.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Starts per hour (default 30). |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_registered`
+
+*Action* · `inc/steam/class-steam-accounts.php`
+
+Fires after a member was created by signing in with Steam, before they are signed in.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user_id` | `int` | New member. |
+| `$steam_id` | `string` | 64-bit Steam ID. |
+| `$summary` | `array<string, mixed>\|null` | Steam's profile summary, when it could be fetched. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_registration_open`
+
+*Filter* · `inc/steam/class-steam-accounts.php`
+
+Filters whether a new visitor may create an account by signing in with Steam.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$open` | `bool` | Whether registration is open under the Steam setting. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_synced`
+
+*Action* · `inc/steam/class-steam-sync.php`
+
+Fires after a member's Steam data was refreshed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user_id` | `int` | Member. |
+| `$profile` | `array<string, mixed>` | What is stored about the member's Steam profile. |
+| `$full` | `bool` | Whether games and achievements were refreshed. |
+
+**Since:** 1.15.0
+
+#### `clanbite_steam_unlinked`
+
+*Action* · `inc/steam/class-steam-accounts.php`
+
+Fires after a member's Steam account was unlinked and its stored data deleted.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user_id` | `int` | Member. |
+| `$steam_id` | `string` | The Steam ID that was linked. |
+
+**Since:** 1.15.0
+
+#### `clanbite_time_html`
+
+*Filter* · `inc/functions-time.php`
+
+Filters a `<time>` element Clanbite prints.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$html` | `string` | Escaped markup. |
+| `$ts` | `int` | Unix timestamp of the moment. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
+
+#### `clanbite_time_text`
+
+*Filter* · `inc/functions-time.php`
+
+Filters a date or time as Clanbite shows it, everywhere.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$text` | `string` | The text. |
+| `$ts` | `int` | Unix timestamp of the moment. |
+| `$args` | `array<string, mixed>` | `type`, `format`, `context`, `gmt`, `now`. |
+
+**Since:** 1.15.0
+
+#### `clanbite_time_text_{context}`
+
+*Filter* · `inc/functions-time.php`
+
+Filters a date or time in one place. The dynamic part is the context.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$text` | `string` | The text. |
+| `$ts` | `int` | Unix timestamp of the moment. |
+| `$args` | `array<string, mixed>` | `type`, `format`, `context`, `gmt`, `now`. |
+
+**Since:** 1.15.0
 
 #### `clanbite_titled_blocks`
 
@@ -2412,6 +3215,42 @@ Each entry is either a single normalized token (letters only) or a space-separat
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$merged` | `array<int, string>` | Merged list. |
+
+#### `login_redirect`
+
+*Filter* · `inc/steam/class-steam-flow.php`
+
+WordPress's own filter for where a member goes after signing in; Clanbite's "after sign-in" setting hooks it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$target` | `string` | Where to go. |
+| `$redirect` | `string` | Where the visitor asked to go, if anywhere. |
+| `$user` | `\WP_User\|\WP_Error` | The member. |
+
+#### `wp_authenticate_user`
+
+*Filter* · `inc/steam/class-steam-accounts.php`
+
+WordPress's own filter for refusing a member at sign-in, applied here exactly as for a password sign-in.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user` | `\WP_User\|\WP_Error` | The member, or an error to refuse them. |
+| `$password` | `string` | No password is involved with Steam, so this is empty. |
+
+**Since:** 1.15.0
+
+#### `wp_login`
+
+*Action* · `inc/steam/class-steam-accounts.php`
+
+WordPress's own sign-in action, fired here so Points, Awards and memberships see a normal sign-in.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user_login` | `string` | Username. |
+| `$user` | `\WP_User` | The member. |
 
 ## Matches
 
@@ -3519,6 +4358,19 @@ Fires after the fields on the Account Info settings panel.
 | `$user_id` | `int` | Profile owner user ID. |
 | `$user` | `\WP_User` | Profile owner. |
 
+#### `clanbite_after_player_name`
+
+*Action* · `inc/player-name.php`
+
+Fires after a player's name (print a badge, rank or tag beside it).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user` | `\WP_User` | Player. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
+
 #### `clanbite_after_profile_info_fields`
 
 *Action* · `inc/extensions/players/class-extension-players.php`
@@ -3550,6 +4402,19 @@ Fires before the fields on the Account Info settings panel.
 | --- | --- | --- |
 | `$user_id` | `int` | Profile owner user ID. |
 | `$user` | `\WP_User` | Profile owner. |
+
+#### `clanbite_before_player_name`
+
+*Action* · `inc/player-name.php`
+
+Fires before a player's name (print something that belongs in front of it, such as a clan tag).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$user` | `\WP_User` | Player. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
 
 #### `clanbite_before_profile_avatar_fields`
 
@@ -3663,6 +4528,8 @@ Fires after the player successfully uploads a new profile avatar attachment.
 | `$user_id` | `int` | Profile owner user ID. |
 | `$attachment_id` | `int` | New attachment ID. |
 
+*Also fired in:* `inc/steam/class-steam-avatar-import.php`
+
 #### `clanbite_player_cover_removed`
 
 *Action* · `inc/extensions/players/class-player-media.php`
@@ -3699,18 +4566,92 @@ Filters the @ handle string for the Player @ handle block.
 | `$nicename` | `string` | Nicename without @. |
 | `$block` | `WP_Block` | Block instance. |
 
-#### `clanbite_player_media_editor_config`
+#### `clanbite_player_name`
 
-*Filter* · `inc/extensions/players/class-extension-players.php`
+*Filter* · `inc/player-name.php`
 
-Filters the data the avatar and cover editor popup works with (image addresses, positions, defaults and wording).
+Filters what a player is called, everywhere Clanbite shows or sends a name.
+
+Return plain text (it is escaped where it is printed). Use `$args['context']` to change a name only in some places and
+`$args['viewer_id']` to change it for some viewers.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `$config` | `array<string, mixed>` | Editor configuration (`state`, `defaultAvatar`, `defaultCover`, `maxZoom`, `i18n`). |
-| `$user_id` | `int` | Player. |
+| `$name` | `string` | Name. |
+| `$user_id` | `int` | Player (user) ID. |
+| `$args` | `array<string, mixed>` | `context`, `viewer_id`, `fallback`. |
+| `$user` | `\WP_User` | Player. |
 
-**Since:** 1.6.3
+**Since:** 1.15.0
+
+#### `clanbite_player_name_args`
+
+*Filter* · `inc/player-name.php`
+
+Filters the arguments of a player name before it is built.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
+
+#### `clanbite_player_name_classes`
+
+*Filter* · `inc/player-name.php`
+
+Filters the CSS classes of a player name.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$classes` | `array<int, string>` | Classes. |
+| `$args` | `array<string, mixed>` | Arguments. |
+| `$user` | `\WP_User` | Player. |
+
+**Since:** 1.15.0
+
+#### `clanbite_player_name_html`
+
+*Filter* · `inc/player-name.php`
+
+Filters a player name's markup.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$html` | `string` | Escaped markup. |
+| `$user` | `\WP_User` | Player. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
+
+#### `clanbite_player_name_html_{context}`
+
+*Filter* · `inc/player-name.php`
+
+Filters a player name's markup in one place. The dynamic part is the context.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$html` | `string` | Escaped markup. |
+| `$user` | `\WP_User` | Player. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
+
+#### `clanbite_player_name_{context}`
+
+*Filter* · `inc/player-name.php`
+
+Filters what a player is called in one place. The dynamic part is the context (`feed`, `forum`, `notification`…).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$name` | `string` | Name. |
+| `$user_id` | `int` | Player (user) ID. |
+| `$args` | `array<string, mixed>` | `context`, `viewer_id`, `fallback`. |
+| `$user` | `\WP_User` | Player. |
+
+**Since:** 1.15.0
 
 #### `clanbite_player_profile_home_label`
 
@@ -3804,15 +4745,17 @@ Keys include `ajax_url`, `nonce`, `rest_url`, `rest_nonce` and, on the settings 
 | --- | --- | --- |
 | `$config` | `array<string, mixed>` | Localized configuration. |
 
-#### `clanbite_player_settings_panel_{nav_sub_item}`
+#### `clanbite_player_settings_panel_{id}`
 
-*Action* · `src/blocks/players/player-settings/render.php`
+*Action* · `inc/extensions/players/class-player-settings-screen.php`
 
 Renders the content of one player settings sub-panel.
 
 The dynamic portion is the sub-navigation slug (for example `profile-info`, `account-info`).
 
 _No arguments._
+
+**Since:** 1.15.0
 
 #### `clanbite_player_settings_success_data`
 
@@ -4288,13 +5231,13 @@ Filters the zoom of a player's cover image.
 
 #### `clanbite_players_get_display_name`
 
-*Filter* · `inc/extensions/players/functions.php`
+*Filter* · `inc/player-name.php`
 
-Allows filtering of the players display name, this can be bypassed by setting $suppress_filters param to true.
+Filters a player's display name. Older name; kept so existing code keeps working. Prefer `clanbite_player_name`.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `$display_name` | `string` | Display name. |
+| `$display_name` | `string` | Name. |
 | `$player_id` | `int` | Player (user) ID. |
 | `$player` | `\WP_User` | Player user object. |
 
@@ -4493,19 +5436,15 @@ Add entries keyed by slug, each with `label` and `description`.
 | --- | --- | --- |
 | `$items` | `array<string, array<string, string>>` | Navigation items. |
 
-*Also fired in:* `src/blocks/players/player-settings/render.php`
+*Also fired in:* `inc/extensions/players/class-player-settings-screen.php`
 
-#### `clanbite_players_settings_nav_{nav_item}_sub_items`
+#### `clanbite_players_settings_nav_{group}_sub_items`
 
-*Filter* · `src/blocks/players/player-settings/render.php`
+*Filter* · `inc/extensions/players/class-player-settings-screen.php`
 
-Filters the sub-navigation of one player settings section while rendering the settings block.
+This filter is documented in src/blocks/players/player-settings/render.php
 
-The dynamic portion is the top-level navigation slug.
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `$items` | `array<string, array<string, string>>` | Sub-navigation items keyed by slug (`label`, `description`). |
+_No arguments._
 
 #### `clanbite_players_settings_nav_{nav}_sub_items`
 
@@ -4876,6 +5815,19 @@ Fires after the create-team form markup.
 
 _No arguments._
 
+#### `clanbite_after_team_name`
+
+*Action* · `inc/team-name.php`
+
+Fires after a team's name (print a badge or rank beside it).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$post` | `\WP_Post` | The team. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
+
 #### `clanbite_before_team_create_form`
 
 *Action* · `src/blocks/teams/team-create-form/render.php`
@@ -4895,6 +5847,19 @@ Fires before a team invite notification is sent.
 | `$team_id` | `int` | Team ID. |
 | `$user_id` | `int` | User being invited. |
 | `$inviter_id` | `int` | User sending the invite. |
+
+#### `clanbite_before_team_name`
+
+*Action* · `inc/team-name.php`
+
+Fires before a team's name (print a tag or badge that belongs in front of it).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$post` | `\WP_Post` | The team. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
 
 #### `clanbite_can_user_join_team`
 
@@ -5240,6 +6205,20 @@ Fires after a pending team challenge is declined by an authorised team represent
 | `$challenged_team_id` | `int` | Challenged team ID. |
 | `$user_id` | `int` | Acting user ID. |
 
+#### `clanbite_team_challenge_guest_allowed`
+
+*Filter* · `inc/extensions/teams/class-team-challenges.php`
+
+Filters whether a signed-out visitor may challenge a team. Return false to turn guest challenges off for a team or the whole site, or to refuse a request your spam check rejects (honeypot, captcha, reputation). Logged-in people are never checked here.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$allowed` | `bool` | Whether the guest may continue (default true). |
+| `$team_id` | `int` | Team being challenged. |
+| `$request` | `WP_REST_Request` | The request, for the spam check to read. |
+
+**Since:** 1.15.0
+
 #### `clanbite_team_challenge_notify_user_ids`
 
 *Filter* · `inc/extensions/teams/class-team-challenges.php`
@@ -5519,13 +6498,9 @@ Fires after a manage form section’s inner markup.
 
 *Action* · `inc/extensions/teams/class-extension-teams.php`
 
-Fires after the manage form has populated the team entity and before it is saved.
+This action is documented in this file (`clanbite_team_manage_before_save`).
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `$team_id` | `int` | Team post ID. |
-| `$team_entity` | `Team` | Mutable team entity. |
-| `$extension` | `Teams` | Teams extension instance. |
+_No arguments._
 
 #### `clanbite_team_manage_can_add_member_directly`
 
@@ -5546,18 +6521,7 @@ Filters whether the manage screen may add someone who is not yet on the roster, 
 
 *Action* · `inc/extensions/teams/class-extension-teams.php`
 
-Fires after the team manage form closes.
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `$team_id` | `int` | Team post ID. |
-| `$extension` | `Teams` | Teams extension instance. |
-
-#### `clanbite_team_manage_form_after_sections`
-
-*Action* · `inc/extensions/teams/class-extension-teams.php`
-
-Fires after all default/filtered sections, before navigation and submit.
+Fires after the team manage screen.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -5593,7 +6557,7 @@ Add, remove, or reorder sections. Third-party sections should use a unique strin
 
 *Filter* · `inc/extensions/teams/class-extension-teams.php`
 
-Filter tab definitions for the manage form (order and labels).
+Filter tab definitions for the team settings (order and labels).
 
 Each item: `id` (section id), `title`, `description` (optional).
 
@@ -5619,14 +6583,19 @@ Filters whether the delete-team form is shown on the front-end management screen
 
 *Filter* · `inc/extensions/teams/class-extension-teams.php`
 
-Filters whether a section of the front-end team management screen is rendered.
+This filter is documented in inc/extensions/teams/class-extension-teams.php
+
+_No arguments._
+
+#### `clanbite_team_manage_tab_descriptions`
+
+*Filter* · `inc/extensions/teams/class-extension-teams.php`
+
+Filters the short description under each tab of the team manage form.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `$render` | `bool` | Whether to render the section (default true). |
-| `$section_id` | `string` | Section identifier. |
-| `$team_id` | `int` | Team post ID. |
-| `$extension` | `\Kernowdev\Clanbite\Extensions\Teams` | Teams extension. |
+| `$descriptions` | `array<string, string>` | Section key => description. |
 
 #### `clanbite_team_manage_url`
 
@@ -5676,6 +6645,66 @@ Filter resolved team roster map.
 | `$team_id` | `int` | Team post ID. |
 | `$extension` | `Teams` | Teams extension. |
 
+#### `clanbite_team_name`
+
+*Filter* · `inc/team-name.php`
+
+Filters what a team is called, everywhere Clanbite shows or sends a team name.
+
+Return plain text; tags are removed afterwards.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$name` | `string` | The name (as `get_the_title()` gives it). |
+| `$team_id` | `int` | Team post ID. |
+| `$args` | `array<string, mixed>` | `context`, `viewer_id`, `plain`, `fallback`. |
+| `$post` | `\WP_Post` | The team. |
+
+**Since:** 1.15.0
+
+#### `clanbite_team_name_classes`
+
+*Filter* · `inc/team-name.php`
+
+Filters the CSS classes of a team name.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$classes` | `array<int, string>` | Classes. |
+| `$args` | `array<string, mixed>` | Arguments. |
+| `$post` | `\WP_Post` | The team. |
+
+**Since:** 1.15.0
+
+#### `clanbite_team_name_html`
+
+*Filter* · `inc/team-name.php`
+
+Filters a team name's markup.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$html` | `string` | Markup. |
+| `$post` | `\WP_Post` | The team. |
+| `$args` | `array<string, mixed>` | Arguments. |
+
+**Since:** 1.15.0
+
+#### `clanbite_team_name_{context}`
+
+*Filter* · `inc/team-name.php`
+
+Filters what a team is called in one place. The dynamic part is the context.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$name` | `string` | The name. |
+| `$team_id` | `int` | Team post ID. |
+| `$args` | `array<string, mixed>` | `context`, `viewer_id`, `plain`, `fallback`. |
+| `$post` | `\WP_Post` | The team. |
+
+**Since:** 1.15.0
+
 #### `clanbite_team_options`
 
 *Filter* · `inc/extensions/teams/class-extension-teams.php`
@@ -5699,6 +6728,18 @@ Fires after team options are updated.
 | `$team_id` | `int` | Team post ID. |
 | `$sanitized` | `array` | Sanitized options map. |
 | `$extension` | `Teams` | Teams extension instance. |
+
+#### `clanbite_team_players_tab_enabled`
+
+*Filter* · `inc/extensions/teams/class-team-players-tab.php`
+
+Filters whether team pages have a Players tab.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$on` | `bool` | Whether the tab is on (the Teams setting "Players tab on team pages"). |
+
+**Since:** 1.15.0
 
 #### `clanbite_team_profile_home_label`
 
@@ -5826,6 +6867,22 @@ Fires after a player joined a team at their own request.
 | `$user_id` | `int` | Player. |
 
 **Since:** 1.10.0
+
+*Also fired in:* `inc/invites/class-invites-targets.php`
+
+#### `clanbite_team_url`
+
+*Filter* · `inc/team-name.php`
+
+Filters a team's address, everywhere Clanbite links to it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$url` | `string` | The address. |
+| `$team_id` | `int` | Team post ID. |
+| `$args` | `array<string, mixed>` | `context`, `viewer_id`. |
+
+**Since:** 1.15.0
 
 #### `clanbite_team_virtual_route_team_id`
 
@@ -6056,6 +7113,19 @@ Filter the first part of team addresses. After changing what this returns, flush
 
 **Since:** 1.9.0
 
+#### `clanbite_teams_user_can_create_team`
+
+*Filter* · `inc/extensions/teams/functions.php`
+
+Filters whether a person may create a team.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$can` | `bool` | Whether they may. |
+| `$user_id` | `int` | The person. |
+
+**Since:** 1.15.0
+
 #### `clanbite_user_accepts_team_invites`
 
 *Filter* · `inc/extensions/teams/class-extension-teams.php`
@@ -6137,7 +7207,7 @@ Fires after extensions were switched on or off, just before the page reloads.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `result` | `{*}` | Server response. |
+| `result` | `{unknown}` | Server response. |
 | `installed` | `{string[]}` | Extension slugs now enabled. |
 
 #### `clanbite.admin.settingsSaved`
@@ -6148,9 +7218,44 @@ Fires after a settings tab was saved.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `result` | `{*}` | Server response. |
+| `result` | `{unknown}` | Server response. |
 | `optionKey` | `{string}` | Option that was saved. |
 | `values` | `{Object}` | What was sent. |
+
+#### `clanbite.api.failed`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-api.js`
+
+Fires when a request could not be made at all (offline, blocked).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `url` | `{string}` | The address (or REST path). |
+| `method` | `{string}` | The HTTP method. |
+| `error` | `{Error}` | What went wrong. |
+
+#### `clanbite.api.request`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-api.js`
+
+Filters a request before the browser code sends it to the server.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `options` | `{Object}` | The `wp.apiFetch()` options (`path` or `url`, `method`, `data`, `headers`, `body`, `parse`…). |
+
+#### `clanbite.api.responded`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-api.js`
+
+Fires when the server answered a request the browser code made.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `url` | `{string}` | The address (or REST path). |
+| `method` | `{string}` | The HTTP method. |
+| `status` | `{number}` | The HTTP status (200 when `apiFetch` returned already-parsed data). |
+| `ok` | `{boolean}` | Whether the status was a success. |
 
 #### `clanbite.challengeThreads.blocked`
 
@@ -6246,6 +7351,40 @@ Fires when a component registers its browser API.
 | --- | --- | --- |
 | `slug` | `{string}` | Component slug. |
 | `api` | `{Object}` | The registered API. |
+
+#### `clanbite.confirm.answered`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-confirm.js`
+
+Fires after the visitor answered a confirmation.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `answer` | `{boolean}` | True when they confirmed. |
+| `message` | `{string}` | What was asked. |
+| `settings` | `{Object}` | The options it was shown with. |
+
+#### `clanbite.confirm.native`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-confirm.js`
+
+Filters whether to use the browser's own confirm box instead of the shared dialog.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `useNative` | `{boolean}` | Default false. |
+| `message` | `{string}` | What is about to happen. |
+
+#### `clanbite.confirm.options`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-confirm.js`
+
+Filters the options of a confirmation dialog before it opens (`title`, `confirmLabel`, `cancelLabel`, `danger`, `context`).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `options` | `{Object}` | Options. |
+| `message` | `{string}` | What is about to happen. |
 
 #### `clanbite.events.eventSaved`
 
@@ -6632,11 +7771,33 @@ Fires after a picture on this page was swapped for a new one.
 | `node` | `{HTMLElement}` | The avatar or cover element. |
 | `picture` | `{Object}` | `{ url, srcset, sizes }` from the server. |
 
+#### `clanbite.menu.items`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-menu.js`
+
+Filters the entries of a menu built in the browser.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `items` | `{Array}` | The entries. |
+| `args` | `{Object}` | How the menu was asked for. |
+
+#### `clanbite.menu.picked`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-menu.js`
+
+Fires when someone picks an entry of a "⋯" menu.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `id` | `{string}` | The entry's ID. |
+| `detail` | `{Object}` | `{ id, context, objectType, objectId, host, item }`. |
+
 #### `clanbite.messages.unreadChanged`
 
 *Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-live-nav.js`
 
-Fires after the team nav's Messages count was updated.
+Fires after the Messages count in the team settings was updated.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -6767,9 +7928,9 @@ Filters the largest zoom the avatar and cover editor offers.
 
 #### `clanbite.playerSettings.actionCompleted`
 
-*Action (JavaScript, `wp.hooks`)* · `src/blocks/players/player-settings/view.js`
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-settings.js`
 
-Fires after a plugin's button in player settings (`data-clanbite-action-url`) succeeded.
+Fires after a plugin's button in player settings (`data-clanbite-action-url`) succeeded. The older name of `clanbite.settings.actionCompleted`, kept for code written for the player settings page.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -6779,9 +7940,9 @@ Fires after a plugin's button in player settings (`data-clanbite-action-url`) su
 
 #### `clanbite.playerSettings.saved`
 
-*Action (JavaScript, `wp.hooks`)* · `src/blocks/players/player-settings/view.js`
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-settings.js`
 
-Fires after the signed-in member saved their player settings.
+Fires after the signed-in member saved a section of their player settings.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -6830,7 +7991,7 @@ Fires for every realtime message that reaches this page.
 | --- | --- | --- |
 | `channel` | `{string}` | Channel name. |
 | `event` | `{string}` | Event name. |
-| `data` | `{*}` | Payload (a signal and IDs; read the REST API for content). |
+| `data` | `{unknown}` | Payload (a signal and IDs; read the REST API for content). |
 
 #### `clanbite.realtime.shouldDeliver`
 
@@ -6841,7 +8002,7 @@ Filters whether a realtime message is delivered to listeners. Return false to dr
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `deliver` | `{boolean}` | Whether to deliver. |
-| `message` | `{{channel: string, event: string, data: *}}` | The message. |
+| `message` | `{{channel: string, event: string, data: unknown}}` | The message. |
 
 #### `clanbite.realtime.statusChanged`
 
@@ -6852,6 +8013,57 @@ Fires when the realtime connection changes state.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `status` | `{string}` | `connected`, `connecting` or `disconnected`. |
+
+#### `clanbite.reports.created`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-report.js`
+
+Fires after someone reported something.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `type` | `{string}` | The target type (`forum_reply`, `team`…). |
+| `id` | `{number}` | What was reported. |
+| `result` | `{Object}` | The server's answer (`id`). |
+
+#### `clanbite.settings.actionCompleted`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-settings.js`
+
+Fires after a button in a settings section (`data-clanbite-action-url`) succeeded.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `url` | `{string}` | REST address that was called. |
+| `method` | `{string}` | HTTP method. |
+| `button` | `{HTMLElement}` | The button. |
+
+#### `clanbite.settings.data`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-settings.js`
+
+Filters the fields a settings section sends when it is saved.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `data` | `{FormData}` | The fields. |
+| `screen` | `{string}` | Screen ID (`team`, `group`…). |
+| `section` | `{string}` | Section ID. |
+| `form` | `{HTMLElement}` | The form. |
+
+#### `clanbite.settings.saved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-settings.js`
+
+Fires after a settings section was saved.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `screen` | `{string}` | Screen ID. |
+| `section` | `{string}` | Section ID. |
+| `objectId` | `{number}` | What the settings are about. |
+| `result` | `{Object}` | The server's answer (`message`, `reload`). |
+| `fields` | `{Object}` | The text fields that were sent, by name. |
 
 #### `clanbite.skeleton.args`
 
@@ -6875,6 +8087,17 @@ Filters the finished HTML of any skeleton: the one place to restyle or replace t
 | `html` | `{string}` | HTML. |
 | `type` | `{string}` | Skeleton type. |
 | `args` | `{Object}` | Arguments the skeleton was built with. |
+
+#### `clanbite.steam.adminActionDone`
+
+*Action (JavaScript, `wp.hooks`)* · `src/assets/js/admin/steam.js`
+
+Fires after a site owner used a Steam admin tool (created a game page, refreshed or unlinked a member).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `event` | `{string}` | `gamePageCreated`, `memberRefreshed` or `memberUnlinked`. |
+| `result` | `{Object}` | The server's answer. |
 
 #### `clanbite.teams.challengeLogoUploaded`
 
@@ -6942,6 +8165,18 @@ Append `wp.element` elements to add your own options; persist them with `setMeta
 | --- | --- | --- |
 | `controls` | `{Array}` | React elements for the panel. |
 | `unknown,` | `{{ meta: Object, setMetaValue: ( ...args: unknown[] ) => unknown, patchMeta: ( ...args: unknown[] ) =>` | components: Object, element: Object }} context Editor helpers. |
+
+#### `clanbite.time.text`
+
+*Filter (JavaScript, `wp.hooks`)* · `src/assets/js/clanbite-time.js`
+
+Filters a date or time drawn in the browser.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `text` | `{string}` | The text. |
+| `date` | `{Date}` | The moment. |
+| `args` | `{Object}` | `type`, `context`, `viewer`. |
 
 #### `clanbite.toasts.allowedUrl`
 

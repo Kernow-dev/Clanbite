@@ -131,6 +131,7 @@ foreach ( $schedule as list( $home, $away, $offset, $status, $home_score, $away_
 			'post_type'   => 'clanbite_match',
 			'post_status' => 'publish',
 			'post_title'  => $sample_teams[ $home ][0] . ' vs ' . $sample_teams[ $away ][0],
+			'post_content' => ( 'scheduled' === $status ? 'Coming up: ' : ( 'live' === $status ? 'Happening now: ' : 'Played: ' ) ) . $venue . '. A sample match: open the teams to see their rosters, and the events tab to see the build-up.',
 		)
 	);
 	$matches[] = $match_id;

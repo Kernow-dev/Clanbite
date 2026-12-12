@@ -205,13 +205,13 @@ function clanbite_format_stat( float $number, string $format = 'number', bool $c
 			if ( abs( $number ) >= $size ) {
 				// Round down, so 999,999 never reads as "1,000K".
 				$short = floor( $number / $size * 10 ) / 10;
-				$text  = sprintf( $template, number_format_i18n( $short, floor( $short ) === $short ? 0 : 1 ) );
+				$text  = sprintf( $template, clanbite_format_number( $short, array( 'decimals' => floor( $short ) === $short ? 0 : 1 ) ) );
 				break;
 			}
 		}
 	}
 	if ( '' === $text ) {
-		$text = number_format_i18n( $number );
+		$text = clanbite_format_number( $number );
 	}
 	if ( 'percent' === $format ) {
 		/* translators: %s: a percentage number. */

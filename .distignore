@@ -51,3 +51,4 @@ vitest.config.mjs
 .gitignore
 .distignore
 .vscode
+/docs

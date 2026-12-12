@@ -494,7 +494,17 @@ function clanbite_notification_allowed_html(): array {
 	// The shared avatar (hexagon frame, ring, badge) is built from SVG and nested elements; take its allowed tags from the block list.
 	$shared = function_exists( 'clanbite_block_fragment_allowed_html' ) ? clanbite_block_fragment_allowed_html() : array();
 
-	return array_replace_recursive( $shared, $own );
+	$allowed = array_replace_recursive( $shared, $own );
+
+	/**
+	 * Filters the HTML Clanbite allows in one place. The one filter to extend what a Clanbite output may contain.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param array<string, array<string, bool>> $allowed Tag => attributes map.
+	 * @param string                             $context  `fragment`, `affix`, `list`, `notification`, `card` or `forum_post`.
+	 */
+	return (array) apply_filters( 'clanbite_allowed_html', $allowed, 'notification' );
 }
 
 /**
@@ -559,6 +569,7 @@ function clanbite_enqueue_player_notifications_page_assets(): void {
 	wp_enqueue_style( 'clanbite-avatars' );
 	wp_enqueue_style( 'clanbite-player-notifications-page' );
 	wp_enqueue_script( 'clanbite-player-notifications-page' );
+	clanbite_enqueue_confirm();
 }
 
 add_action( 'init', 'clanbite_register_player_notifications_page_assets', 20 );
@@ -624,7 +635,13 @@ function clanbite_render_notification( object $notification, bool $compact = fal
 		'icon'  => 'bell',
 	);
 
-	$time_ago = human_time_diff( strtotime( $notification->created_at ), time() );
+	$time_ago = clanbite_format_time(
+		strtotime( $notification->created_at ),
+		array(
+			'type'    => 'duration',
+			'context' => 'notification',
+		)
+	);
 
 	$classes   = array( 'clanbite-notification' );
 	$classes[] = $notification->is_read ? 'is-read' : 'is-unread';

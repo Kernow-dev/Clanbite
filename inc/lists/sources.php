@@ -142,7 +142,7 @@ function clanbite_list_birthday_meta( int $user_id, array $context ): string {
 	}
 	if ( 'yes' === clanbite_list_source_arg( $context, 'showAge' ) && null !== $data['turning'] ) {
 		/* translators: 1: day, 2: age. */
-		return sprintf( __( '%1$s · turns %2$s', 'clanbite' ), $when, number_format_i18n( $data['turning'] ) );
+		return sprintf( __( '%1$s · turns %2$s', 'clanbite' ), $when, clanbite_format_number( $data['turning'] ) );
 	}
 
 	return $when;

@@ -146,6 +146,33 @@ function clanbite_teams_get_team_mode(): string {
 }
 
 /**
+ * Whether a person may create a team on this site right now.
+ *
+ * True for a signed-in member when teams have their own pages (the team creation page only exists then). Everything that offers
+ * "Create team" (the Teams archive button, menus) asks this, so the offer and the page agree. Filter it to add a rule such as a
+ * limit per member.
+ *
+ * @since 1.15.0
+ *
+ * @param int $user_id User to check; 0 means the current user.
+ * @return bool
+ */
+function clanbite_teams_user_can_create_team( int $user_id = 0 ): bool {
+	$user_id = $user_id > 0 ? $user_id : get_current_user_id();
+	$can     = $user_id > 0 && 'team_directories' === clanbite_teams_get_team_mode();
+
+	/**
+	 * Filters whether a person may create a team.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param bool $can     Whether they may.
+	 * @param int  $user_id The person.
+	 */
+	return (bool) apply_filters( 'clanbite_teams_user_can_create_team', $can, $user_id );
+}
+
+/**
  * Front-end URL for the “create team” flow.
  *
  * @return string Absolute URL; falls back to `/teams/create/` on the home URL when the extension is off.
@@ -423,6 +450,24 @@ function clanbite_team_accepts_challenges( int $team_id ): bool {
 	$team = clanbite_get_team( $team_id );
 
 	return $team ? $team->get_accept_challenges() : true;
+}
+
+/**
+ * Whether visitors who are not signed in may challenge a team. A team that accepts no challenges accepts none from guests either.
+ *
+ * @since 1.15.0
+ *
+ * @param int $team_id Team post ID.
+ * @return bool True when the team has not turned guest challenges off.
+ */
+function clanbite_team_accepts_guest_challenges( int $team_id ): bool {
+	if ( $team_id < 1 ) {
+		return true;
+	}
+
+	$team = clanbite_get_team( $team_id );
+
+	return $team ? ( $team->get_accept_challenges() && $team->get_accept_guest_challenges() ) : true;
 }
 
 /**

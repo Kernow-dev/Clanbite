@@ -45,6 +45,10 @@
 				border-bottom: 1px solid var(--feed-border);
 			}
 
+			&.controls[hidden] {
+				display: none;
+			}
+
 			&.controls {
 				padding: 1rem 1.15rem 1.1rem;
 				background: color-mix(in srgb, currentcolor 3%, transparent);

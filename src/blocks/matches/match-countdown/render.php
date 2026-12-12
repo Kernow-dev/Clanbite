@@ -78,7 +78,14 @@ foreach ( $units as $key => $unit ) {
 	$context[ $key ] = str_pad( (string) $unit[0], 2, '0', STR_PAD_LEFT );
 }
 
-$date_text = (string) wp_date( (string) get_option( 'date_format' ) . ' · ' . (string) get_option( 'time_format' ), $target );
+$date_text = clanbite_format_time(
+	$target,
+	array(
+		'type'    => 'custom',
+		'format'  => get_option( 'date_format' ) . ' · ' . get_option( 'time_format' ),
+		'context' => 'countdown',
+	)
+);
 $align     = in_array( $attributes['textAlign'] ?? '', array( 'left', 'center', 'right' ), true ) ? $attributes['textAlign'] : 'center';
 $started   = trim( (string) ( $attributes['startedText'] ?? '' ) );
 $link      = (string) ( $data['link'] ?? '' );

@@ -521,7 +521,7 @@ function clanbite_realtime_signal_typing( string $channel, int $user_id ): bool 
 		'typing',
 		array(
 			'user' => $user_id,
-			'name' => $user ? (string) $user->display_name : '',
+			'name' => $user ? (string) clanbite_get_player_name( $user, array( 'context' => 'realtime' ) ) : '',
 		)
 	);
 }

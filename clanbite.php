@@ -3,7 +3,7 @@
  * Plugin Name: Clanbite: Gaming Clan & Esports Team Website
  * Plugin URI: https://clanbite.com
  * Description: Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
- * Version: 1.14.0
+ * Version: 1.15.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -73,14 +73,14 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.14.0';
+	public const VERSION = '1.15.0';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
 	 *
 	 * @var int
 	 */
-	public const MAINTENANCE_VERSION = 8;
+	public const MAINTENANCE_VERSION = 11;
 
 	/**
 	 * Singleton instance of plugin.
@@ -443,6 +443,23 @@ final class Main {
 
 		Wordban::register_hooks();
 		Editor_Preview::register();
+
+		// Reward events: one registration that Points pays and Awards counts (see inc/rewards/functions.php).
+		Rewards::register_hooks();
+		Builtin_Rewards::register_hooks();
+
+		// Reporting content: one system for every extension (see inc/reports/functions.php).
+		Reports\Targets::register();
+		Settings_Screens\Save::register();
+
+		// Invite links: teams here, groups in Clanbite Social Kit (see inc/invites/functions.php).
+		Invites\Landing::register();
+		Invites\Targets::register();
+		add_action( 'rest_api_init', array( Invites\Rest::class, 'register_routes' ) );
+		add_action( 'init', array( Invites\Schema::class, 'maybe_upgrade' ), 5 );
+		Reports\Migration::register();
+		add_action( 'rest_api_init', array( Reports\Rest::class, 'register_routes' ) );
+		add_action( 'init', array( Reports\Schema::class, 'maybe_upgrade' ), 5 );
 	}
 
 	/**
@@ -470,9 +487,11 @@ final class Main {
 			return;
 		}
 
-		$path = $this->path . 'build/core/visibility-container';
-		if ( is_dir( $path ) ) {
-			register_block_type( $path );
+		foreach ( array( 'visibility-container', 'report-button', 'invite' ) as $name ) {
+			$path = $this->path . 'build/core/' . $name;
+			if ( is_dir( $path ) ) {
+				register_block_type( $path );
+			}
 		}
 	}
 
@@ -758,6 +777,76 @@ final class Main {
 				array(
 					'rest'  => esc_url_raw( rest_url( 'clanbite/v1/' ) ),
 					'nonce' => wp_create_nonce( 'wp_rest' ),
+				)
+			) . ';',
+			'before'
+		);
+
+		// The shared "nothing here yet" message (zero-specificity, so a block's own styling wins).
+		wp_register_style( 'clanbite-empty', $this->url . 'assets/dist/css/clanbite-empty.css', array(), $this->asset_version( 'assets/dist/css/clanbite-empty.css' ) );
+
+		// An apiFetch middleware, so one filter and two actions see every request the browser code makes.
+		wp_register_script(
+			'clanbite-api',
+			$this->url . 'assets/dist/js/clanbite-api.js',
+			array( 'wp-hooks', 'wp-api-fetch' ),
+			$this->asset_version( 'assets/dist/js/clanbite-api.js' ),
+			true
+		);
+
+		// The shared settings screen (clanbite_render_settings_screen()).
+		wp_register_script(
+			'clanbite-settings',
+			$this->url . 'assets/dist/js/clanbite-settings.js',
+			array( 'wp-hooks', 'wp-i18n', 'wp-api-fetch' ),
+			$this->asset_version( 'assets/dist/js/clanbite-settings.js' ),
+			true
+		);
+		wp_register_style( 'clanbite-settings', $this->url . 'assets/dist/css/clanbite-settings.css', array( 'clanbite-tokens' ), $this->asset_version( 'assets/dist/css/clanbite-settings.css' ) );
+
+		// The shared "⋯" action menu (clanbite_render_action_menu(), clanbite.menus.render()).
+		wp_register_script(
+			'clanbite-menu',
+			$this->url . 'assets/dist/js/clanbite-menu.js',
+			array( 'wp-hooks', 'wp-i18n', 'clanbite-popups' ),
+			$this->asset_version( 'assets/dist/js/clanbite-menu.js' ),
+			true
+		);
+		wp_register_style( 'clanbite-menu', $this->url . 'assets/dist/css/clanbite-menu.css', array( 'clanbite-tokens' ), $this->asset_version( 'assets/dist/css/clanbite-menu.css' ) );
+
+		// The Report button's form (clanbite_render_report_button()).
+		wp_register_script(
+			'clanbite-report',
+			$this->url . 'assets/dist/js/clanbite-report.js',
+			array( 'wp-hooks', 'wp-i18n', 'wp-api-fetch' ),
+			$this->asset_version( 'assets/dist/js/clanbite-report.js' ),
+			true
+		);
+
+		// The confirmation asked before something that cannot be undone (clanbite.confirm), instead of the browser's own box.
+		wp_register_script(
+			'clanbite-confirm',
+			$this->url . 'assets/dist/js/clanbite-confirm.js',
+			array( 'wp-hooks', 'wp-i18n' ),
+			$this->asset_version( 'assets/dist/js/clanbite-confirm.js' ),
+			true
+		);
+		wp_register_style( 'clanbite-confirm', $this->url . 'assets/dist/css/clanbite-confirm.css', array( 'clanbite-tokens', 'clanbite-buttons' ), $this->asset_version( 'assets/dist/css/clanbite-confirm.css' ) );
+
+		// Dates and times drawn in the browser (clanbite.time.format), in the site's timezone like the server's.
+		wp_register_script(
+			'clanbite-time',
+			$this->url . 'assets/dist/js/clanbite-time.js',
+			array( 'wp-hooks' ),
+			$this->asset_version( 'assets/dist/js/clanbite-time.js' ),
+			true
+		);
+		wp_add_inline_script(
+			'clanbite-time',
+			'window.clanbiteTime = ' . wp_json_encode(
+				array(
+					'timezone' => wp_timezone_string(),
+					'locale'   => str_replace( '_', '-', determine_locale() ),
 				)
 			) . ';',
 			'before'

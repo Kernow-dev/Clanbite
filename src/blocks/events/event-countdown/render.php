@@ -91,7 +91,27 @@ $button  = trim( (string) ( $attributes['buttonText'] ?? '' ) );
 	</div>
 	<p class="clanbite-countdown__started" role="status" data-wp-bind--hidden="!context.started"<?php echo $context['started'] ? '' : ' hidden'; ?>><?php echo esc_html( '' !== $started ? $started : __( 'The event has started!', 'clanbite' ) ); ?></p>
 	<?php if ( ! empty( $attributes['showDate'] ) ) : ?>
-		<p class="clanbite-countdown__date"><time datetime="<?php echo esc_attr( gmdate( 'c', $target ) ); ?>"><?php echo esc_html( (string) wp_date( (string) get_option( 'date_format' ) . ' · ' . (string) get_option( 'time_format' ), $target ) ); ?></time></p>
+		<p class="clanbite-countdown__date">
+		<?php
+		echo wp_kses(
+			clanbite_render_time(
+				$target,
+				array(
+					'type'    => 'custom',
+					'format'  => get_option( 'date_format' ) . ' · ' . get_option( 'time_format' ),
+					'context' => 'countdown',
+				)
+			),
+			array(
+				'time' => array(
+					'class'    => true,
+					'datetime' => true,
+					'title'    => true,
+				),
+			)
+		);
+		?>
+											</p>
 	<?php endif; ?>
 	<?php if ( ! empty( $attributes['showButton'] ) && '' !== $link ) : ?>
 		<p class="clanbite-countdown__action"><a class="wp-element-button clanbite-button clanbite-button--primary" href="<?php echo esc_url( $link ); ?>"><?php echo esc_html( '' !== $button ? $button : __( 'Event details', 'clanbite' ) ); ?></a></p>

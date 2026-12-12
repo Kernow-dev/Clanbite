@@ -9,11 +9,11 @@ import { ComboboxControl } from '@wordpress/components';
 import apiFetch from '@wordpress/api-fetch';
 
 /**
- * @param {Object}   props          Props.
- * @param {string}   props.label    Label.
- * @param {string}   props.help     Help text.
- * @param {number}   props.value    Chosen game ID, 0 for none.
- * @param {Function} props.onChange Called with the new ID (0 when cleared).
+ * @param {Object}                          props          Props.
+ * @param {string}                          props.label    Label.
+ * @param {string}                          props.help     Help text.
+ * @param {number}                          props.value    Chosen game ID, 0 for none.
+ * @param {(...args: unknown[]) => unknown} props.onChange Called with the new ID (0 when cleared).
  * @return {Element} The control.
  */
 export function GameControl( { label, help, value, onChange } ) {

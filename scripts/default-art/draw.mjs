@@ -34,7 +34,12 @@ const files = [
 		1024,
 		covers.player,
 	],
-	[ `${ core }covers/default-team-cover-image.webp`, 1536, 1024, covers.team ],
+	[
+		`${ core }covers/default-team-cover-image.webp`,
+		1536,
+		1024,
+		covers.team,
+	],
 	[ `${ social }default-group-cover.jpg`, 2560, 1706, covers.group ],
 ];
 

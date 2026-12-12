@@ -111,7 +111,7 @@ add_filter( 'clanbite_profile_subpage_nav_visible', 'clanbite_filter_player_prof
 function clanbite_profile_tab_markup( string $blocks, bool $site_parts ): string {
 	// The profile header is part of the page's main content, so a screen reader's "main" landmark covers the whole profile.
 	return ( $site_parts ? '<!-- wp:template-part {"slug":"header","area":"header","tagName":"header"} /-->' . "\n\n" : '' )
-		. '<!-- wp:group {"tagName":"main","layout":{"type":"constrained"}} -->' . "\n"
+		. '<!-- wp:group {"tagName":"main",' . clanbite_page_layout_json() . '} -->' . "\n"
 		. '<main class="wp-block-group">' . "\n"
 		. "\t" . '<!-- wp:template-part {"slug":"clanbite-player-profile-header","tagName":"div"} /-->' . "\n\n"
 		. $blocks . "\n" . '</main>' . "\n"

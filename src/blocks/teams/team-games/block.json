@@ -6,7 +6,7 @@
 	"title": "Team games",
 	"category": "clanbite-teams",
 	"icon": "format-quote",
-	"description": "The games a team plays, shown by their logo (or name), each linking to the game’s page when it has one. Captains can add and remove games right here.",
+	"description": "The games a team plays, shown by their logo (or name), each linking to the game’s page when it has one. Captains choose them on the team’s manage page.",
 	"keywords": [
 		"team",
 		"game",
@@ -24,6 +24,7 @@
 		"postType"
 	],
 	"supports": {
+		"clanbiteTitle": true,
 		"spacing": {
 			"margin": true,
 			"padding": true,
@@ -75,6 +76,5 @@
 			"type": "number",
 			"default": 48
 		}
-	},
-	"viewScript": "file:./view.js"
+	}
 }

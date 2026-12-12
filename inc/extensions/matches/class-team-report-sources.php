@@ -37,6 +37,48 @@ final class Team_Report_Sources {
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
 		add_action( 'before_delete_post', array( $this, 'team_deleted' ) );
+		add_filter( 'clanbite_team_manage_form_sections', array( $this, 'manage_section' ), 10, 2 );
+		add_filter( 'clanbite_team_manage_tab_descriptions', array( $this, 'manage_tab_description' ) );
+	}
+
+	/**
+	 * The "Servers & updates" tab of the team manage form: where a manager adds the game servers and bots that report scores, and the
+	 * addresses that receive the team's feed. Only when the site owner has allowed either.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param mixed $sections Sections so far.
+	 * @param int   $team_id  The team.
+	 * @return array<string, mixed>
+	 */
+	public function manage_section( $sections, $team_id = 0 ): array {
+		$sections = is_array( $sections ) ? $sections : array();
+		if ( ( Report_Sources::teams_may_add() || Team_Feed_Push::enabled() ) && function_exists( 'clanbite_teams_user_can_manage' ) && clanbite_teams_user_can_manage( (int) $team_id ) ) {
+			$sections['servers'] = array(
+				'title'    => __( 'Servers & updates', 'clanbite' ),
+				'priority' => 35,
+				'callback' => static function ( int $team_id ): void {
+					echo do_blocks( '<!-- wp:clanbite/team-report-servers {"teamId":' . (int) $team_id . '} /-->' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Rendered by the block, which escapes its own output.
+				},
+			);
+		}
+
+		return $sections;
+	}
+
+	/**
+	 * The line under the "Servers & updates" tab.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param mixed $descriptions Descriptions so far.
+	 * @return array<string, string>
+	 */
+	public function manage_tab_description( $descriptions ): array {
+		$descriptions            = is_array( $descriptions ) ? $descriptions : array();
+		$descriptions['servers'] = __( 'Game servers, bots and update addresses', 'clanbite' );
+
+		return $descriptions;
 	}
 
 	/**

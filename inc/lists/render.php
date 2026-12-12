@@ -40,7 +40,7 @@ function clanbite_list_item( string $type, int $id, array $args, array $context 
 		if ( ! $user ) {
 			return null;
 		}
-		$item['name'] = (string) clanbite_players_get_display_name( $id );
+		$item['name'] = clanbite_get_player_name( $id, array( 'context' => 'list' ) );
 		$item['url']  = (string) clanbite_get_player_profile_url( $id );
 		if ( $args['showHandle'] ) {
 			$item['handle'] = '@' . $user->user_nicename;
@@ -223,7 +223,15 @@ function clanbite_list_allowed_html(): array {
 		)
 	);
 
-	return $allowed;
+	/**
+	 * Filters the HTML Clanbite allows in one place. The one filter to extend what a Clanbite output may contain.
+	 *
+	 * @since 1.15.0
+	 *
+	 * @param array<string, array<string, bool>> $allowed Tag => attributes map.
+	 * @param string                             $context  `fragment`, `affix`, `list`, `notification`, `card` or `forum_post`.
+	 */
+	return (array) apply_filters( 'clanbite_allowed_html', $allowed, 'list' );
 }
 
 /**
@@ -308,7 +316,7 @@ function clanbite_list_item_html( array $item, array $args, int $position ): str
 	}
 	if ( null !== $item['members'] ) {
 		/* translators: %s: number of members. */
-		$body .= '<span class="clanbite-entity-list__members">' . esc_html( sprintf( _n( '%s member', '%s members', $item['members'], 'clanbite' ), number_format_i18n( $item['members'] ) ) ) . '</span>';
+		$body .= '<span class="clanbite-entity-list__members">' . esc_html( sprintf( _n( '%s member', '%s members', $item['members'], 'clanbite' ), clanbite_format_number( $item['members'] ) ) ) . '</span>';
 	}
 	if ( '' !== $item['since'] ) {
 		$body .= '<span class="clanbite-entity-list__since">' . esc_html( $item['since'] ) . '</span>';
@@ -329,7 +337,7 @@ function clanbite_list_item_html( array $item, array $args, int $position ): str
 		$inner .= '<div class="clanbite-entity-list__cover"' . ( '' !== $item['cover'] ? ' style="background-image:url(' . esc_url( $item['cover'] ) . ')"' : '' ) . ' aria-hidden="true"></div>';
 	}
 	if ( $args['showPosition'] ) {
-		$inner .= '<span class="clanbite-entity-list__position">' . esc_html( number_format_i18n( $position ) ) . '</span>';
+		$inner .= '<span class="clanbite-entity-list__position">' . esc_html( clanbite_format_number( $position ) ) . '</span>';
 	}
 	$inner .= $avatar;
 	if ( '' !== $body ) {
@@ -398,7 +406,7 @@ function clanbite_list_items_html( array $ids, string $type, array $args, array 
  * @return string
  */
 function clanbite_list_count_text( string $type, int $total ): string {
-	$number = number_format_i18n( $total );
+	$number = clanbite_format_number( $total );
 	if ( 'team' === $type ) {
 		/* translators: %s: number of teams. */
 		return sprintf( _n( '%s team', '%s teams', $total, 'clanbite' ), $number );
@@ -614,16 +622,41 @@ function clanbite_render_list( string $type, array $raw, ?\WP_Block $block = nul
 				<?php if ( 'stack' === $args['layout'] && $more > 0 ) : ?>
 					<li class="clanbite-entity-list__more">
 						<?php if ( '' !== $args['viewAllUrl'] ) : ?>
-							<a href="<?php echo esc_url( $args['viewAllUrl'] ); ?>">+<?php echo esc_html( number_format_i18n( $more ) ); ?></a>
+							<a href="<?php echo esc_url( $args['viewAllUrl'] ); ?>">+<?php echo esc_html( clanbite_format_number( $more ) ); ?></a>
 						<?php else : ?>
-							<span>+<?php echo esc_html( number_format_i18n( $more ) ); ?></span>
+							<span>+<?php echo esc_html( clanbite_format_number( $more ) ); ?></span>
 						<?php endif; ?>
 					</li>
 				<?php endif; ?>
 			</ul>
 		</div>
 
-		<p class="clanbite-entity-list__empty" <?php echo $interactive ? 'data-wp-bind--hidden="!context.isEmpty"' : ''; ?><?php echo '' === $items ? '' : ' hidden'; ?>><?php echo esc_html( $empty_text ); ?></p>
+		<?php
+		$list_empty_attrs = array();
+		if ( $interactive ) {
+			$list_empty_attrs['data-wp-bind--hidden'] = '!context.isEmpty';
+		}
+		if ( '' !== $items ) {
+			$list_empty_attrs['hidden'] = true;
+		}
+		echo wp_kses(
+			clanbite_render_empty_state(
+				(string) $empty_text,
+				array(
+					'context' => 'list',
+					'class'   => 'clanbite-entity-list__empty',
+					'attrs'   => $list_empty_attrs,
+				)
+			),
+			array(
+				'p' => array(
+					'class'                => true,
+					'hidden'               => true,
+					'data-wp-bind--hidden' => true,
+				),
+			)
+		);
+		?>
 
 		<?php if ( $interactive ) : ?>
 			<p class="clanbite-entity-list__error" role="alert" data-wp-bind--hidden="!context.error" data-wp-text="context.error" hidden></p>

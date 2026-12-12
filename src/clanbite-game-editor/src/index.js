@@ -13,6 +13,7 @@ import { useEntityProp } from '@wordpress/core-data';
 import {
 	SelectControl,
 	TextareaControl,
+	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -73,6 +74,19 @@ function GameDetails() {
 				value={ meta?.clanbite_game_sport ?? '' }
 				options={ options }
 				onChange={ ( v ) => patch( 'clanbite_game_sport', v ) }
+				__next40pxDefaultSize
+				__nextHasNoMarginBottom
+			/>
+			<TextControl
+				label={ __( 'Steam app number (optional)', 'clanbite' ) }
+				help={ __(
+					'The number in the game’s Steam store address (store.steampowered.com/app/NUMBER). With it, members’ Steam games show this page and its picture.',
+					'clanbite'
+				) }
+				value={ meta?.clanbite_game_steam_appid ?? '' }
+				onChange={ ( v ) =>
+					patch( 'clanbite_game_steam_appid', v.replace( /\D/g, '' ) )
+				}
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 			/>

@@ -538,6 +538,28 @@
 					},
 				} )
 			),
+			el(
+				PanelRow,
+				{ key: 'clanbite_team_accept_guest_challenges' },
+				el( ToggleControl, {
+					__nextHasNoMarginBottom: true,
+					label: __(
+						'Accept challenges from visitors who are not signed in',
+						'clanbite'
+					),
+					checked: boolMeta(
+						meta,
+						'clanbite_team_accept_guest_challenges',
+						true
+					),
+					onChange( value ) {
+						patch(
+							'clanbite_team_accept_guest_challenges',
+							!! value
+						);
+					},
+				} )
+			),
 		];
 
 		/**

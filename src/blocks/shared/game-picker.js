@@ -62,13 +62,13 @@ export async function call( rest, nonce, path, method = 'GET', body = null ) {
 /**
  * The search box.
  *
- * @param {Object}   options            Options.
- * @param {string}   options.rest       REST root.
- * @param {string}   options.nonce      REST nonce.
- * @param {string}   options.label      Label of the field.
- * @param {Function} options.onPick     Called with the chosen game `{ id, name, image }`.
- * @param {Function} options.isTaken    Returns true for a game already chosen.
- * @param {Function} options.onNotFound Called with the text typed when the person asks the site for a game that is not there.
+ * @param {Object}                          options            Options.
+ * @param {string}                          options.rest       REST root.
+ * @param {string}                          options.nonce      REST nonce.
+ * @param {string}                          options.label      Label of the field.
+ * @param {(...args: unknown[]) => unknown} options.onPick     Called with the chosen game `{ id, name, image }`.
+ * @param {(...args: unknown[]) => unknown} options.isTaken    Returns true for a game already chosen.
+ * @param {(...args: unknown[]) => unknown} options.onNotFound Called with the text typed when the person asks the site for a game that is not there.
  * @return {HTMLElement} The search box.
  */
 export function createGamePicker( {
@@ -292,8 +292,8 @@ export function createGamePicker( {
 /**
  * The games chosen so far, each with a remove button.
  *
- * @param {Array<Object>} games    Games `{ id, name, image }`.
- * @param {Function}      onRemove Called with the game to take off.
+ * @param {Array<Object>}                   games    Games `{ id, name, image }`.
+ * @param {(...args: unknown[]) => unknown} onRemove Called with the game to take off.
  * @return {HTMLElement} The list.
  */
 export function createChosenList( games, onRemove ) {

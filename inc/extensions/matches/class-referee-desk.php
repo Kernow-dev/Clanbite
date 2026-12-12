@@ -86,7 +86,16 @@ final class Referee_Desk {
 			if ( ! isset( $groups[ $state ] ) || ! Result_Disputes::can_referee( $id, $user_id ) || ( Result_Disputes::STATE_APPEALED === $state && ! user_can( $user_id, 'manage_options' ) ) ) {
 				continue;
 			}
-			$teams = array_map( static fn( int $team ): string => wp_specialchars_decode( get_the_title( $team ), ENT_QUOTES ), Result_Disputes::teams_of( $id ) );
+			$teams = array_map(
+				static fn( int $team ): string => clanbite_get_team_name(
+					$team,
+					array(
+						'context' => 'referee',
+						'plain'   => true,
+					)
+				),
+				Result_Disputes::teams_of( $id )
+			);
 			$note  = '';
 			if ( Result_Disputes::STATE_DISPUTED === $state ) {
 				$note = 'no_reply' === (string) get_post_meta( $id, Result_Disputes::META_REASON, true )
@@ -96,7 +105,7 @@ final class Referee_Desk {
 				$until = (int) ( (array) get_post_meta( $id, Result_Disputes::META_DECISION, true ) )['appeal_until'];
 				if ( $until > 0 ) {
 					/* translators: %s: date and time the appeal window closes. */
-					$note = sprintf( __( 'Final unless appealed by %s.', 'clanbite' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $until ) );
+					$note = sprintf( __( 'Final unless appealed by %s.', 'clanbite' ), clanbite_format_time( $until, array( 'context' => 'referee' ) ) );
 				}
 			} else {
 				$note = __( 'A team appealed. The site owner decides.', 'clanbite' );
@@ -145,8 +154,17 @@ final class Referee_Desk {
 		$out = '<ul class="clanbite-referee-desk__list">';
 		foreach ( $rows as $row ) {
 			$waiting = (int) $row['when'] > 0
-				/* translators: %s: how long, such as "3 hours". */
-				? sprintf( __( 'Waiting %s', 'clanbite' ), human_time_diff( (int) $row['when'] ) )
+				? sprintf(
+					/* translators: %s: how long, such as "3 hours". */
+					__( 'Waiting %s', 'clanbite' ),
+					clanbite_format_time(
+						(int) $row['when'],
+						array(
+							'type'    => 'duration',
+							'context' => 'referee',
+						)
+					)
+				)
 				: '';
 			$out .= '<li class="clanbite-referee-desk__item is-' . esc_attr( (string) $row['state'] ) . '">'
 				. '<a class="clanbite-referee-desk__match" href="' . esc_url( (string) $row['url'] ) . '">' . esc_html( '' !== $row['teams'] ? (string) $row['teams'] : (string) $row['title'] ) . '</a>'

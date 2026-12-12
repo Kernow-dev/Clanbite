@@ -222,6 +222,43 @@ a.clanbite-entity-list__name:not(:hover, :focus-visible) {
 		margin-top: auto;
 		padding-top: 0.25rem;
 	}
+
+	/* A short label such as a member's role reads as a tag, not as body text. */
+	.clanbite-entity-list__meta {
+		align-self: center;
+		margin-top: 0.15rem;
+		padding: 0.1em 0.7em;
+		border: 1px solid color-mix(in srgb, var(--clanbite-accent, currentcolor) 45%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--clanbite-accent, currentcolor) 10%, transparent);
+		color: inherit;
+		font-size: 0.75em;
+		font-weight: 600;
+		line-height: 1.6;
+		text-align: center;
+	}
+
+	.clanbite-entity-list__item {
+		transition: box-shadow 0.15s ease, transform 0.15s ease;
+
+		&:hover,
+		&:focus-within {
+			box-shadow: 0 6px 18px rgb(0 0 0 / 14%);
+			transform: translateY(-2px);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+
+		.clanbite-entity-list__item {
+			transition: none;
+
+			&:hover,
+			&:focus-within {
+				transform: none;
+			}
+		}
+	}
 }
 
 .clanbite-entity-list.is-layout-cards.is-card-horizontal {
