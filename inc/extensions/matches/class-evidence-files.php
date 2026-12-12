@@ -151,16 +151,25 @@ final class Evidence_Files {
 		if ( is_wp_error( $editor ) ) {
 			return new WP_Error( 'bad_type', __( 'Add PNG, JPEG or WebP pictures.', 'clanbite' ), array( 'status' => 415 ) );
 		}
-		if ( method_exists( $editor, 'strip_meta' ) ) {
-			$editor->strip_meta();
+		// Re-encoding the picture drops what the person's camera or phone wrote into it (where it was taken, and when). The Imagick editor
+		// keeps its `strip_meta()` protected and strips while it resizes (the `image_strip_meta` filter is on by default), the GD editor
+		// never copies metadata, so every picture is resized, even to its own size, and nothing here calls a method that may not be public.
+		$long   = max( (int) $info[0], (int) $info[1] );
+		$side   = min( $long, self::MAX_SIDE );
+		$scale  = $side / max( 1, $long );
+		$saved  = null;
+		$failed = false;
+		try {
+			add_filter( 'image_strip_meta', '__return_true', 99 );
+			$editor->resize( max( 1, (int) round( (int) $info[0] * $scale ) ), max( 1, (int) round( (int) $info[1] * $scale ) ), false );
+			$editor->set_quality( 85 );
+			$saved = $editor->save( $target, $mime );
+		} catch ( \Throwable $e ) {
+			$failed = true;
+		} finally {
+			remove_filter( 'image_strip_meta', '__return_true', 99 );
 		}
-		$long = max( (int) $info[0], (int) $info[1] );
-		if ( $long > self::MAX_SIDE ) {
-			$editor->resize( self::MAX_SIDE, self::MAX_SIDE, false );
-		}
-		$editor->set_quality( 85 );
-		$saved = $editor->save( $target, $mime );
-		if ( is_wp_error( $saved ) || ! is_file( $target ) ) {
+		if ( $failed || is_wp_error( $saved ) || ! is_file( $target ) ) {
 			return new WP_Error( 'bad_type', __( 'Add PNG, JPEG or WebP pictures.', 'clanbite' ), array( 'status' => 415 ) );
 		}
 

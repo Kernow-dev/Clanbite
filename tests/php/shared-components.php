@@ -67,7 +67,8 @@ $plugins = dirname( __DIR__, 3 );
 $raw     = array();
 foreach ( array( 'clanbite', 'clanbite-social-kit', 'clanbite-forums', 'clanbite-points', 'clanbite-ranks', 'clanbite-shop', 'clanbite-support-desk', 'clanbite-awards' ) as $plugin ) {
 	foreach ( array( 'inc', 'src', 'templates' ) as $dir ) {
-		$base = $plugins . '/' . $plugin . '/' . $dir;
+		// This plugin is found from this file, not by its folder name (a CI checkout is named after the repository, and case matters on Linux).
+		$base = ( 'clanbite' === $plugin ? dirname( __DIR__, 2 ) : $plugins . '/' . $plugin ) . '/' . $dir;
 		if ( ! is_dir( $base ) ) {
 			continue;
 		}
