@@ -40,6 +40,8 @@ function clanbite_display_copy_field( string $field ): string {
  */
 function clanbite_image_display_max_edge(): int {
 	/** This filter is documented in wp-admin/includes/image.php */
+	// WordPress's own filter, read so the site's setting for the size of a large picture is respected (not a hook of this plugin).
+	// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 	return max( 0, (int) apply_filters( 'big_image_size_threshold', 2560, array( 0, 0 ), '', 0 ) );
 }
 

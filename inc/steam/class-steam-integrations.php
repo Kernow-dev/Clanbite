@@ -125,8 +125,8 @@ final class Integrations {
 			return null;
 		}
 		global $wpdb;
-		$games = Schema::games_table();
-		$ach   = Schema::achievements_table();
+		$games = esc_sql( Schema::games_table() );
+		$ach   = esc_sql( Schema::achievements_table() );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own tables; names come from the prefix.
 		if ( 'games' === $what ) {
 			$n = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$games} WHERE user_id = %d", $user ) );

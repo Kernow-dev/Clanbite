@@ -36,10 +36,10 @@ final class Migration {
 		if ( $old !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $old ) ) ) ) {
 			return 0;
 		}
-		$new = Schema::table();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own tables, names from the prefix; one set-based copy.
-		$id_column = $keep_ids ? 'id, ' : '';
-		$id_source = $keep_ids ? 'id, ' : '';
+		$new = esc_sql( Schema::table() );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Our own tables, names from the prefix; one set-based copy.
+		$id_column = esc_sql( $keep_ids ? 'id, ' : '' );
+		$id_source = esc_sql( $keep_ids ? 'id, ' : '' );
 		$copied    = $wpdb->query(
 			"INSERT IGNORE INTO {$new}
 				({$id_column}target_type, target_id, context_id, parent_id, reporter_id, reason, status, moderator_response, handled_by, handled_at, created_at, updated_at, legacy_source, legacy_id)

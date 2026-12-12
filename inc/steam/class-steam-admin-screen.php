@@ -135,7 +135,7 @@ final class Admin_Screen {
 	 */
 	public static function index(): \WP_REST_Response {
 		global $wpdb;
-		$games_table = Schema::games_table();
+		$games_table = esc_sql( Schema::games_table() );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Our own table; fixed query.
 		$rows = (array) $wpdb->get_results( "SELECT appid, MAX(name) AS name, COUNT(DISTINCT user_id) AS members, SUM(playtime_forever) AS minutes FROM {$games_table} GROUP BY appid ORDER BY members DESC, minutes DESC LIMIT 200", ARRAY_A );
 		// phpcs:enable
@@ -207,7 +207,7 @@ final class Admin_Screen {
 			return new \WP_Error( 'clanbite_steam_game_exists', __( 'That game already has a page.', 'clanbite' ), array( 'status' => 409 ) );
 		}
 		global $wpdb;
-		$games_table = Schema::games_table();
+		$games_table = esc_sql( Schema::games_table() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$name = (string) $wpdb->get_var( $wpdb->prepare( "SELECT name FROM {$games_table} WHERE appid = %d AND name <> '' LIMIT 1", $appid ) );
 		if ( '' === $name ) {

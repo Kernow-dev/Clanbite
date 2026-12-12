@@ -248,14 +248,15 @@ final class Team_Feed {
 			return $feed;
 		}
 
-		$table = Match_Events::table();
+		$table = esc_sql( Match_Events::table() );
 		$in    = implode( ',', array_map( 'intval', array_keys( $matches ) ) );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Own table; the ID list is integers.
 		$official = array_map( 'intval', (array) $wpdb->get_col( "SELECT DISTINCT match_id FROM {$table} WHERE match_id IN ({$in}) AND authority = 'official' AND voided = 0" ) );
-		$public   = "match_id IN ({$in}) AND authority IN ('official','shared')";
 		// A team's unofficial scoring gives way once there is an official account of that match.
 		if ( array() !== $official ) {
-			$public .= " AND NOT ( authority = 'shared' AND match_id IN (" . implode( ',', $official ) . ') )';
+			$public = sprintf( "match_id IN (%1\$s) AND authority IN ('official','shared') AND NOT ( authority = 'shared' AND match_id IN (%2\$s) )", $in, implode( ',', array_map( 'intval', $official ) ) );
+		} else {
+			$public = sprintf( "match_id IN (%s) AND authority IN ('official','shared')", $in );
 		}
 		$page = max( 1, $page );
 		if ( $after > 0 ) {
@@ -640,7 +641,7 @@ final class Team_Feed {
 			return false;
 		}
 		try {
-			$table = Match_Events::table();
+			$table = esc_sql( Match_Events::table() );
 			$in    = implode( ',', array_map( 'intval', $ids ) );
 			$until = time() + $seconds;
 			while ( time() < $until && ! connection_aborted() ) {

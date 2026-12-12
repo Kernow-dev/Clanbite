@@ -486,36 +486,36 @@ final class Games {
 	 * The games a team plays.
 	 *
 	 * @param int  $team_id Team post ID.
-	 * @param bool $public  Only games that have a page of their own.
+	 * @param bool $only_public  Only games that have a page of their own.
 	 * @return array<int, array<string, mixed>> Keyed by game ID, by name; a game since removed is left out.
 	 */
-	public static function for_team( int $team_id, bool $public = false ): array {
-		return self::owned( array_map( 'intval', (array) get_post_meta( $team_id, self::TEAM_META, false ) ), $public );
+	public static function for_team( int $team_id, bool $only_public = false ): array {
+		return self::owned( array_map( 'intval', (array) get_post_meta( $team_id, self::TEAM_META, false ) ), $only_public );
 	}
 
 	/**
 	 * The games a player plays.
 	 *
 	 * @param int  $user_id User ID.
-	 * @param bool $public  Only games that have a page of their own.
+	 * @param bool $only_public  Only games that have a page of their own.
 	 * @return array<int, array<string, mixed>>
 	 */
-	public static function for_player( int $user_id, bool $public = false ): array {
-		return self::owned( array_map( 'intval', (array) get_user_meta( $user_id, self::PLAYER_META, false ) ), $public );
+	public static function for_player( int $user_id, bool $only_public = false ): array {
+		return self::owned( array_map( 'intval', (array) get_user_meta( $user_id, self::PLAYER_META, false ) ), $only_public );
 	}
 
 	/**
 	 * Turn a list of IDs into games.
 	 *
 	 * @param int[] $ids    Game IDs.
-	 * @param bool  $public Only games with a page.
+	 * @param bool  $only_public Only games with a page.
 	 * @return array<int, array<string, mixed>>
 	 */
-	private static function owned( array $ids, bool $public ): array {
+	private static function owned( array $ids, bool $only_public ): array {
 		$out = array();
 		foreach ( array_slice( array_unique( array_filter( $ids ) ), 0, self::MAX_OWN ) as $id ) {
 			$game = self::get( (int) $id );
-			if ( $game && ( ! $public || $game['public'] ) ) {
+			if ( $game && ( ! $only_public || $game['public'] ) ) {
 				$out[ $game['id'] ] = $game;
 			}
 		}

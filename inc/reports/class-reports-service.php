@@ -95,7 +95,7 @@ final class Service {
 		if ( $id < 1 ) {
 			return null;
 		}
-		$table = Schema::table();
+		$table = esc_sql( Schema::table() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ) );
 
@@ -166,7 +166,7 @@ final class Service {
 			return new WP_Error( 'clanbite_report_rate', __( 'You are reporting too quickly. Please wait a while.', 'clanbite' ), array( 'status' => 429 ) );
 		}
 
-		$table = Schema::table();
+		$table = esc_sql( Schema::table() );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE reporter_id = %d AND target_type = %s AND target_id = %d LIMIT 1", $reporter_id, $type, $target_id ) );
 		// phpcs:enable
@@ -276,13 +276,13 @@ final class Service {
 		if ( ! self::can_access_queue( $viewer_id ) ) {
 			return $empty;
 		}
-		$status   = sanitize_key( (string) ( $args['status'] ?? self::PENDING ) );
-		$page     = max( 1, (int) ( $args['page'] ?? 1 ) );
-		$per_page = max( 1, min( 100, (int) ( $args['per_page'] ?? 20 ) ) );
-		$types    = array_values( array_filter( array_map( 'sanitize_key', (array) ( $args['type'] ?? array() ) ) ) );
-		$table    = Schema::table();
-		$where    = '1=1';
-		$params   = array();
+		$status     = sanitize_key( (string) ( $args['status'] ?? self::PENDING ) );
+		$page       = max( 1, (int) ( $args['page'] ?? 1 ) );
+		$per_page   = max( 1, min( 100, (int) ( $args['per_page'] ?? 20 ) ) );
+		$types      = array_values( array_filter( array_map( 'sanitize_key', (array) ( $args['type'] ?? array() ) ) ) );
+		$table      = esc_sql( Schema::table() );
+		$conditions = array( '1=1' );
+		$params     = array();
 
 		if ( ! self::manages_all( $viewer_id ) ) {
 			$parts = array();
@@ -292,21 +292,22 @@ final class Service {
 					$params  = array_merge( $params, array( $scope_type ) );
 					continue;
 				}
-				$parts[] = '(target_type = %s AND context_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . '))';
+				$parts[] = sprintf( '(target_type = %%s AND context_id IN (%s))', implode( ',', array_fill( 0, count( $ids ), '%d' ) ) );
 				$params  = array_merge( $params, array( $scope_type ), $ids );
 			}
-			$where .= ' AND (' . implode( ' OR ', $parts ) . ')';
+			$conditions[] = sprintf( '(%s)', implode( ' OR ', $parts ) );
 		}
 		if ( in_array( $status, array( self::PENDING, self::IGNORED, self::RESOLVED ), true ) ) {
-			$where   .= ' AND status = %s';
-			$params[] = $status;
+			$conditions[] = 'status = %s';
+			$params[]     = $status;
 		}
 		if ( $types ) {
-			$where .= ' AND target_type IN (' . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ')';
-			$params = array_merge( $params, $types );
+			$conditions[] = sprintf( 'target_type IN (%s)', implode( ',', array_fill( 0, count( $types ), '%s' ) ) );
+			$params       = array_merge( $params, $types );
 		}
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Our own table; every value and id list uses a placeholder.
+		$where = implode( ' AND ', $conditions );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Our own table; every value and id list uses a placeholder.
 		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where}", $params ) );
 		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$where} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d", array_merge( $params, array( $per_page, ( $page - 1 ) * $per_page ) ) ) );
 		// phpcs:enable
@@ -473,7 +474,7 @@ final class Service {
 	public static function resolve_for_target( string $type, int $target_id, int $handler_id ): void {
 		global $wpdb;
 		$now = current_time( 'mysql', true );
-		$tbl = Schema::table();
+		$tbl = esc_sql( Schema::table() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$wpdb->query( $wpdb->prepare( "UPDATE {$tbl} SET status = %s, handled_by = %d, handled_at = %s, updated_at = %s WHERE target_type = %s AND target_id = %d AND status = %s", self::RESOLVED, $handler_id, $now, $now, sanitize_key( $type ), $target_id, self::PENDING ) );
 	}

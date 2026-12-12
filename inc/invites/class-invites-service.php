@@ -56,7 +56,7 @@ final class Service {
 		if ( ! self::valid_code_format( $code ) ) {
 			return null;
 		}
-		$table = Schema::links();
+		$table = esc_sql( Schema::links() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE code = %s", $code ) );
 
@@ -76,7 +76,7 @@ final class Service {
 		if ( $id < 1 ) {
 			return null;
 		}
-		$table = Schema::links();
+		$table = esc_sql( Schema::links() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ) );
 
@@ -233,7 +233,7 @@ final class Service {
 	 */
 	public static function links_for( string $type, int $object_id ): array {
 		global $wpdb;
-		$table = Schema::links();
+		$table = esc_sql( Schema::links() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE target_type = %s AND object_id = %d ORDER BY id DESC LIMIT 200", sanitize_key( $type ), $object_id ) );
 
@@ -252,7 +252,7 @@ final class Service {
 	 */
 	public static function joins_for( string $type, int $object_id, int $limit = 50 ): array {
 		global $wpdb;
-		$table = Schema::joins();
+		$table = esc_sql( Schema::joins() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE target_type = %s AND object_id = %d ORDER BY id DESC LIMIT %d", sanitize_key( $type ), $object_id, max( 1, min( 200, $limit ) ) ) );
 
@@ -271,18 +271,19 @@ final class Service {
 	 */
 	public static function inviter_of( int $user_id, string $type = '', int $object_id = 0 ): int {
 		global $wpdb;
-		$table = Schema::joins();
-		$where = 'invitee_id = %d';
-		$args  = array( $user_id );
+		$table      = esc_sql( Schema::joins() );
+		$conditions = array( 'invitee_id = %d' );
+		$args       = array( $user_id );
 		if ( '' !== $type ) {
-			$where .= ' AND target_type = %s';
-			$args[] = sanitize_key( $type );
+			$conditions[] = 'target_type = %s';
+			$args[]       = sanitize_key( $type );
 		}
 		if ( $object_id > 0 ) {
-			$where .= ' AND object_id = %d';
-			$args[] = $object_id;
+			$conditions[] = 'object_id = %d';
+			$args[]       = $object_id;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Our own table; the WHERE holds placeholders only.
+		$where = implode( ' AND ', $conditions );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Our own table; the WHERE holds placeholders only.
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT inviter_id FROM {$table} WHERE {$where} ORDER BY id ASC LIMIT 1", $args ) );
 	}
 
@@ -297,14 +298,15 @@ final class Service {
 	 */
 	public static function count_invited( int $inviter_id, string $type = '' ): int {
 		global $wpdb;
-		$table = Schema::joins();
-		$where = 'inviter_id = %d';
-		$args  = array( $inviter_id );
+		$table      = esc_sql( Schema::joins() );
+		$conditions = array( 'inviter_id = %d' );
+		$args       = array( $inviter_id );
 		if ( '' !== $type ) {
-			$where .= ' AND target_type = %s';
-			$args[] = sanitize_key( $type );
+			$conditions[] = 'target_type = %s';
+			$args[]       = sanitize_key( $type );
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Our own table; the WHERE holds placeholders only.
+		$where = implode( ' AND ', $conditions );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Our own table; the WHERE holds placeholders only.
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where}", $args ) );
 	}
 
@@ -327,7 +329,7 @@ final class Service {
 		if ( (int) $link->creator_id !== $user_id && ! call_user_func( $target['can_create'], (int) $link->object_id, $user_id ) ) {
 			return new WP_Error( 'clanbite_invite_forbidden', __( 'You cannot remove this invite link.', 'clanbite' ), array( 'status' => 403 ) );
 		}
-		$table = Schema::links();
+		$table = esc_sql( Schema::links() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$wpdb->query( $wpdb->prepare( "UPDATE {$table} SET revoked_at = %s WHERE id = %d AND revoked_at IS NULL", gmdate( 'Y-m-d H:i:s' ), $link_id ) );
 
@@ -446,7 +448,7 @@ final class Service {
 		}
 
 		// Claim a use. One query decides, so two people cannot both take the last use of a link.
-		$table = Schema::links();
+		$table = esc_sql( Schema::links() );
 		$now   = gmdate( 'Y-m-d H:i:s' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$claimed = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET uses = uses + 1 WHERE id = %d AND revoked_at IS NULL AND ( expires_at IS NULL OR expires_at > %s ) AND ( max_uses IS NULL OR uses < max_uses )", (int) $link->id, $now ) );
@@ -466,7 +468,7 @@ final class Service {
 		}
 
 		// One record per person and team or group: someone who leaves and comes back through another link is not counted a second time.
-		$joins = Schema::joins();
+		$joins = esc_sql( Schema::joins() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
 		$new = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$joins} ( link_id, target_type, object_id, invitee_id, inviter_id, joined_at ) VALUES ( %d, %s, %d, %d, %d, %s )", (int) $link->id, (string) $link->target_type, $object_id, $user_id, (int) $link->creator_id, $now ) );
 		if ( 1 === (int) $new ) {

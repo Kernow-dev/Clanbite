@@ -327,7 +327,7 @@ final class Sync {
 			return 3 === $visibility ? 'empty' : 'private';
 		}
 		$now   = time();
-		$table = Schema::games_table();
+		$table = esc_sql( Schema::games_table() );
 		$seen  = array();
 		foreach ( $games as $game ) {
 			$appid  = (int) $game['appid'];
@@ -375,7 +375,7 @@ final class Sync {
 			$games,
 			static fn( array $a, array $b ): int => array( (int) ( $b['playtime_2weeks'] ?? 0 ), (int) ( $b['playtime_forever'] ?? 0 ) ) <=> array( (int) ( $a['playtime_2weeks'] ?? 0 ), (int) ( $a['playtime_forever'] ?? 0 ) )
 		);
-		$table     = Schema::achievements_table();
+		$table     = esc_sql( Schema::achievements_table() );
 		$stats_cap = max( 0, min( 20, (int) \clanbite_steam_setting( 'stats_cap', 3 ) ) );
 		foreach ( array_slice( $games, 0, $cap ) as $index => $game ) {
 			if ( ! Api::available() ) {

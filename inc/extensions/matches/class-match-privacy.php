@@ -128,6 +128,7 @@ final class Match_Privacy {
 			return $args;
 		}
 
+		// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Hides matches the viewer may not see; the list is short and known.
 		$args['post__not_in'] = array_values( array_unique( array_merge( (array) ( $args['post__not_in'] ?? array() ), $hidden ) ) );
 		$wanted               = array_map( 'intval', array_filter( (array) ( $args['post__in'] ?? array() ) ) );
 		if ( array() !== $wanted ) {
@@ -189,6 +190,7 @@ final class Match_Privacy {
 		$args = $this->exclude_hidden(
 			array(
 				'post__in'     => $query->get( 'post__in' ),
+				// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Hides matches the viewer may not see; the list is short and known.
 				'post__not_in' => $query->get( 'post__not_in' ),
 			)
 		);

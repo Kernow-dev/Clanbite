@@ -141,9 +141,9 @@ final class Schema {
 	 */
 	public static function drop_tables(): void {
 		global $wpdb;
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Our own tables; names come from the prefix.
-		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::games_table() );
-		$wpdb->query( 'DROP TABLE IF EXISTS ' . self::achievements_table() );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Our own tables; names come from the prefix.
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . esc_sql( self::games_table() ) );
+		$wpdb->query( 'DROP TABLE IF EXISTS ' . esc_sql( self::achievements_table() ) );
 		// phpcs:enable
 		delete_option( self::OPTION );
 	}

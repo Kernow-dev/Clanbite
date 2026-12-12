@@ -390,7 +390,7 @@ final class Rewards {
 	 */
 	public static function claim( string $key, string $scope, int $subject_id, string $ref ): bool {
 		global $wpdb;
-		$table = self::table();
+		$table = esc_sql( self::table() );
 		$hash  = sha1( $key . '|' . $scope . '|' . $subject_id . '|' . $ref );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table; the name is built from the site prefix.
 		$done = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$table} (claim_hash, reward_key, scope, subject_id, created_at) VALUES (%s, %s, %s, %d, %s)", $hash, $key, $scope, $subject_id, gmdate( 'Y-m-d H:i:s' ) ) );

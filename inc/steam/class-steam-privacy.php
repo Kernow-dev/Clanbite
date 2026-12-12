@@ -81,7 +81,7 @@ final class Privacy {
 		$data = array();
 		if ( $user && '' !== \clanbite_steam_get_steam_id( $user->ID ) ) {
 			global $wpdb;
-			$games  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Schema::games_table() . ' WHERE user_id = %d', $user->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Our own table.
+			$games  = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . esc_sql( Schema::games_table() ) . ' WHERE user_id = %d', $user->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Our own table.
 			$data[] = array(
 				'group_id'    => 'clanbite-steam',
 				'group_label' => __( 'Steam', 'clanbite' ),

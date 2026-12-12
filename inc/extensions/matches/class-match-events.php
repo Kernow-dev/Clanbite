@@ -349,7 +349,7 @@ final class Match_Events {
 			static function () use ( $match_id, $event, $context, $authority, $source, $external ) {
 				global $wpdb;
 
-				$table = self::table();
+				$table = esc_sql( self::table() );
 				if ( null !== $external ) {
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table.
 					if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$table} WHERE source_id = %d AND external_id = %s", $source, $external ) ) ) {
@@ -474,7 +474,7 @@ final class Match_Events {
 	public static function get( int $event_id ): ?array {
 		global $wpdb;
 
-		$table = self::table();
+		$table = esc_sql( self::table() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE id = %d", $event_id ), ARRAY_A );
 
@@ -504,8 +504,8 @@ final class Match_Events {
 		if ( array() === $ids ) {
 			return array();
 		}
-		$table = self::table();
-		$in    = implode( ',', $ids );
+		$table = esc_sql( self::table() );
+		$in    = implode( ',', array_map( 'intval', $ids ) );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table; the list is integers.
 		$rows = (array) $wpdb->get_results( "SELECT * FROM {$table} WHERE id IN ({$in})", ARRAY_A );
 		$out  = array();
@@ -528,7 +528,7 @@ final class Match_Events {
 	public static function entries( int $match_id, array $authorities = array(), ?int $source_id = null ): array {
 		global $wpdb;
 
-		$table = self::table();
+		$table = esc_sql( self::table() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table.
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE match_id = %d AND voided = 0 ORDER BY id ASC", $match_id ), ARRAY_A );
 		$rows = array_map( array( self::class, 'cast' ), $rows );
@@ -644,7 +644,7 @@ final class Match_Events {
 		if ( $user_id < 1 ) {
 			return 0;
 		}
-		$table = self::table();
+		$table = esc_sql( self::table() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table.
 		$changed  = (int) $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET label = '', actor_id = 0 WHERE actor_id = %d", $user_id ) );
 		$changed += (int) $wpdb->update( $table, array( 'player_id' => 0 ), array( 'player_id' => $user_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Own table.
@@ -663,7 +663,7 @@ final class Match_Events {
 	public static function by_user( int $user_id, int $page ): array {
 		global $wpdb;
 
-		$table = self::table();
+		$table = esc_sql( self::table() );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Own table.
 		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE actor_id = %d OR player_id = %d ORDER BY id ASC LIMIT 100 OFFSET %d", $user_id, $user_id, 100 * max( 0, $page - 1 ) ), ARRAY_A );
 

@@ -132,6 +132,10 @@ function clanbite_legacy_prefix_migrate_options(): void {
 function clanbite_legacy_prefix_migrate_meta_table( string $table, string $id_column ): void {
 	global $wpdb;
 
+	// Fixed by the caller (a WordPress meta table and its id column); escaped all the same.
+	$table     = esc_sql( $table );
+	$id_column = esc_sql( $id_column );
+
 	// Old prefix => [ new prefix, first SQL position after the old prefix ].
 	$prefixes = array(
 		'cp_'  => array( 'clanbite_', 4 ),
@@ -211,11 +215,11 @@ function clanbite_legacy_prefix_migrate_posts(): void {
 function clanbite_legacy_prefix_migrate_tables(): void {
 	global $wpdb;
 
-	// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One-time DDL; names come from SHOW TABLES.
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- One-time DDL; names come from SHOW TABLES and are checked to be plain identifiers.
 	$tables = $wpdb->get_col( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'cp_' ) . '%' ) );
 	foreach ( $tables as $old ) {
-		$old = (string) $old;
-		$new = $wpdb->prefix . clanbite_legacy_prefix_new_name( substr( $old, strlen( $wpdb->prefix ) ) );
+		$old = esc_sql( (string) $old );
+		$new = esc_sql( $wpdb->prefix . clanbite_legacy_prefix_new_name( substr( $old, strlen( $wpdb->prefix ) ) ) );
 		// Names are interpolated into DDL below, so only plain table identifiers are ever touched.
 		if ( ! preg_match( '/^\w+$/', $old ) || ! preg_match( '/^\w+$/', $new ) ) {
 			continue;

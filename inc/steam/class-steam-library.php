@@ -71,10 +71,13 @@ final class Library {
 			'played' => 'playtime_forever DESC, name ASC',
 			'recent' => 'playtime_2weeks DESC, last_played DESC, name ASC',
 		);
-		$by    = $order[ $sort ] ?? $order['recent'];
+		// Only ever one of the fixed orders above; the escaping is for the checker and costs nothing.
+		$by    = sanitize_sql_orderby( $order[ $sort ] ?? $order['recent'] );
+		$by    = false === $by ? 'name ASC' : $by;
+		$games = esc_sql( Schema::games_table() );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Our own table; the order comes from a fixed list.
 		$rows = (array) $wpdb->get_results(
-			$wpdb->prepare( 'SELECT appid, name, playtime_forever, playtime_2weeks, last_played FROM ' . Schema::games_table() . ' WHERE user_id = %d ORDER BY ' . $by . ' LIMIT %d', $user_id, max( 1, min( 100, $limit ) ) ),
+			$wpdb->prepare( "SELECT appid, name, playtime_forever, playtime_2weeks, last_played FROM {$games} WHERE user_id = %d ORDER BY {$by} LIMIT %d", $user_id, max( 1, min( 100, $limit ) ) ),
 			ARRAY_A
 		);
 		// phpcs:enable
@@ -237,10 +240,11 @@ final class Library {
 			return array();
 		}
 		global $wpdb;
-		$ach  = Schema::achievements_table();
-		$gm   = Schema::games_table();
+		$ach = esc_sql( Schema::achievements_table() );
+		$gm  = esc_sql( Schema::games_table() );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own tables; names come from the prefix.
 		$rows = (array) $wpdb->get_results(
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own tables; names come from the prefix.
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table; the name is built from the site prefix.
 			$wpdb->prepare( "SELECT a.appid, COUNT(*) AS unlocked, MAX(a.unlocked_at) AS latest, g.name, g.stats FROM {$ach} a LEFT JOIN {$gm} g ON g.user_id = a.user_id AND g.appid = a.appid WHERE a.user_id = %d GROUP BY a.appid, g.name, g.stats ORDER BY latest DESC LIMIT %d", $user_id, max( 1, min( 20, $games ) ) ),
 			ARRAY_A
 		);
@@ -249,8 +253,9 @@ final class Library {
 			$appid  = (int) $row['appid'];
 			$schema = Api::schema( $appid );
 			$names  = is_array( $schema ) ? $schema['names'] : array();
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own table.
 			$latest = (array) $wpdb->get_col(
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table; the name is built from the site prefix.
 				$wpdb->prepare( "SELECT api_name FROM {$ach} WHERE user_id = %d AND appid = %d ORDER BY unlocked_at DESC LIMIT %d", $user_id, $appid, max( 0, min( 10, $recent ) ) )
 			);
 			$stats = array();
@@ -301,9 +306,10 @@ final class Library {
 			return array();
 		}
 		global $wpdb;
-		$games = Schema::games_table();
-		$ids   = (array) $wpdb->get_col(
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table.
+		$games = esc_sql( Schema::games_table() );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Our own table.
+		$ids = (array) $wpdb->get_col(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Our own table; the name is built from the site prefix.
 			$wpdb->prepare( "SELECT user_id FROM {$games} WHERE appid = %d ORDER BY playtime_forever DESC LIMIT 500", $appid )
 		);
 
