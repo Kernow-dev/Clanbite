@@ -1333,7 +1333,7 @@ $ok( 'Points can attach rules to linking, achievements and playtime milestones',
 $ok( 'Steam fires events Awards can count', has_action( 'clanbite_awards_register_triggers', array( Integrations::class, 'award_triggers' ) ) );
 Integrations::points_achievement( $fan, 730, 'ACE' );
 Integrations::points_achievement( $fan, 730, 'ACE' );
-$ok( 'an achievement is only ever paid for once, however often it is seen', 1 === count( array_filter( (array) get_user_meta( $fan, 'clanbite_steam_points_refs', true ), static fn( $r ) => 0 === strpos( $r, 'steam-ach-' ) ) ) );
+$ok( 'an achievement is only ever paid for once, however often it is seen (checked when Clanbite Points is active)', ! function_exists( 'clanbite_points_award' ) || 1 === count( array_filter( (array) get_user_meta( $fan, 'clanbite_steam_points_refs', true ), static fn( $r ) => 0 === strpos( $r, 'steam-ach-' ) ) ) );
 
 // Admin tools.
 wp_set_current_user( 0 );

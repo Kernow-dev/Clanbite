@@ -128,7 +128,15 @@ foreach ( $plugins as $slug => $needs ) {
 		. "register_activation_hook( __FILE__, static function () { file_put_contents( " . var_export( "{$dir}/events.log", true ) . ", \"activation {$slug}\\n\", FILE_APPEND ); usleep( 700000 ); } );\n"
 	);
 }
-$core  = plugin_basename( dirname( __DIR__, 2 ) . '/clanbite.php' );
+// Clanbite's own entry in the site's real list of active plugins. (Not worked out from this file's path: when the plugin folder is a
+// symlink, as in a CI checkout, that path does not map back to `clanbite/clanbite.php`.)
+$core = plugin_basename( dirname( __DIR__, 2 ) . '/clanbite.php' );
+foreach ( (array) $real as $zz_active ) {
+	if ( 'clanbite.php' === basename( (string) $zz_active ) && false === strpos( (string) $zz_active, 'zz-guard' ) ) {
+		$core = (string) $zz_active;
+		break;
+	}
+}
 $old   = 'zz-guard-old/zz-guard-old.php';
 $back  = 'zz-guard-back/zz-guard-back.php';
 $reset = static function () use ( $wpdb, $dir, $core, $old, $back ): void {

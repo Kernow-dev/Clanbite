@@ -119,6 +119,8 @@ jobs:
           wp core install --url=http://localhost --title=ci --admin_user=admin --admin_password=admin --admin_email=ci@example.com --skip-email
           ln -s "$GITHUB_WORKSPACE" wp-content/plugins/clanbite
           wp plugin activate clanbite
+          # Switch on the extensions a real site has (teams, matches, events, notifications), as the suites expect.
+          wp eval-file "$GITHUB_WORKSPACE/scripts/ci-setup.php"
 
       - name: Run the PHP suites
         env:
@@ -129,6 +131,7 @@ jobs:
             case "$(basename "$f")" in harness.php|run.php|browser-hooks.php|worker-debit.php) continue;; esac
             out=$(php -d memory_limit=1024M "$f" 2>&1 | tail -1)
             echo "$(basename "$f"): $out"
-            echo "$out" | grep -q " 0 failed" || failed=1
+            # A suite that says SKIP (for example the Points one, which needs another plugin) is not a failure.
+            echo "$out" | grep -Eq " 0 failed|^SKIP" || failed=1
           done
           exit $failed

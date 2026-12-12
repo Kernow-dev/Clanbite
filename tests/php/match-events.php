@@ -8,6 +8,8 @@
  */
 
 require_once __DIR__ . '/harness.php';
+// Servers must use HTTPS except on a development site; the suite runs on any site, so the HTTPS rule has its own check below.
+add_filter( 'clanbite_match_report_require_https', '__return_false', 5 );
 
 use Kernowdev\Clanbite\Extensions\Matches\Match_Events;
 use Kernowdev\Clanbite\Extensions\Matches\Match_Events_View;

@@ -195,7 +195,7 @@ add_action( 'clanbite_awards_register_scopes', function () {
 } );
 ```
 
-Clans then appear in the awards and quests admin, in the give-an-award screen and in the awards blocks. Core registers these events itself: creating, joining and playing for a team, winning a match, confirming a result, RSVPs, completing a profile, sending a challenge and (with Steam) linking, achievements and playtime. Social Kit adds groups, group posts and "a member joins a group" (a group event, for quests such as "reach 50 members").
+Clans then appear in the awards and quests admin, in the give-an-award screen and in the awards blocks. Core registers these events itself: creating, joining and playing for a team, winning a match, confirming a result, RSVPs, completing a profile and sending a challenge. (The Steam extension has its own points actions and award triggers for linking, achievements and playtime.) Social Kit adds groups, group posts and "a member joins a group" (a group event, for quests such as "reach 50 members").
 
 ## Invite links
 

@@ -11,8 +11,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Core's own reward events, registered the way any extension registers its own (see {@see clanbite_register_reward_event()}): teams,
- * matches, events, profile, Steam and challenges. Keys that Clanbite Awards already counts under the same name (`team_created`,
- * `player_match_won` and so on) are not counted twice: Awards keeps its own listener for those and Points uses this registration.
+ * matches, events, profile and challenges. The Steam extension registers its own points actions and award triggers. Keys that Clanbite
+ * Awards already counts under the same name (`team_created`, `player_match_won` and so on) are not counted twice: Awards keeps its own
+ * listener for those and Points uses this registration.
  *
  * @since 1.15.0
  */
@@ -210,44 +211,5 @@ final class Builtin_Rewards {
 				},
 			)
 		);
-
-		if ( function_exists( 'clanbite_steam_connected' ) ) {
-			$steam = __( 'Steam', 'clanbite' );
-			clanbite_register_reward_event(
-				'steam_linked',
-				array(
-					'label'   => __( 'Link a Steam account', 'clanbite' ),
-					'group'   => $steam,
-					'hook'    => 'clanbite_steam_linked',
-					'args'    => 2,
-					'subject' => 1,
-					'once'    => true,
-				)
-			);
-			clanbite_register_reward_event(
-				'steam_achievement_unlocked',
-				array(
-					'label'       => __( 'Unlock a Steam achievement', 'clanbite' ),
-					'description' => __( 'Each achievement counts once.', 'clanbite' ),
-					'group'       => $steam,
-					'hook'        => 'clanbite_steam_achievement_unlocked',
-					'args'        => 3,
-					'subject'     => 1,
-					'ref'         => static fn( $user_id, array $args ): string => 'achievement:' . (int) ( $args[1] ?? 0 ) . ':' . sanitize_text_field( (string) ( $args[2] ?? '' ) ),
-				)
-			);
-			clanbite_register_reward_event(
-				'steam_playtime_milestone',
-				array(
-					'label'       => __( 'Reach a Steam playtime milestone', 'clanbite' ),
-					'description' => __( 'Each milestone counts once.', 'clanbite' ),
-					'group'       => $steam,
-					'hook'        => 'clanbite_steam_playtime_milestone',
-					'args'        => 3,
-					'subject'     => 1,
-					'ref'         => static fn( $user_id, array $args ): string => 'milestone:' . sanitize_text_field( (string) ( $args[1] ?? '' ) ),
-				)
-			);
-		}
 	}
 }

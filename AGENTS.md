@@ -489,6 +489,11 @@ Shown by the shared avatar only (`inc/extensions/players/presence.php`); never d
 - Do not allow enabling extensions with unmet requirements.
 - Keep admin actions idempotent and validated server-side.
 
+## Continuous integration
+- `.github/workflows/quality.yml` installs a throwaway WordPress, activates the plugin, runs `scripts/ci-setup.php` (switches on the extensions a real site has) and then every suite in `tests/php/`. **A suite must not depend on data a site happens to have** (create what you need and remove it in `$t->cleanup()`), on the checkout folder's name (`Clanbite` on GitHub, `clanbite` here) or on a development environment type. A suite that cannot run says `SKIP: …` and is not a failure.
+- Reproduce CI locally with a fresh database and a copy of WordPress: activate the plugin, run `scripts/ci-setup.php`, set `WP_LOAD_PATH`, then run the suites.
+- `composer.json` must not load anything from `build/` (it is generated and not committed). `composer docs:hooks:check`, `tests/php/browser-hooks.php` and the heading of `HOOKS.md` must not depend on the folder name either.
+
 ## Documentation Workflow
 - Keep `README.md` current whenever architecture, extension APIs, hooks, or setup steps change.
 - Document new hooks and extension points in the README at the same time as code changes.
