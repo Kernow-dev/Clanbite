@@ -150,26 +150,10 @@ final class Result_Privacy {
 	 */
 	public static function forget_user( $user_id ): int {
 		$user_id = (int) $user_id;
+		// Only the matches this person took part in the results of can name them, and every such step is in the log under their ID. Find
+		// those first (erasing the log removes the ID), instead of reading every match on the site.
+		$matches = Result_Log::match_ids_for_user( $user_id );
 		$changed = Result_Log::erase_user( $user_id ) + Match_Events::erase_user( $user_id );
-		$matches = get_posts(
-			array(
-				'post_type'      => 'clanbite_match',
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-				'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Erasure only.
-					'relation' => 'OR',
-					array(
-						'key'     => Result_Disputes::META_REPORTS,
-						'compare' => 'EXISTS',
-					),
-					array(
-						'key'     => Result_Disputes::META_DECISION,
-						'compare' => 'EXISTS',
-					),
-				),
-			)
-		);
 		foreach ( $matches as $match_id ) {
 			$reports = Result_Disputes::reports( (int) $match_id );
 			foreach ( $reports as $team => $report ) {

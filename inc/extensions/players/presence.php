@@ -46,6 +46,42 @@ function clanbite_players_touch_last_active(): void {
 add_action( 'template_redirect', 'clanbite_players_touch_last_active' );
 
 /**
+ * Keep the indexed presence table in step with the player's last-active meta, whoever writes it (this plugin, another plugin or a test).
+ *
+ * @since 1.15.1
+ *
+ * @param int|int[] $meta_id    Meta row (unused).
+ * @param int       $user_id    Player.
+ * @param string    $meta_key   Meta key.
+ * @param mixed     $meta_value New value.
+ * @return void
+ */
+function clanbite_players_sync_presence( $meta_id, $user_id, $meta_key, $meta_value ): void {
+	if ( CLANBITE_LAST_ACTIVE_META === $meta_key ) {
+		\Kernowdev\Clanbite\Presence::touch( (int) $user_id, (int) $meta_value );
+	}
+}
+add_action( 'added_user_meta', 'clanbite_players_sync_presence', 10, 4 );
+add_action( 'updated_user_meta', 'clanbite_players_sync_presence', 10, 4 );
+
+/**
+ * Remove a player from the presence table when their last-active meta is deleted.
+ *
+ * @since 1.15.1
+ *
+ * @param string[]|int[] $meta_ids  Deleted meta rows (unused).
+ * @param int            $user_id   Player.
+ * @param string         $meta_key  Meta key.
+ * @return void
+ */
+function clanbite_players_unsync_presence( $meta_ids, $user_id, $meta_key ): void {
+	if ( CLANBITE_LAST_ACTIVE_META === $meta_key ) {
+		\Kernowdev\Clanbite\Presence::forget( (int) $user_id );
+	}
+}
+add_action( 'deleted_user_meta', 'clanbite_players_unsync_presence', 10, 3 );
+
+/**
  * A player who signs out is no longer online.
  *
  * @since 1.10.0
@@ -104,7 +140,9 @@ function clanbite_players_get_online_ids( int $viewer_id, int $minutes = 15, ?ar
 	}
 	// The stored time is up to five minutes old, so a shorter window would miss people who are still here.
 	$since = time() - max( 5, min( 1440, $minutes ) ) * MINUTE_IN_SECONDS;
-	$args  = array(
+	// The indexed table answers when it covers the window; otherwise (just after an upgrade) the meta query below does.
+	$from_table = \Kernowdev\Clanbite\Presence::recent_ids( $since, 2000, $among );
+	$args       = array(
 		'fields'     => 'ID',
 		'number'     => 2000,
 		'meta_key'   => CLANBITE_LAST_ACTIVE_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Recently active players.
@@ -124,7 +162,7 @@ function clanbite_players_get_online_ids( int $viewer_id, int $minutes = 15, ?ar
 	}
 
 	$online = array();
-	foreach ( array_map( 'intval', get_users( $args ) ) as $user_id ) {
+	foreach ( null !== $from_table ? $from_table : array_map( 'intval', get_users( $args ) ) as $user_id ) {
 		if ( $user_id !== $viewer_id && clanbite_players_viewer_in_audience( clanbite_players_get_online_visibility( $user_id ), $user_id, $viewer_id ) ) {
 			$online[] = $user_id;
 			if ( count( $online ) >= 500 ) {

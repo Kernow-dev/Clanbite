@@ -204,7 +204,10 @@ final class Notification_Data_Access {
 		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Full statement from $wpdb->prepare() above.
 		$rows = $wpdb->get_results( $sql );
 
-		$notifications = array_map( array( self::class, 'hydrate_row' ), $rows ? $rows : array() );
+		$rows = $rows ? $rows : array();
+		// One query for every actor, instead of one per notification (the bell asks for this list again and again).
+		cache_users( array_values( array_unique( array_filter( array_map( static fn( $row ): int => (int) ( $row->actor_id ?? 0 ), $rows ) ) ) ) );
+		$notifications = array_map( array( self::class, 'hydrate_row' ), $rows );
 
 		return array(
 			'notifications' => $notifications,

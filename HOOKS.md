@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**579 PHP hooks and 94 JavaScript hooks**.
+**585 PHP hooks and 94 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -14,10 +14,10 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Avatars](#avatars) (43)
 - [Events](#events) (24)
 - [Extensions](#extensions) (27)
-- [General](#general) (152)
+- [General](#general) (157)
 - [Matches](#matches) (66)
 - [Notifications](#notifications) (21)
-- [Players](#players) (108)
+- [Players](#players) (109)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
 - [Teams](#teams) (113)
 - [JavaScript hooks](#javascript-hooks) (94)
@@ -2440,6 +2440,33 @@ Fires after a report was handled.
 
 **Since:** 1.15.0
 
+#### `clanbite_report_moderators`
+
+*Filter* · `inc/reports/class-reports-admin.php`
+
+Filters who is told that something was reported.
+
+Each person is still checked with the target's own rule for who handles a report, so adding someone here never shows them a
+report they could not open.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$ids` | `int[]` | User IDs to tell (site managers and the target's own moderators). |
+| `$report` | `object` | The report row. |
+| `$content` | `array<string, mixed>` | What was reported (`title`, `excerpt`, `url`, `author_id`, `context_id`, `parent_id`). |
+
+#### `clanbite_reports_community_moderation`
+
+*Filter* · `inc/reports/functions.php`
+
+Filters whether community managers (group managers, team captains) handle reports from their own group or team.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | Whether the site owner turned the setting on. |
+
+**Since:** 1.15.1
+
 #### `clanbite_reports_manages_all`
 
 *Filter* · `inc/reports/class-reports-service.php`
@@ -3007,6 +3034,43 @@ Fires after a member's Steam account was unlinked and its stored data deleted.
 | `$steam_id` | `string` | The Steam ID that was linked. |
 
 **Since:** 1.15.0
+
+#### `clanbite_theme_fit_default_button_radius`
+
+*Filter* · `inc/class-theme-fit.php`
+
+Filters the button shape used when a block theme does not declare one (WordPress's own Button block default, a pill).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$radius` | `string` | A length in pixels such as `9999px` or `0`. |
+
+**Since:** 1.15.1
+
+#### `clanbite_theme_fit_enabled`
+
+*Filter* · `inc/class-theme-fit.php`
+
+Filters whether Clanbite takes its colours and rounding from the active block theme.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | Default true. |
+
+**Since:** 1.15.1
+
+#### `clanbite_theme_fit_tokens`
+
+*Filter* · `inc/class-theme-fit.php`
+
+Filters the tokens taken from the theme, before they are printed.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$tokens` | `array<string, string>` | CSS custom property => value (every value has been checked as a plain colour or length). |
+| `$styles` | `array<string, mixed>` | The theme's merged global styles. |
+
+**Since:** 1.15.1
 
 #### `clanbite_time_html`
 
@@ -4724,6 +4788,18 @@ Filter member user IDs after resolving the player query (team roster + exclusion
 | `$team_id` | `int` | Team post ID. |
 | `$query_options` | `array<string, mixed>` | Normalized query options. |
 | `$block` | `\WP_Block\|null` | Player template block, if available. |
+
+#### `clanbite_player_search_infix_limit`
+
+*Filter* · `inc/extensions/players/functions.php`
+
+Filters how many accounts a site may have before player searches match the start of a name instead of any part of it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Default 100000. Return a very large number to always match any part (slow on big sites). |
+
+**Since:** 1.15.1
 
 #### `clanbite_player_settings_before_nav`
 
@@ -8024,7 +8100,7 @@ Fires after someone reported something.
 | --- | --- | --- |
 | `type` | `{string}` | The target type (`forum_reply`, `team`…). |
 | `id` | `{number}` | What was reported. |
-| `result` | `{Object}` | The server's answer (`id`). |
+| `result` | `{Object}` | The server's answer (`id`, and `escalated` when it went to site moderators only). |
 
 #### `clanbite.settings.actionCompleted`
 

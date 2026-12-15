@@ -3,7 +3,7 @@
  * Plugin Name: Clanbite: Gaming Clan & Esports Team Website
  * Plugin URI: https://clanbite.com
  * Description: Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
- * Version: 1.15.0
+ * Version: 1.15.1
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -73,14 +73,14 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.15.0';
+	public const VERSION = '1.15.1';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
 	 *
 	 * @var int
 	 */
-	public const MAINTENANCE_VERSION = 11;
+	public const MAINTENANCE_VERSION = 12;
 
 	/**
 	 * Singleton instance of plugin.
@@ -450,6 +450,9 @@ final class Main {
 
 		// Reporting content: one system for every extension (see inc/reports/functions.php).
 		Reports\Targets::register();
+		Theme_Fit::register();
+		add_action( 'clanbite_continue_extension_uninstall', array( Maintenance::class, 'continue_uninstall' ) );
+		Reports\Admin::register();
 		Settings_Screens\Save::register();
 
 		// Invite links: teams here, groups in Clanbite Social Kit (see inc/invites/functions.php).
@@ -487,7 +490,7 @@ final class Main {
 			return;
 		}
 
-		foreach ( array( 'visibility-container', 'report-button', 'invite' ) as $name ) {
+		foreach ( array( 'visibility-container', 'report-button', 'reports-queue', 'invite' ) as $name ) {
 			$path = $this->path . 'build/core/' . $name;
 			if ( is_dir( $path ) ) {
 				register_block_type( $path );

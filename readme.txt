@@ -4,9 +4,10 @@ Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.15.0
+Stable tag: 1.15.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Promote My Plugin: pmp-J9FU-MN52
 
 Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
 
@@ -254,6 +255,27 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 
 == Changelog ==
 
+= 1.15.1 - 2026-12-14 =
+
+**Scaling**
+* Built to stay quick with very many players, teams and posts. The list of who is online is now read from a small indexed table instead of scanning every account (about 3 million rows read down to about a thousand on a site of 500,000 players), and it is exact from the moment you update.
+* Searching players as you type (team invitations, lists, group and award searches) keeps matching any part of a name on a normal site. On a site with more than 100,000 accounts it matches the start of a login, nickname or email instead, which uses an index; change the limit with the `clanbite_player_search_infix_limit` filter.
+* The background job that rebuilds avatar sizes moves forward by ID, so it no longer slows down as it nears the end.
+* Privacy erasure of match results visits only the matches a person took part in, not every match on the site.
+* Removing the Matches or Events extension deletes their content in batches, and carries on in the background on a very large site instead of timing out.
+
+**New**
+* Clanbite now fits your block theme by itself. It reads the theme's real design (its `theme.json`, the style variation you picked and anything changed in the Site Editor) and uses the theme's page and text colours, the colour of its buttons, and the shape and type of its buttons (font, size, weight) for every Clanbite block and add-on: a theme with pill buttons gets pill buttons, a square theme gets square buttons and cards, and a theme that does not say gets WordPress's own button shape. Before, Clanbite looked for colours called "primary" or "accent" and fell back to WordPress's own blue, which many themes do not use. Developers can adjust it with the `clanbite_theme_fit_tokens` filter or turn it off with `clanbite_theme_fit_enabled`; a site's own `:root { --clanbite-accent: … }` still wins.
+* A Reports screen: Clanbite → Reports for site managers, and a Reports entry in the menu for a group manager, team captain or forum moderator, listing only what they may handle. Until now reports could be made but only read over the REST API. Resolve or ignore a report, run the extra actions an add-on offers, and write back to the reporter.
+* Who handles reports is now a choice: only site managers by default. Under General → Moderation a site owner can let group managers and team captains handle reports from their own group or team. They never handle a report about their own content, or about their group or team itself. A reporter can also keep a report for site moderators only; the group's or team's managers never see it.
+* A Reports queue block puts the same queue on a page of your site, for moderators who do not use wp-admin. Notifications link to that page when the site has one.
+* Moderators are told when something is reported in their area (needs Clanbite Notifications). An add-on names its own moderators with the new `notify` setting of `clanbite_register_report_target()`, and the filter `clanbite_report_moderators` changes who is told.
+* Members can report an event from its page, and the report goes to the shared reports queue. The host of an event is not offered it.
+
+**Improved**
+* The notification bell loads the people behind a list of notifications in one query instead of one each, so its regular check costs the same however many notifications there are.
+* A task-based guide for developers (`DEVELOPERS.md`) and a small working example add-on, which a test keeps in step with the code.
+
 = 1.15.0 - 2026-12-12 =
 
 **New**
@@ -431,6 +453,9 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 [Changelog for 1.8.1 and earlier](https://plugins.svn.wordpress.org/clanbite/trunk/changelog.txt)
 
 == Upgrade Notice ==
+
+= 1.15.1 =
+Adds the Reports screen for moderators, a notice to moderators when something is reported, and reporting for events.
 
 = 1.15.0 =
 Adds invite links, reports, one settings screen for players, teams and groups, and the avatar and cover editor for teams. Update Clanbite Social Kit and Clanbite Forums to their matching releases.

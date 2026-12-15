@@ -33,6 +33,12 @@
  * They use :where(), so they only apply when the
  * theme does not style controls and any theme rule overrides them.
  *
+ * On a block theme, `Theme_Fit` (inc/class-theme-fit.php) then prints a
+ * `:root` rule right after this file with the theme's own colours and button
+ * rounding, read from its resolved global styles (theme.json, the chosen
+ * style variation and the Site Editor), which replaces the preset-name guesses
+ * above. Classic themes keep them.
+ *
  * A theme (or the site owner) can set any of these in `:root` to override
  * the derived value, for example
  * `:root { --clanbite-surface: #101418; --clanbite-accent: #e11d48; }`.

@@ -88,4 +88,28 @@ foreach ( array( 'clanbite', 'clanbite-social-kit', 'clanbite-forums', 'clanbite
 }
 $ok( 'no file calls number_format_i18n() itself any more', array() === $raw, implode( ', ', $raw ) );
 
+// ---------------------------------------------------------------------------------------------------------------------------------
+// One look for the same control, whichever plugin draws it.
+// ---------------------------------------------------------------------------------------------------------------------------------
+$glyphs = array();
+foreach ( array( 'clanbite', 'clanbite-social-kit', 'clanbite-forums', 'clanbite-points', 'clanbite-ranks', 'clanbite-shop', 'clanbite-support-desk', 'clanbite-awards' ) as $plugin ) {
+	foreach ( array( 'inc', 'src', 'templates' ) as $dir ) {
+		$base = ( 'clanbite' === $plugin ? dirname( __DIR__, 2 ) : $plugins . '/' . $plugin ) . '/' . $dir;
+		if ( ! is_dir( $base ) ) {
+			continue;
+		}
+		foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $base, FilesystemIterator::SKIP_DOTS ) ) as $file ) {
+			$path = (string) $file;
+			if ( ! in_array( $file->getExtension(), array( 'php', 'js', 'html' ), true ) || false !== strpos( $path, '/node_modules/' ) || false !== strpos( $path, '/vendor/' ) ) {
+				continue;
+			}
+			// The shared "more actions" trigger is the vertical three dots everywhere; a horizontal one (U+22EF) next to it looks like another product.
+			if ( preg_match( '/data-clanbite-menu-trigger(?:\?>|[^>])*>\s*(?:⋯|&#8943;|&hellip;|\x{2026})\s*</u', (string) file_get_contents( $path ) ) ) {
+				$glyphs[] = $plugin . '/' . $dir . substr( $path, strlen( $base ) );
+			}
+		}
+	}
+}
+$ok( 'every "more actions" trigger uses the shared vertical dots', array() === $glyphs, implode( ', ', $glyphs ) );
+
 exit( $t->finish() );

@@ -127,19 +127,18 @@ class Matches extends Skeleton {
 	 * @return void
 	 */
 	public function run_uninstaller(): void {
-		$ids = get_posts(
-			array(
-				'post_type'      => 'clanbite_match',
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-				'no_found_rows'  => true,
-			)
+		$finished = \Kernowdev\Clanbite\Maintenance::delete_posts_in_batches(
+			'clanbite_match',
+			static function ( int $post_id ): void {
+				\Kernowdev\Clanbite\Extensions\Matches\Result_Log::delete_match( $post_id );
+				\Kernowdev\Clanbite\Extensions\Matches\Match_Events::delete_match( $post_id );
+			}
 		);
-		foreach ( $ids as $post_id ) {
-			wp_delete_post( (int) $post_id, true );
-			\Kernowdev\Clanbite\Extensions\Matches\Result_Log::delete_match( (int) $post_id );
-			\Kernowdev\Clanbite\Extensions\Matches\Match_Events::delete_match( (int) $post_id );
+		if ( ! $finished ) {
+			// A very large site: carry on in the background instead of running out of time here.
+			\Kernowdev\Clanbite\Maintenance::continue_uninstall_later( $this->slug );
+
+			return;
 		}
 		delete_option( \Kernowdev\Clanbite\Extensions\Matches\Report_Sources::OPTION );
 		remove_role( \Kernowdev\Clanbite\Extensions\Matches\Result_Disputes::REFEREE_ROLE );

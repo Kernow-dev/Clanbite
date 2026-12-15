@@ -436,6 +436,9 @@ final class Notification_Rest_Controller extends WP_REST_Controller {
 			return array();
 		}
 
+		// One query for every actor, instead of one per notification.
+		cache_users( array_values( array_unique( array_filter( array_map( static fn( $row ): int => (int) ( $row->actor_id ?? 0 ), $rows ) ) ) ) );
+
 		// Hydrate rows.
 		return array_map(
 			function ( $row ) {

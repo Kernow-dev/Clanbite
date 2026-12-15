@@ -447,8 +447,7 @@ function clanbite_list_page_players( ?array $ids, array $context, bool $ordered 
 		$args['include'] = $ids;
 	}
 	if ( '' !== $search ) {
-		$args['search']         = '*' . $search . '*';
-		$args['search_columns'] = array( 'display_name', 'user_nicename' );
+		$args = array_merge( $args, clanbite_player_search_args( $search, array( 'display_name', 'user_nicename' ) ) );
 	}
 	if ( 'name_desc' === $orderby ) {
 		$args['order'] = 'DESC';

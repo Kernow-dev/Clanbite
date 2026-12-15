@@ -20,7 +20,7 @@ final class Schema {
 	/**
 	 * Current schema version.
 	 */
-	public const VERSION = '1';
+	public const VERSION = '3';
 
 	private const OPTION = 'clanbite_reports_schema_version';
 
@@ -71,6 +71,8 @@ final class Schema {
 				context_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				parent_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				reporter_id bigint(20) unsigned NOT NULL,
+				author_id bigint(20) unsigned NOT NULL DEFAULT 0,
+				escalated tinyint(1) unsigned NOT NULL DEFAULT 0,
 				reason longtext NOT NULL,
 				status varchar(20) NOT NULL DEFAULT 'pending',
 				moderator_response longtext NULL,
