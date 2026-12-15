@@ -131,7 +131,8 @@ jobs:
             case "$(basename "$f")" in harness.php|run.php|browser-hooks.php|worker-debit.php) continue;; esac
             out=$(php -d memory_limit=1024M "$f" 2>&1 | tail -1)
             echo "$(basename "$f"): $out"
-            # A suite that says SKIP (for example the Points one, which needs another plugin) is not a failure.
-            echo "$out" | grep -Eq " 0 failed|^SKIP" || failed=1
+            # A suite that says SKIP (for example the Points one, which needs another plugin) is not a failure, and the
+            # single-check scripts (identifier-placeholders, unbounded-queries) end with a PASS line instead of a count.
+            echo "$out" | grep -Eq " 0 failed|^SKIP|^PASS" || failed=1
           done
           exit $failed
