@@ -2,6 +2,22 @@
 
 Clanbite is a community management plugin for gaming teams, clans, and competitive communities.
 
+**Building an add-on?** Start with [DEVELOPERS.md](DEVELOPERS.md): what you want to do, the one function that does it, and a small working example add-on in `docs/example-addon/`.
+
+## Fitting the theme (block themes)
+
+Clanbite looks like part of the active block theme without any setting. `Theme_Fit` reads the theme's resolved global styles (`wp_get_global_styles()`: `theme.json`, the chosen style variation, the owner's Site Editor changes) and prints one `:root` rule after the `clanbite-tokens` stylesheet:
+
+| Token | Comes from |
+|---|---|
+| `--clanbite-surface`, `--clanbite-on-surface` | the theme's page background and text colour |
+| `--clanbite-accent`, `--clanbite-on-accent` | the theme's button background and button text colour (the Button block's, else the button element's) |
+| `--clanbite-button-radius` | the shape of the theme's Button block (else its button element), exactly: a pill theme gets pill buttons |
+| `--clanbite-button-font-family`, `-font-size`, `-font-weight`, `-letter-spacing`, `-text-transform` | how the theme sets its Button block in type (each falls back to the button element on its own) |
+| `--clanbite-radius`, `-small`, `-medium`, `-large` | the same rounding, softened and capped at 12px, for fields and cards (a pill theme does not get pill cards) |
+
+Fonts and buttons need nothing: Clanbite sets no font of its own, and its buttons are WordPress's `wp-element-button`, which the theme styles. Use the tokens, never fixed colours or radii, in a block's CSS (`var(--clanbite-radius-large, 12px)`). A theme that says nothing about its button shape (Twenty Twenty-Five, for one) gets WordPress's own Button block default, a pill; change that with `clanbite_theme_fit_default_button_radius`. Only plain colours and lengths are accepted from a theme; anything else (a gradient, a variable) is ignored. Adjust with the `clanbite_theme_fit_tokens` filter, switch off with `clanbite_theme_fit_enabled`, or set your own `:root { --clanbite-accent: … }`, which wins. Classic themes keep the static fallbacks.
+
 ## Components registry (shared UI that extensions and third parties use)
 
 A component is a piece of UI or behaviour that more than one extension shows (an avatar, reaction chips, the @mention picker). It has one provider; everything else asks the registry instead of calling the provider's functions or building a copy.
@@ -35,7 +51,11 @@ if ( clanbite_has_component( 'reaction-summary' ) ) {
 
 ## Reports and moderation (shared by every extension)
 
-Members can report content from any extension, and moderators work from one queue. Core owns the table (`{prefix}clanbite_reports`), the REST routes (`POST clanbite/v1/reports`, `GET clanbite/v1/reports`, `POST clanbite/v1/reports/{id}/handle`), the **Report** button and the answer notification; an extension only says what can be reported.
+Members can report content from any extension, and moderators work from one queue: **Clanbite → Reports** in the admin, or the **Reports queue** block on any page for moderators who do not use wp-admin (notifications link to that page once the site has one). Both draw the same view (`Reports\Queue_View`), which asks `Reports\Service` who may see and handle what.
+
+**Who handles reports.** Site managers handle all of them. A group's managers and a team's captains handle only reports from their own group or team, and only when the site owner has switched that on (General → Moderation, off by default). Mark a target `'community' => true` when its handlers are the community's own managers, and core applies the setting to its `can_handle`, `scope` and `notify` for you. Whatever the setting, nobody sees or handles a report about their own content (the report records the content's author), and a group or team never handles a report about itself: register those targets without `community`. Moderated by people the site owner appoints elsewhere (forum moderators)? Leave `community` off.
+
+**Keeping a report private.** For community targets, with the setting on and the content in a group or team, the reporter's form offers "send this to the site's moderators only". Such a report (`escalated`) is invisible to the group's or team's managers: no queue entry, no notice, no handling. `clanbite_report_content( $user, $type, $id, $reason, true )` does the same from code, and `Service::can_escalate()` says when it applies.
 
 ```php
 add_action( 'clanbite_register_report_targets', static function () {

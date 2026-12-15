@@ -25,6 +25,7 @@ const MAP = {
 	default: 'CubeIcon',
 	'visibility-container': 'EyeIcon',
 	'report-button': 'FlagIcon',
+	'reports-queue': 'QueueListIcon',
 	invite: 'EnvelopeOpenIcon',
 	'event-calendar': 'CalendarDaysIcon',
 	'event-create-form': 'PlusCircleIcon',

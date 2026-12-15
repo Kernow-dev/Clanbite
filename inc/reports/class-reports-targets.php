@@ -69,6 +69,32 @@ final class Targets {
 			)
 		);
 		clanbite_register_report_target(
+			'event',
+			array(
+				'label'      => __( 'Event', 'clanbite' ),
+				'resolve'    => static function ( int $id ) {
+					$post = get_post( $id );
+					if ( ! $post instanceof \WP_Post || 'clanbite_event' !== $post->post_type || 'publish' !== $post->post_status
+						|| ! class_exists( '\Kernowdev\Clanbite\Events\Event_Permissions' ) || ! \Kernowdev\Clanbite\Events\Event_Permissions::viewer_can_see( $post, get_current_user_id() ) ) {
+						return new \WP_Error( 'clanbite_report_target', __( 'That event was not found.', 'clanbite' ), array( 'status' => 404 ) );
+					}
+
+					return array(
+						'author_id'  => (int) $post->post_author,
+						'title'      => get_the_title( $post ),
+						'excerpt'    => wp_trim_words( wp_strip_all_tags( (string) $post->post_content ), 40, '…' ),
+						'url'        => (string) get_permalink( $post ),
+						'context_id' => 0,
+						'parent_id'  => 0,
+					);
+				},
+				// Whoever runs the event does not report it.
+				'can_report' => static fn( int $viewer, array $content, int $id ) => class_exists( '\Kernowdev\Clanbite\Events\Event_Permissions' ) && \Kernowdev\Clanbite\Events\Event_Permissions::user_can_manage_event( $id, $viewer )
+					? new \WP_Error( 'clanbite_report_own', __( 'You cannot report your own event.', 'clanbite' ), array( 'status' => 400 ) )
+					: true,
+			)
+		);
+		clanbite_register_report_target(
 			'player',
 			array(
 				'label'   => __( 'Player profile', 'clanbite' ),
@@ -101,6 +127,10 @@ final class Targets {
 	 */
 	public static function notification_types( $types ): array {
 		$types                    = is_array( $types ) ? $types : array();
+		$types['report_created']  = array(
+			'label' => __( 'Something was reported', 'clanbite' ),
+			'icon'  => 'flag',
+		);
 		$types['report_response'] = array(
 			'label' => __( 'Answer to your report', 'clanbite' ),
 			'icon'  => 'flag',

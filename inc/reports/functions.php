@@ -45,18 +45,24 @@ function &clanbite_report_targets_state(): array {
  *     @type callable $can_handle `( int $viewer_id, object $report ): bool`. Who may act on a report about it. Default: site managers only.
  *     @type callable $scope      `( int $viewer_id ): int[]|true`. The `context_id`s the viewer moderates, so the queue shows them only those; `true` when they
  *                                handle every report of this type. Default: none.
+ *     @type callable $notify     `( object $report, array $content ): int[]`. Who else is told when this is reported (a group's managers, a forum's moderators), on top of the site's managers. Each person is still checked with `can_handle`. Default: site managers only.
+ *     @type bool     $community  `true` when the people who handle this are the community's own managers (a group's managers, a team's captains).
+ *                                Their `can_handle`, `scope` and `notify` only count while the site owner has switched on General → Moderation → "Let group
+ *                                managers and team captains handle reports" (off by default); site managers always handle it. Leave it off for something
+ *                                moderated by people the site owner appoints elsewhere, such as forum moderators.
  *     @type array    $actions    Extra moderator actions: `array( id => array( 'label' => …, 'callback' => ( object $report, int $handler_id,
  *                                array $content ): true|WP_Error, 'can' => ( int $handler_id, object $report, array $content ): bool ) )`.
  * }
  * @return bool True when registered.
  */
 function clanbite_register_report_target( string $type, array $args ): bool {
-	$type  = sanitize_key( $type );
-	$state = &clanbite_report_targets_state();
+	$args['community'] = ! empty( $args['community'] );
+	$type              = sanitize_key( $type );
+	$state             = &clanbite_report_targets_state();
 	if ( '' === $type || isset( $state['targets'][ $type ] ) || empty( $args['label'] ) || ! isset( $args['resolve'] ) || ! is_callable( $args['resolve'] ) ) {
 		return false;
 	}
-	foreach ( array( 'can_report', 'can_handle', 'scope' ) as $callback ) {
+	foreach ( array( 'can_report', 'can_handle', 'scope', 'notify' ) as $callback ) {
 		if ( isset( $args[ $callback ] ) && ! is_callable( $args[ $callback ] ) ) {
 			unset( $args[ $callback ] );
 		}
@@ -72,6 +78,7 @@ function clanbite_register_report_target( string $type, array $args ): bool {
 			'can_report' => null,
 			'can_handle' => null,
 			'scope'      => null,
+			'notify'     => null,
 		),
 		$args,
 		array(
@@ -128,10 +135,12 @@ function clanbite_get_report_target( string $type ): ?array {
  * @param string $target_type A registered target type.
  * @param int    $target_id   What is reported.
  * @param string $reason      Why.
+ * @param bool   $escalate    Keep it for site moderators only (the group's or team's own managers never see it). Only applies to something that
+ *                            belongs to a group or team whose managers may handle reports; otherwise ignored.
  * @return int|\WP_Error The new report's ID.
  */
-function clanbite_report_content( int $reporter_id, string $target_type, int $target_id, string $reason ) {
-	return \Kernowdev\Clanbite\Reports\Service::create( $reporter_id, $target_type, $target_id, $reason );
+function clanbite_report_content( int $reporter_id, string $target_type, int $target_id, string $reason, bool $escalate = false ) {
+	return \Kernowdev\Clanbite\Reports\Service::create( $reporter_id, $target_type, $target_id, $reason, $escalate );
 }
 
 /**
@@ -173,4 +182,28 @@ function clanbite_user_can_view_reports( int $user_id ): bool {
  */
 function clanbite_render_report_button( string $target_type, int $target_id, array $args = array() ): string {
 	return \Kernowdev\Clanbite\Reports\Button::render( $target_type, $target_id, $args );
+}
+
+/**
+ * Whether a group's managers and a team's captains may handle reports from their own group or team.
+ *
+ * Off by default: only site managers handle reports. The site owner turns it on under General → Moderation. It only affects targets
+ * registered with `community => true` (see {@see clanbite_register_report_target()}).
+ *
+ * @since 1.15.1
+ *
+ * @return bool
+ */
+function clanbite_reports_community_moderation_enabled(): bool {
+	$settings = get_option( 'clanbite_general_settings', array() );
+	$enabled  = is_array( $settings ) && ! empty( $settings['reports_community_moderators'] );
+
+	/**
+	 * Filters whether community managers (group managers, team captains) handle reports from their own group or team.
+	 *
+	 * @since 1.15.1
+	 *
+	 * @param bool $enabled Whether the site owner turned the setting on.
+	 */
+	return (bool) apply_filters( 'clanbite_reports_community_moderation', $enabled );
 }

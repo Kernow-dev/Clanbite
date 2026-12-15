@@ -207,6 +207,7 @@ class General_Settings extends Abstract_Settings {
 			'wordban_enabled'                  => false,
 			'wordban_custom_list'              => '',
 			'hide_wp_admin_bar_for_non_admins' => false,
+			'reports_community_moderators'     => false,
 			'login_redirect'                   => 'dashboard',
 			'login_redirect_url'               => '',
 			'connect_clanbite_sites'           => false,
@@ -291,13 +292,19 @@ class General_Settings extends Abstract_Settings {
 			'moderation'  => array(
 				'title'  => __( 'Moderation', 'clanbite' ),
 				'fields' => array(
-					'wordban_enabled'     => array(
+					'reports_community_moderators' => array(
+						'label'       => __( 'Let group managers and team captains handle reports from their own group or team', 'clanbite' ),
+						'type'        => 'checkbox',
+						'description' => __( 'Off by default: only site managers see and handle reports. When on, a group manager or team captain also handles reports about posts and comments in their own group or team, but never a report about their own content, and never a report about their group or team itself. Forum moderators are set up in Forums.', 'clanbite' ),
+						'default'     => false,
+					),
+					'wordban_enabled'              => array(
 						'label'       => __( 'Enable word filter', 'clanbite' ),
 						'type'        => 'checkbox',
 						'description' => __( 'Stops blocked words being used in team names, group names, usernames and other short text. In longer text, such as posts, comments and forums, only the first letter shows and the rest becomes asterisks. There’s a built-in list, and you can add your own words below.', 'clanbite' ),
 						'default'     => false,
 					),
-					'wordban_custom_list' => array(
+					'wordban_custom_list'          => array(
 						'label'       => __( 'Additional banned words', 'clanbite' ),
 						'type'        => 'textarea',
 						'description' => __( 'Separate words with commas or new lines. For a phrase, each word is matched as a whole word. Common swaps, such as 1 for i or 3 for e, are caught too.', 'clanbite' ),

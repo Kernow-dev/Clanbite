@@ -279,16 +279,17 @@ final class Team_Invites {
 		}
 
 		$users = get_users(
-			array(
-				'number'         => 30,
-				'search'         => '*' . $query . '*',
-				'search_columns' => $columns,
-				'orderby'        => 'display_name',
-				'exclude'        => array_merge(
-					array( get_current_user_id() ),
-					array_keys( $this->teams->get_team_member_roles_map( $team_id ) ),
-					$this->get_pending_user_ids( $team_id )
-				),
+			array_merge(
+				clanbite_player_search_args( $query, $columns ),
+				array(
+					'number'  => 30,
+					'orderby' => 'display_name',
+					'exclude' => array_merge(
+						array( get_current_user_id() ),
+						array_keys( $this->teams->get_team_member_roles_map( $team_id ) ),
+						$this->get_pending_user_ids( $team_id )
+					),
+				)
 			)
 		);
 

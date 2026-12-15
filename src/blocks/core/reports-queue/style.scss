@@ -1,0 +1,104 @@
+.clanbite-reports {
+
+	&.is-front {
+		display: block;
+		width: 100%;
+	}
+
+	.clanbite-reports__table {
+		width: 100%;
+		border-collapse: collapse;
+
+		th,
+		td {
+			padding: 0.75rem;
+			text-align: start;
+			vertical-align: top;
+			border-bottom: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+		}
+
+		th {
+			font-weight: 600;
+		}
+	}
+
+	.clanbite-reports__muted {
+		color: color-mix(in srgb, currentcolor 70%, transparent);
+		font-size: 0.875em;
+	}
+
+	.clanbite-reports__status {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		margin: 0 0 1rem;
+		padding: 0;
+		list-style: none;
+
+		a[aria-current="page"] {
+			font-weight: 700;
+		}
+	}
+
+	.clanbite-reports__filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		align-items: center;
+		margin: 0 0 1rem;
+	}
+
+	.clanbite-reports__response {
+		box-sizing: border-box;
+		width: 100%;
+	}
+
+	.clanbite-reports__notice {
+		margin: 0 0 1rem;
+		padding: 0.5rem 0.75rem;
+		border-inline-start: 4px solid var(--clanbite-accent, currentcolor);
+		background: color-mix(in srgb, currentcolor 6%, transparent);
+
+		&.is-error {
+			border-color: var(--clanbite-danger, #b32d2e);
+		}
+
+		p {
+			margin: 0;
+		}
+	}
+
+	.clanbite-reports__pages {
+		margin-block-start: 1rem;
+
+		.page-numbers {
+			margin-inline-end: 0.5rem;
+		}
+	}
+
+
+	// A narrow screen: each report becomes a stacked card.
+	@media (max-width: 640px) {
+
+		.clanbite-reports__table,
+		.clanbite-reports__table thead,
+		.clanbite-reports__table tbody,
+		.clanbite-reports__table tr,
+		.clanbite-reports__table td {
+			display: block;
+		}
+
+		.clanbite-reports__table thead {
+			position: absolute;
+			clip-path: inset(50%);
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+		}
+
+		.clanbite-reports__table tr {
+			margin-block-end: 1rem;
+			border: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+		}
+	}
+}

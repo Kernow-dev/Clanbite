@@ -59,12 +59,14 @@
 :where(.wp-element-button.clanbite-button, .clanbite-button > .wp-element-button) {
 	padding: 0.6em 1.15em;
 	border: 1px solid transparent;
-	border-radius: var(--clanbite-radius, 0.375em);
+	border-radius: var(--clanbite-button-radius, var(--clanbite-radius, 0.375em));
 	background-color: var(--clanbite-accent, var(--wp--preset--color--primary, #2271b1));
 	color: #fff;
-	font-family: inherit;
-	font-size: inherit;
-	font-weight: 600;
+	font-family: var(--clanbite-button-font-family, inherit);
+	font-size: var(--clanbite-button-font-size, inherit);
+	font-weight: var(--clanbite-button-font-weight, 600);
+	letter-spacing: var(--clanbite-button-letter-spacing, normal);
+	text-transform: var(--clanbite-button-text-transform, none);
 	line-height: 1.25;
 	min-height: 2.5em;
 	transition: background-color 0.15s ease, box-shadow 0.15s ease;

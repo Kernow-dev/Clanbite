@@ -4364,12 +4364,13 @@ class Teams extends Skeleton {
 		$current_id = get_current_user_id();
 
 		$users = get_users(
-			array(
-				'number'         => 15,
-				'search'         => '*' . esc_attr( $query ) . '*',
-				'search_columns' => array( 'user_login', 'display_name', 'user_email' ),
-				'fields'         => array( 'ID', 'display_name', 'user_login', 'user_email' ),
-				'exclude'        => $current_id ? array( $current_id ) : array(),
+			array_merge(
+				clanbite_player_search_args( (string) esc_attr( $query ), array( 'user_login', 'display_name', 'user_email' ) ),
+				array(
+					'number'  => 15,
+					'fields'  => array( 'ID', 'display_name', 'user_login', 'user_email' ),
+					'exclude' => $current_id ? array( $current_id ) : array(),
+				)
 			)
 		);
 

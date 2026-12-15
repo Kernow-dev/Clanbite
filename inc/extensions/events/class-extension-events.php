@@ -89,17 +89,11 @@ class Events extends Skeleton {
 	 * {@inheritDoc}
 	 */
 	public function run_uninstaller(): void {
-		$ids = get_posts(
-			array(
-				'post_type'      => 'clanbite_event',
-				'post_status'    => 'any',
-				'posts_per_page' => -1,
-				'fields'         => 'ids',
-				'no_found_rows'  => true,
-			)
-		);
-		foreach ( $ids as $post_id ) {
-			wp_delete_post( (int) $post_id, true );
+		if ( ! \Kernowdev\Clanbite\Maintenance::delete_posts_in_batches( 'clanbite_event' ) ) {
+			// A very large site: carry on in the background instead of running out of time here.
+			\Kernowdev\Clanbite\Maintenance::continue_uninstall_later( $this->slug );
+
+			return;
 		}
 
 		Event_Rsvp_Schema::drop_tables();

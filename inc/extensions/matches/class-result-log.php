@@ -187,6 +187,27 @@ final class Result_Log {
 	}
 
 	/**
+	 * The matches a person took part in the results of (reported a score, decided, appealed or sent evidence).
+	 *
+	 * Read from the indexed user column, so it costs the size of that person's own history and not the number of matches on the site.
+	 *
+	 * @since 1.15.1
+	 *
+	 * @param int $user_id User ID.
+	 * @return int[] Match post IDs.
+	 */
+	public static function match_ids_for_user( int $user_id ): array {
+		global $wpdb;
+		if ( $user_id < 1 ) {
+			return array();
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Own table.
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT match_id FROM %i WHERE user_id = %d', self::table(), $user_id ) );
+
+		return array_map( 'intval', (array) $ids );
+	}
+
+	/**
 	 * Delete a match's history, when the match itself is deleted.
 	 *
 	 * @param int $match_id Match post ID.

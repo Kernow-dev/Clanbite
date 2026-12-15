@@ -175,47 +175,40 @@ function clanbite_make_missing_image_sizes( int $attachment_id ): void {
  * @return void
  */
 function clanbite_rebuild_avatar_sizes_batch(): void {
-	$done    = 'clanbite_image_sizes_rebuilt';
-	$players = get_users(
-		array(
-			'fields'     => 'ID',
-			'number'     => 10,
-			'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A one-off background repair.
-				'relation' => 'AND',
-				array(
-					'key'     => 'clanbite_player_avatar_id',
-					'compare' => 'EXISTS',
-				),
-				array(
-					'key'     => $done,
-					'compare' => 'NOT EXISTS',
-				),
-			),
-		)
-	);
+	global $wpdb;
+	$done = 'clanbite_image_sizes_rebuilt';
+
+	// A cursor moves forward by ID, so every batch costs the same however many accounts or teams there are. Looking for "not done yet"
+	// instead rereads everything already done, and gets slower with every batch.
+	$user_cursor = (int) get_option( 'clanbite_image_sizes_user_cursor', 0 );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-off background repair, a bounded range read.
+	$players = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT user_id FROM {$wpdb->usermeta} WHERE user_id > %d AND meta_key = %s ORDER BY user_id ASC LIMIT 10", $user_cursor, 'clanbite_player_avatar_id' ) ) );
 	foreach ( $players as $user_id ) {
+		$user_cursor = max( $user_cursor, $user_id );
+		if ( metadata_exists( 'user', $user_id, $done ) ) {
+			continue;
+		}
 		// Marked first, so one image that fails cannot stop the rest.
-		update_user_meta( (int) $user_id, $done, 1 );
-		clanbite_rebuild_player_avatar( (int) $user_id );
+		update_user_meta( $user_id, $done, 1 );
+		clanbite_rebuild_player_avatar( $user_id );
+	}
+	if ( array() !== $players ) {
+		update_option( 'clanbite_image_sizes_user_cursor', $user_cursor, false );
 	}
 
-	$teams = get_posts(
-		array(
-			'post_type'   => 'clanbite_team',
-			'post_status' => 'any',
-			'numberposts' => 10,
-			'fields'      => 'ids',
-			'meta_query'  => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A one-off background repair.
-				array(
-					'key'     => $done,
-					'compare' => 'NOT EXISTS',
-				),
-			),
-		)
-	);
+	$team_cursor = (int) get_option( 'clanbite_image_sizes_team_cursor', 0 );
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A one-off background repair, a bounded range read.
+	$teams = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE ID > %d AND post_type = %s AND post_status NOT IN ('trash', 'auto-draft') ORDER BY ID ASC LIMIT 10", $team_cursor, 'clanbite_team' ) ) );
 	foreach ( $teams as $team_id ) {
-		update_post_meta( (int) $team_id, $done, 1 );
-		clanbite_make_missing_image_sizes( absint( get_post_meta( (int) $team_id, 'clanbite_team_avatar_id', true ) ) );
+		$team_cursor = max( $team_cursor, $team_id );
+		if ( metadata_exists( 'post', $team_id, $done ) ) {
+			continue;
+		}
+		update_post_meta( $team_id, $done, 1 );
+		clanbite_make_missing_image_sizes( absint( get_post_meta( $team_id, 'clanbite_team_avatar_id', true ) ) );
+	}
+	if ( array() !== $teams ) {
+		update_option( 'clanbite_image_sizes_team_cursor', $team_cursor, false );
 	}
 
 	if ( ( array() !== $players || array() !== $teams ) && ! wp_next_scheduled( 'clanbite_rebuild_avatar_sizes' ) ) {

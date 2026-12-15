@@ -191,6 +191,9 @@ ob_start();
 		}
 	}
 	?>
+	<?php if ( ! $can_manage && function_exists( 'clanbite_render_report_button' ) ) : ?>
+		<p class="clanbite-event-detail__report"><?php echo clanbite_render_report_button( 'event', (int) $event_id, array( 'context' => 'event' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the helper. ?></p>
+	<?php endif; ?>
 	<?php if ( $can_manage ) : ?>
 		<details class="clanbite-event-detail__edit-panel">
 			<summary class="clanbite-event-detail__edit-summary"><?php esc_html_e( 'Edit this event', 'clanbite' ); ?></summary>

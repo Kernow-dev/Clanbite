@@ -58,6 +58,20 @@
 		reason.maxLength = 2000;
 		reason.style.cssText =
 			'width:100%;box-sizing:border-box;margin:0.5rem 0 1rem;';
+		// Offered only when the server says this report can be kept for the site's moderators alone (it is about something in a group
+		// or team whose managers may handle reports). The managers never see a report sent this way.
+		const escalateRow = document.createElement( 'p' );
+		escalateRow.hidden = true;
+		const escalate = document.createElement( 'input' );
+		escalate.type = 'checkbox';
+		escalate.id = `${ uid }-escalate`;
+		const escalateLabel = document.createElement( 'label' );
+		escalateLabel.htmlFor = escalate.id;
+		escalateLabel.textContent = ` ${ i18n.__(
+			"Send this to the site's moderators only. The people who manage this group or team will not see it.",
+			'clanbite'
+		) }`;
+		escalateRow.append( escalate, escalateLabel );
 		const status = document.createElement( 'p' );
 		status.setAttribute( 'role', 'alert' );
 		status.className = 'clanbite-confirm__text';
@@ -74,7 +88,16 @@
 			'wp-element-button clanbite-button clanbite-button--primary';
 		send.textContent = i18n.__( 'Send report', 'clanbite' );
 		actions.append( cancel, send );
-		dialog.append( title, label, reason, status, actions );
+		dialog.append( title, label, reason, escalateRow, status, actions );
+		wp.apiFetch( {
+			path: `/clanbite/v1/reports/options?target_type=${ encodeURIComponent(
+				type
+			) }&target_id=${ Number( id ) }`,
+		} )
+			.then( ( options ) => {
+				escalateRow.hidden = ! options?.can_escalate;
+			} )
+			.catch( () => {} );
 
 		const close = () => {
 			dialog.close();
@@ -101,14 +124,19 @@
 				const result = await wp.apiFetch( {
 					path: '/clanbite/v1/reports',
 					method: 'POST',
-					data: { target_type: type, target_id: id, reason: text },
+					data: {
+						target_type: type,
+						target_id: id,
+						reason: text,
+						escalate: ! escalateRow.hidden && escalate.checked,
+					},
 				} );
 				/**
 				 * Fires after someone reported something.
 				 *
 				 * @param {string} type   The target type (`forum_reply`, `team`…).
 				 * @param {number} id     What was reported.
-				 * @param {Object} result The server's answer (`id`).
+				 * @param {Object} result The server's answer (`id`, and `escalated` when it went to site moderators only).
 				 */
 				hooks?.doAction?.(
 					'clanbite.reports.created',

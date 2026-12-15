@@ -2218,3 +2218,68 @@ function clanbite_players_are_friends( int $user_a, int $user_b ): bool {
 	 */
 	return (bool) apply_filters( 'clanbite_players_are_friends', false, $user_a, $user_b );
 }
+
+/**
+ * Number of accounts on the site, remembered for an hour (it only decides how a search is run, so it need not be exact).
+ *
+ * @since 1.15.1
+ *
+ * @return int
+ */
+function clanbite_players_account_count(): int {
+	$cached = get_transient( 'clanbite_account_count' );
+	if ( false !== $cached ) {
+		return (int) $cached;
+	}
+	$total = (int) ( new WP_User_Query(
+		array(
+			'fields'      => 'ID',
+			'number'      => 1,
+			'count_total' => true,
+		)
+	) )->get_total();
+	set_transient( 'clanbite_account_count', $total, HOUR_IN_SECONDS );
+
+	return $total;
+}
+
+/**
+ * The `search` and `search_columns` arguments of a `WP_User_Query` for someone typing a name, built so the search stays fast on a big site.
+ *
+ * A search with a wildcard at the front (`*term*`) cannot use a database index, so MySQL reads every account for each keystroke. On a
+ * normal site that is fine and this behaves exactly as `*term*` over the columns you ask for. On a site with more accounts than
+ * `clanbite_player_search_infix_limit` (default 100,000) it matches the start of the login, nicename or email instead (`term*`, indexed),
+ * which finds the same people for a typed name or @handle without reading the table. Use it for every search-as-you-type over players.
+ *
+ * @since 1.15.1
+ *
+ * @param string   $term    What was typed (already trimmed; wildcards are removed).
+ * @param string[] $columns Columns to search when the site is small: `user_login`, `user_nicename`, `display_name`, `user_email`.
+ * @return array{search: string, search_columns: string[]} Merge into the `get_users()` arguments.
+ */
+function clanbite_player_search_args( string $term, array $columns = array( 'user_login', 'user_nicename', 'display_name' ) ): array {
+	$term    = trim( str_replace( '*', '', $term ) );
+	$columns = array_values( array_intersect( array( 'user_login', 'user_nicename', 'display_name', 'user_email' ), $columns ) );
+	$columns = array() === $columns ? array( 'user_login', 'user_nicename', 'display_name' ) : $columns;
+
+	/**
+	 * Filters how many accounts a site may have before player searches match the start of a name instead of any part of it.
+	 *
+	 * @since 1.15.1
+	 *
+	 * @param int $limit Default 100000. Return a very large number to always match any part (slow on big sites).
+	 */
+	$limit = (int) apply_filters( 'clanbite_player_search_infix_limit', 100000 );
+	if ( clanbite_players_account_count() <= $limit ) {
+		return array(
+			'search'         => '*' . $term . '*',
+			'search_columns' => $columns,
+		);
+	}
+	$indexed = array_values( array_intersect( $columns, array( 'user_login', 'user_nicename', 'user_email' ) ) );
+
+	return array(
+		'search'         => $term . '*',
+		'search_columns' => array() === $indexed ? array( 'user_login', 'user_nicename' ) : $indexed,
+	);
+}

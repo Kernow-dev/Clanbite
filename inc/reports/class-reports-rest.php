@@ -48,12 +48,35 @@ final class Rest {
 							'type'     => 'string',
 							'required' => true,
 						),
+						'escalate'    => array(
+							'type'    => 'boolean',
+							'default' => false,
+						),
 					),
 				),
 				array(
 					'methods'             => 'GET',
 					'callback'            => array( self::class, 'index' ),
 					'permission_callback' => static fn(): bool => Service::can_access_queue( get_current_user_id() ),
+				),
+			)
+		);
+		register_rest_route(
+			'clanbite/v1',
+			'/reports/options',
+			array(
+				'methods'             => 'GET',
+				'callback'            => array( self::class, 'options' ),
+				'permission_callback' => static fn(): bool => is_user_logged_in(),
+				'args'                => array(
+					'target_type' => array(
+						'type'     => 'string',
+						'required' => true,
+					),
+					'target_id'   => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
 				),
 			)
 		);
@@ -77,18 +100,36 @@ final class Rest {
 	 * @return WP_REST_Response|\WP_Error
 	 */
 	public static function create( WP_REST_Request $request ) {
-		$id = Service::create( get_current_user_id(), (string) $request['target_type'], (int) $request['target_id'], (string) $request['reason'] );
+		$id = Service::create( get_current_user_id(), (string) $request['target_type'], (int) $request['target_id'], (string) $request['reason'], (bool) $request['escalate'] );
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}
+		$report = Service::get( (int) $id );
 
 		return new WP_REST_Response(
 			array(
-				'id' => $id,
-				'ok' => true,
+				'id'        => $id,
+				'ok'        => true,
+				'escalated' => $report && ! empty( $report->escalated ),
 			),
 			201
 		);
+	}
+
+	/**
+	 * What the reporter may choose for one thing, before they send: whether they can keep the report for site moderators only.
+	 *
+	 * @since 1.15.1
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return WP_REST_Response
+	 */
+	public static function options( WP_REST_Request $request ): WP_REST_Response {
+		$type    = sanitize_key( (string) $request['target_type'] );
+		$target  = \clanbite_get_report_target( $type );
+		$content = $target ? call_user_func( $target['resolve'], (int) $request['target_id'] ) : null;
+
+		return new WP_REST_Response( array( 'can_escalate' => is_array( $content ) && Service::can_escalate( $type, $content ) ) );
 	}
 
 	/**
@@ -182,6 +223,7 @@ final class Rest {
 			'reason'             => (string) $row->reason,
 			'moderator_response' => (string) $row->moderator_response,
 			'handled_by_name'    => $name( (int) $row->handled_by ),
+			'escalated'          => ! empty( $row->escalated ),
 			'created_at'         => (string) $row->created_at,
 			'handled_at'         => (string) $row->handled_at,
 			'can_handle'         => Service::can_handle( $viewer, $row ),

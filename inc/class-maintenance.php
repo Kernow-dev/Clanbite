@@ -18,6 +18,82 @@ defined( 'ABSPATH' ) || exit;
 class Maintenance {
 
 	/**
+	 * Delete every post of a type in small batches, stopping when a time budget is used up.
+	 *
+	 * An uninstaller that loads every post at once runs out of memory or time on a large site. This takes a hundred at a time, so memory
+	 * stays flat, and returns false when it ran out of time: the caller then calls {@see self::continue_uninstall_later()} and returns.
+	 *
+	 * @since 1.15.1
+	 *
+	 * @param string        $post_type Post type.
+	 * @param callable|null $each      Called with each post ID after it was deleted (extra clean-up of its own data).
+	 * @param int           $seconds   Time budget in seconds (default 15).
+	 * @return bool True when no post of the type is left.
+	 */
+	public static function delete_posts_in_batches( string $post_type, ?callable $each = null, int $seconds = 15 ): bool {
+		$deadline = microtime( true ) + max( 1, $seconds );
+		do {
+			// Always the first hundred left: deleted posts are gone, so the next read starts where this stopped.
+			$ids = get_posts(
+				array(
+					'post_type'      => $post_type,
+					'post_status'    => 'any',
+					'posts_per_page' => 100,
+					'orderby'        => 'ID',
+					'order'          => 'ASC',
+					'fields'         => 'ids',
+					'no_found_rows'  => true,
+				)
+			);
+			foreach ( $ids as $post_id ) {
+				wp_delete_post( (int) $post_id, true );
+				if ( null !== $each ) {
+					$each( (int) $post_id );
+				}
+			}
+			if ( array() === $ids ) {
+				return true;
+			}
+		} while ( microtime( true ) < $deadline );
+
+		return false;
+	}
+
+	/**
+	 * Ask for an extension's uninstaller to run again shortly, to finish what it could not in one request.
+	 *
+	 * @since 1.15.1
+	 *
+	 * @param string $slug Extension slug.
+	 * @return void
+	 */
+	public static function continue_uninstall_later( string $slug ): void {
+		if ( ! wp_next_scheduled( 'clanbite_continue_extension_uninstall', array( $slug ) ) ) {
+			wp_schedule_single_event( time() + 30, 'clanbite_continue_extension_uninstall', array( $slug ) );
+		}
+	}
+
+	/**
+	 * Cron callback: run an extension's uninstaller again, unless the site owner has installed the extension again in the meantime.
+	 *
+	 * @since 1.15.1
+	 *
+	 * @param string $slug Extension slug.
+	 * @return void
+	 */
+	public static function continue_uninstall( $slug ): void {
+		$loader = \Kernowdev\Clanbite\Extensions\Loader::instance();
+		$slug   = (string) $slug;
+		if ( $loader->is_extension_installed( $slug ) ) {
+			return;
+		}
+		$extension = $loader->get( $slug );
+		if ( $extension instanceof \Kernowdev\Clanbite\Extensions\Skeleton ) {
+			$extension->run_uninstaller();
+		}
+	}
+
+	/**
 	 * Run maintenance tasks for a specific version.
 	 *
 	 * @param int $version The maintenance version to run.
@@ -28,6 +104,15 @@ class Maintenance {
 		if ( method_exists( __CLASS__, $method ) ) {
 			self::$method();
 		}
+	}
+
+	/**
+	 * The table that lets "who is online" be read by index (1.15.1). Safe to run again.
+	 *
+	 * @return void
+	 */
+	private static function run_12(): void {
+		\Kernowdev\Clanbite\Presence::create_table();
 	}
 
 	/**

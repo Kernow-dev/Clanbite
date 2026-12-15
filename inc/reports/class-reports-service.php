@@ -52,8 +52,13 @@ final class Service {
 	 * @return array<string, int[]|true>
 	 */
 	private static function scopes( int $user_id ): array {
-		$out = array();
+		$out       = array();
+		$community = \clanbite_reports_community_moderation_enabled();
 		foreach ( \clanbite_get_report_targets() as $type => $target ) {
+			// A group's or team's own managers only moderate while the site owner has allowed it.
+			if ( ! empty( $target['community'] ) && ! $community ) {
+				continue;
+			}
 			if ( is_callable( $target['scope'] ) ) {
 				$scope = call_user_func( $target['scope'], $user_id );
 				if ( true === $scope ) {
@@ -111,9 +116,11 @@ final class Service {
 	 * @param string $type        Target type.
 	 * @param int    $target_id   What is reported.
 	 * @param string $reason      Why.
+	 * @param bool   $escalate    The reporter asks for site moderators only: the group's or team's own managers never see it. Ignored unless
+	 *                            {@see self::can_escalate()} says it applies.
 	 * @return int|WP_Error The new report's ID.
 	 */
-	public static function create( int $reporter_id, string $type, int $target_id, string $reason ) {
+	public static function create( int $reporter_id, string $type, int $target_id, string $reason, bool $escalate = false ) {
 		global $wpdb;
 		if ( $reporter_id < 1 ) {
 			return new WP_Error( 'clanbite_report_login', __( 'You must be signed in to report content.', 'clanbite' ), array( 'status' => 401 ) );
@@ -183,13 +190,15 @@ final class Service {
 				'context_id'         => (int) ( $content['context_id'] ?? 0 ),
 				'parent_id'          => (int) ( $content['parent_id'] ?? 0 ),
 				'reporter_id'        => $reporter_id,
+				'author_id'          => (int) ( $content['author_id'] ?? 0 ),
+				'escalated'          => $escalate && self::can_escalate( $type, $content ) ? 1 : 0,
 				'reason'             => $reason,
 				'status'             => self::PENDING,
 				'moderator_response' => '',
 				'created_at'         => $now,
 				'updated_at'         => $now,
 			),
-			array( '%s', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s' )
+			array( '%s', '%d', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s' )
 		);
 		if ( ! $ok ) {
 			return new WP_Error( 'clanbite_report_db', __( 'The report could not be saved.', 'clanbite' ), array( 'status' => 500 ) );
@@ -237,6 +246,25 @@ final class Service {
 	}
 
 	/**
+	 * Whether the reporter may ask for this report to go to site moderators only.
+	 *
+	 * Only for something that belongs to a group or team (it has a `context_id`), whose target is handled by the community's own managers
+	 * (`community => true`), and only while the site owner lets those managers handle reports at all: otherwise only site managers see
+	 * it anyway, and there is nothing to choose.
+	 *
+	 * @since 1.15.1
+	 *
+	 * @param string               $type    Target type.
+	 * @param array<string, mixed> $content What is reported (see the target's `resolve`).
+	 * @return bool
+	 */
+	public static function can_escalate( string $type, array $content ): bool {
+		$target = \clanbite_get_report_target( $type );
+
+		return $target && ! empty( $target['community'] ) && (int) ( $content['context_id'] ?? 0 ) > 0 && \clanbite_reports_community_moderation_enabled();
+	}
+
+	/**
 	 * Whether the person may act on a report.
 	 *
 	 * @since 1.15.0
@@ -252,7 +280,14 @@ final class Service {
 		if ( self::manages_all( $user_id ) ) {
 			return true;
 		}
+		// A report the reporter sent to site moderators only is for site managers alone; the group's or team's managers never see it.
+		if ( (int) ( $report->author_id ?? 0 ) === $user_id || ! empty( $report->escalated ) ) {
+			return false;
+		}
 		$target = \clanbite_get_report_target( (string) $report->target_type );
+		if ( $target && ! empty( $target['community'] ) && ! \clanbite_reports_community_moderation_enabled() ) {
+			return false;
+		}
 
 		return $target && is_callable( $target['can_handle'] ) && (bool) call_user_func( $target['can_handle'], $user_id, $report );
 	}
@@ -296,6 +331,11 @@ final class Service {
 				$params  = array_merge( $params, array( $scope_type ), $ids );
 			}
 			$conditions[] = sprintf( '(%s)', implode( ' OR ', $parts ) );
+			// Nobody sees, or handles, a report about their own content: the reporter stays private from the person reported.
+			$conditions[] = 'author_id <> %d';
+			$params[]     = $viewer_id;
+			// And not one the reporter kept for site moderators only.
+			$conditions[] = 'escalated = 0';
 		}
 		if ( in_array( $status, array( self::PENDING, self::IGNORED, self::RESOLVED ), true ) ) {
 			$conditions[] = 'status = %s';
@@ -308,8 +348,10 @@ final class Service {
 
 		$where = implode( ' AND ', $conditions );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Our own table; every value and id list uses a placeholder.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE {$where}", $params ) );
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$where} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d", array_merge( $params, array( $per_page, ( $page - 1 ) * $per_page ) ) ) );
+		// With no condition to bind (a site manager viewing every report) there is nothing to prepare.
+		$count_sql = "SELECT COUNT(*) FROM {$table} WHERE {$where}";
+		$total     = (int) $wpdb->get_var( array() === $params ? $count_sql : $wpdb->prepare( $count_sql, $params ) );
+		$rows      = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE {$where} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d", array_merge( $params, array( $per_page, ( $page - 1 ) * $per_page ) ) ) );
 		// phpcs:enable
 
 		return array(
