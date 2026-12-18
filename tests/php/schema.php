@@ -270,16 +270,17 @@ clanbite_schema_add( array( array( '@type' => 'Thing', '@id' => 'bad', 'ratio' =
 $printed->setValue( null, false );
 add_filter( 'clanbite_schema_bridge', '__return_empty_string' );
 $reported = array();
-set_error_handler( static function ( $no, $msg ) use ( &$reported ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- A test listens for the report.
-	$reported[] = $msg;
-	return true;
-} );
+// WordPress raises the notice itself only when WP_DEBUG is on; this action fires either way, so the check does not depend on the site's debug setting.
+$listen = static function ( $function_name, $message ) use ( &$reported ): void {
+	$reported[] = (string) $message;
+};
+add_action( 'wp_trigger_error_always_run', $listen, 10, 2 );
 ob_start();
 Schema::print_standalone();
 $html = (string) ob_get_clean();
-restore_error_handler();
+remove_action( 'wp_trigger_error_always_run', $listen, 10 );
 $t->ok( 'the other nodes are still printed', str_contains( $html, '"name":"Kept"' ) && ! str_contains( $html, '"@id":"bad"' ), substr( $html, -260 ) );
-$t->ok( 'and the lost one is named in a debug notice', (bool) array_filter( $reported, static fn( $m ) => str_contains( (string) $m, 'could not be encoded' ) && str_contains( (string) $m, 'bad' ) ), $reported );
+$t->ok( 'and the lost one is reported by name (whatever the debug setting)', (bool) array_filter( $reported, static fn( $m ) => str_contains( (string) $m, 'could not be encoded' ) && str_contains( (string) $m, 'bad' ) ), $reported );
 remove_all_filters( 'clanbite_schema_bridge' );
 
 // A match the visitor may not see is not described (its title, venue and teams are in the tags and the schema).
