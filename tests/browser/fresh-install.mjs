@@ -3,7 +3,7 @@
  * A fresh WordPress, a default theme and only the plugin zips: what a person who has just installed Clanbite sees.
  *
  * Run from the Clanbite folder:   node tests/browser/fresh-install.mjs [scenarios]
- *   scenarios   comma list of `looks`, `seo`, `schema`, `supportdesk`, `supportdesk2`, `supportshop` (default: all)
+ *   scenarios   comma list of `looks`, `seo`, `schema`, `supportdesk`, `supportdesk2`, `supportshop`, `settings` (default: all)
  *   THEME       a WordPress.org theme slug (default `twentytwentyfive`; try `twentytwentyone` for a classic theme)
  *   ADDONS      comma list of add-on folders to install beside Clanbite (default `clanbite-forums,clanbite-social-kit`)
  *   SEO_PLUGIN  a WordPress.org SEO plugin to install first (`wordpress-seo`, `seo-by-rank-math`, `all-in-one-seo-pack`), to check the schema merges into its graph
@@ -1699,6 +1699,50 @@ if (
 		);
 	} );
 }
+// Screens that are not a post or a page of their own (a member's settings, a team's management) must show Clanbite's screen on every theme, not the
+// theme's post list: a classic theme always has an index.php, which a template lookup can pick by mistake.
+await run( 'settings', async () => {
+	const as = ( path, user ) =>
+		path + ( path.includes( '?' ) ? '&' : '?' ) + 'zz_as=' + user;
+	const look = async ( path, user ) => {
+		await go( as( path, user ), 7000 );
+		return fe( () => ( {
+			url: location.href,
+			main: (
+				document.querySelector( 'main' ) || document.body
+			).innerText.replace( /\s+/g, ' ' ),
+			body: document.body.innerText.replace( /\s+/g, ' ' ),
+		} ) );
+	};
+	for ( const [ label, path, user, want ] of [
+		[
+			"a member's settings",
+			'/players/settings/',
+			'zzposter',
+			/Profile|Account|Privacy|Settings/,
+		],
+		[
+			"a member's account settings",
+			'/players/settings/account/',
+			'zzposter',
+			/Account|Email|Password|Settings/,
+		],
+		[
+			"a team's management screen",
+			'/teams/zz-alphas/manage/',
+			'admin',
+			/Zz Alphas|Team|Roster|Manage|Members/,
+		],
+	] ) {
+		const page = await look( path, user );
+		result(
+			label + ": shows Clanbite's screen, not the theme's post list",
+			! /Hello world!/.test( page.main ) && want.test( page.main ),
+			page.url + ' | ' + page.main.slice( 0, 220 )
+		);
+		await shot( 'settings-' + label.replace( /[^a-z]+/gi, '-' ) );
+	}
+} );
 await run( 'looks', async () => {
 	for ( const [ label, path ] of [
 		[ 'forums index', '/forums/?zz_as=zzreader' ],
