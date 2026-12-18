@@ -4,7 +4,7 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**585 PHP hooks and 94 JavaScript hooks**.
+**598 PHP hooks and 94 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
@@ -14,7 +14,7 @@ Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand fo
 - [Avatars](#avatars) (43)
 - [Events](#events) (24)
 - [Extensions](#extensions) (27)
-- [General](#general) (157)
+- [General](#general) (170)
 - [Matches](#matches) (66)
 - [Notifications](#notifications) (21)
 - [Players](#players) (109)
@@ -2538,6 +2538,80 @@ Prefer `clanbite_register_reward_event()`; use this filter to remove or adjust a
 
 **Since:** 1.15.0
 
+#### `clanbite_schema_bridge`
+
+*Filter* · `inc/class-schema.php`
+
+Which SEO plugin Clanbite merges its schema into.
+
+Return an empty string to always print Clanbite's own graph (for example when the SEO plugin's schema is switched off).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$plugin` | `string` | `yoast`, `rankmath`, `aioseo` or an empty string. |
+
+#### `clanbite_schema_collect`
+
+*Action* · `inc/class-schema.php`
+
+Collect schema nodes for the current page: call `clanbite_schema_add()` with `@graph` nodes.
+
+Runs once, early in `wp_head` and before any SEO plugin prints, so the queried object, `is_singular()` and the rest of the
+request are available. Print nothing here.
+
+_No arguments._
+
+#### `clanbite_schema_enabled`
+
+*Filter* · `inc/class-schema.php`
+
+Master switch for every Clanbite schema.org output (all plugins).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | Default true. |
+
+#### `clanbite_schema_fallback_output`
+
+*Filter* · `inc/class-schema.php`
+
+Whether to print Clanbite's schema in the footer when the SEO plugin printed none on this page.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$print` | `bool` | Default true. |
+
+#### `clanbite_schema_graph`
+
+*Filter* · `inc/class-schema.php`
+
+Filters the schema nodes Clanbite plugins queued for this page, before they are printed or merged into an SEO plugin's graph.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$nodes` | `array<int, array<string, mixed>>` | `@graph` nodes. |
+
+#### `clanbite_schema_page_nodes`
+
+*Filter* · `inc/schema.php`
+
+Filters the page and breadcrumb nodes built for a Clanbite page.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$nodes` | `array<int, array<string, mixed>>` | The `WebPage` (first) and, when a trail was given, the `BreadcrumbList`. |
+| `$args` | `array<string, mixed>` | The page description passed to the helper. |
+
+#### `clanbite_schema_site_nodes`
+
+*Filter* · `inc/class-schema.php`
+
+Filters the `WebSite` and `Organization` nodes added to Clanbite's own graph (used only when no SEO plugin prints them).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$nodes` | `array<int, array<string, mixed>>` | The two nodes. |
+
 #### `clanbite_seo_archive_description`
 
 *Filter* · `inc/Front_Seo.php`
@@ -2550,6 +2624,26 @@ Filters the description printed for the teams and matches lists.
 | `$type` | `string` | `clanbite_team` or `clanbite_match`. |
 
 **Since:** 1.11.0
+
+#### `clanbite_seo_bridge_hooks`
+
+*Filter* · `inc/class-seo-bridge.php`
+
+Filters the names of the SEO plugin filters Clanbite attaches page values to.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$hooks` | `array<string, string[]>` | Field (`title`, `description`, `canonical`, `og_title`, `og_description`, `og_url`) to filter names. |
+
+#### `clanbite_seo_default_image`
+
+*Filter* · `inc/class-social-tags.php`
+
+Filters the picture used in a link preview when the page has none of its own.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$image` | `array{url: string, width: int, height: int, alt: string}\|null` | Picture (null for none). |
 
 #### `clanbite_seo_enabled`
 
@@ -2572,6 +2666,17 @@ Extra JSON-LD @graph nodes for a Social Kit group (`clanbite_group`).
 | `$extra_graph` | `array<int, array<string, mixed>>` | Nodes. |
 | `$post_id` | `int` | Group post ID. |
 
+#### `clanbite_seo_match_event`
+
+*Filter* · `inc/Front_Seo.php`
+
+Filters the `SportsEvent` node of a match (location, teams, status…).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$event` | `array<string, mixed>` | The node. |
+| `$post_id` | `int` | Match post ID. |
+
 #### `clanbite_seo_match_graph`
 
 *Filter* · `inc/Front_Seo.php`
@@ -2593,6 +2698,8 @@ Whether to print JSON-LD script tags.
 | --- | --- | --- |
 | `$enabled` | `bool` | Default true. |
 
+*Also fired in:* `inc/class-schema.php`
+
 #### `clanbite_seo_output_open_graph`
 
 *Filter* · `inc/Front_Seo.php`
@@ -2605,13 +2712,13 @@ Whether to print Open Graph and Twitter Card meta tags.
 
 #### `clanbite_seo_output_site_graph`
 
-*Filter* · `inc/Front_Seo.php`
+*Filter* · `inc/class-schema.php`
 
-Whether to print WebSite + Organization JSON-LD on the front page.
+Whether to add the `WebSite` and `Organization` nodes to Clanbite's own graph when no SEO plugin supplies them.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `$enabled` | `bool` | Default true when no major SEO plugin is active. |
+| `$enabled` | `bool` | Default true. |
 
 #### `clanbite_seo_player_graph`
 
@@ -2634,6 +2741,16 @@ Extra JSON-LD @graph nodes for a team profile.
 | --- | --- | --- |
 | `$extra_graph` | `array<int, array<string, mixed>>` | Nodes. |
 | `$team_id` | `int` | Team post ID. |
+
+#### `clanbite_seo_twitter_site`
+
+*Filter* · `inc/class-social-tags.php`
+
+Filters the handle of the site's X (Twitter) account, printed as `twitter:site` (for example `@clanbite`).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$handle` | `string` | Default empty (nothing printed). |
 
 #### `clanbite_settings_after_section`
 
@@ -2810,6 +2927,27 @@ Filters the registered skeletons, for example to remove or swap one site-wide.
 | `$skeletons` | `array<string, array<string, mixed>>` | Definitions keyed by slug. |
 
 **Since:** 1.7.0
+
+#### `clanbite_social_tags`
+
+*Filter* · `inc/class-social-tags.php`
+
+Filters the finished link preview tags.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$tags` | `string[]` | One tag per entry (complete `<meta … />` elements). |
+| `$args` | `array<string, mixed>` | The page. |
+
+#### `clanbite_social_tags_args`
+
+*Filter* · `inc/class-social-tags.php`
+
+Filters the values the link preview tags are built from.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$args` | `array<string, mixed>` | The page (see `Social_Tags::html()`). |
 
 #### `clanbite_stat_value`
 

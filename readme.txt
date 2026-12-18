@@ -4,10 +4,9 @@ Tags: community, esports, gaming, teams, clan
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.15.1
+Stable tag: 1.15.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
-Promote My Plugin: pmp-J9FU-MN52
 
 Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
 
@@ -255,6 +254,16 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 
 == Changelog ==
 
+= 1.15.2 - 2026-12-18 =
+
+**Search engines**
+* One structured-data graph per page. Clanbite and its add-ons now send their schema.org data to one place, which prints a single graph, or adds it to the graph of Yoast SEO, Rank Math or All in One SEO when one is active, so a page no longer carries two competing sets of markup. If the SEO plugin prints no schema on a page, Clanbite prints its own in the footer. Developers add their own with the new `clanbite_schema_collect` action.
+* With an SEO plugin active, Clanbite no longer prints its own Open Graph and Twitter tags next to the plugin's.
+* Better link previews: every shareable page (players, teams, groups, matches, and the topics, products, help articles and feed posts of the add-ons) now prints the complete set of tags that Facebook, LinkedIn, WhatsApp, Discord, Slack and Telegram read (title, description, address, picture with its size and description, language) and the card X reads. A page with no picture uses the site icon. Developers use `clanbite_social_tags()` and the filters `clanbite_social_tags_args`, `clanbite_social_tags`, `clanbite_seo_default_image` and `clanbite_seo_twitter_site`.
+* Forum topics, shop pages and other pages that an SEO plugin would describe as the wrong page get the right title, description, address and tags from Yoast SEO, Rank Math and All in One SEO (`clanbite_seo_filter()`), and the cart, checkout and similar pages stay out of search results under All in One SEO too (`clanbite_seo_robots()`).
+* Player, team, group and match pages, and the team and match lists, now have breadcrumbs. Pages that had only a profile or event now also name the site and its organisation.
+* A match now names its teams and its venue, or marks itself as played online, which Google needs before it shows an event.
+
 = 1.15.1 - 2026-12-14 =
 
 **Scaling**
@@ -405,54 +414,12 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 * Changed: player pages are titled with the player’s name, your word for a player and your site’s name, for example “BettyBlue, Player on My Clan”, including when an SEO plugin such as Yoast is active.
 * Changed: the choices for who sees your birthday, your age and your online status are now on a Privacy tab in player settings, which sites have with or without Social Kit.
 
-= 1.10.0 - 2026-11-30 =
-* Clearer, plainer wording in settings, help text, block descriptions and messages.
-* New: lists, results, countdowns, galleries and other section blocks, including those in Clanbite add-ons, have an optional Title setting. The title is shown only when the block has something to show.
-* Fixed: the Match card and Player social links blocks no longer show visitors their editor placeholder.
-* Fixed (performance): a very large picture the server could not resize was sent to every visitor at full size. The original is now kept untouched and pages show a copy no more than 2,560 pixels, plus WordPress’s smaller sizes; when the server cannot make that copy, the uploader’s browser does. A picture nobody can resize is turned down with a message, and the picture it would have replaced stays. Pictures already uploaded this way need uploading again.
-* Smaller default player and team pictures.
-* New: call players, teams and groups whatever your community does, for example “Warriors” and “Clans”. Set the names under the Players, Teams and Groups settings; they replace the standard English words in what members see across all Clanbite plugins. Admin screens and web addresses keep their own settings, and nothing changes until you enter a name.
-* New blocks: player, team and group lists with several layouts, search, sorting and paging; community numbers; Member since; profile completion; match countdown, match results and league table; event countdown; and a team join button. Blocks for matches, teams, groups and events need those features switched on.
-* New: the Birthday block can show the birth date or the age, follows your site's date format, and takes text before and after it.
-* New: the City, Country, Display name, Handle, Tagline and Website blocks also take text before and after.
-* New: players choose who can see their birthday, and whether the year is shown.
-* Security: a birthday the viewer is not allowed to see is no longer included in the WordPress users REST API.
-* New: a Teams setting lets players join open teams themselves. It is off until you turn it on.
-* New for developers: add your own lists with `clanbite_register_list_source()` and your own numbers with `clanbite_register_stat()`.
-
-= 1.9.2 - 2026-11-27 =
-* Plugin page: marked as tested with WordPress 7.2 (checked on release candidate 2), added screenshots and release dates, and moved the add-on upgrade warning to where the Updates screen shows it. No changes to how Clanbite works.
-
-= 1.9.1 - 2026-11-27 =
-* Ready for WordPress 7.2: matches are left out of its new random-post addresses (/random/), which could otherwise reveal a restricted match.
-* Fixed: the plugin directory did not offer the Live Preview because its setup file was too large.
-* Fixed: a site that had chosen "random" for its player, team or group addresses is moved back to the default word, because WordPress 7.2 uses /random/ itself. Old links are redirected.
-* Also includes everything listed under 1.9.0.
-
-= 1.9.0 - 2026-11-26 =
-* New: the player directory shows player cards with covers, avatars and taglines instead of a list of names.
-* New: choose the words used in player, team and (with Social Kit 1.7.0) group addresses, for example /members/ or /clans/. Old addresses are sent to the new ones.
-* Changed: "Enable profiles" now only hides the public player directory and profile pages. Account settings, avatars, blocks, notifications and events keep working; before, turning it off disabled most of the Players extension.
-* New: settings screens say why a value was not saved.
-* New: add-ons can have a player settings button reload the page after it succeeds (`data-clanbite-action-reload`).
-* Fixed (performance): after an add-on was updated, its updater ran again on every page load. On a test site a plain page went from 88 database queries to 35.
-* Fixed: the Groups settings tab only appears when groups are switched on.
-* Fixed: long values in a settings table no longer break out of their card.
-* Fixed: pages served by a plugin template on block themes, such as the group directory, now have a page title and the mobile viewport tag.
-* Fixed: the team manage and team matches pages answered "404 Not Found" although they showed.
-* Fixed: the team matches page showed empty placeholders instead of the team's header.
-* Fixed: player and team names on cover images were hard to read on light themes.
-* Fixed: the Accept and Decline buttons on the player notifications page did nothing (they only worked in the notification bell).
-* Fixed: on the player notifications page, button text sat low and stray spacing appeared in the list.
-* Fixed: long event names made calendar columns uneven and could push a day out of view.
-* Fixed: upcoming and cancelled matches no longer show a "0 – 0" score, and match lists put the details on their own line.
-* New: a Live Preview for the plugin directory, with a small demo community.
-* Fixed: signing in from the account settings address now returns you there.
-* Improved accessibility: page titles for account settings, team matches and create team, and labels for the team record and member role fields.
-
-[Changelog for 1.8.1 and earlier](https://plugins.svn.wordpress.org/clanbite/trunk/changelog.txt)
+[Changelog for 1.10.0 and earlier](https://plugins.svn.wordpress.org/clanbite/trunk/changelog.txt)
 
 == Upgrade Notice ==
+
+= 1.15.2 =
+One structured-data graph per page that works with Yoast SEO, Rank Math and All in One SEO, plus breadcrumbs and better match markup.
 
 = 1.15.1 =
 Adds the Reports screen for moderators, a notice to moderators when something is reported, and reporting for events.

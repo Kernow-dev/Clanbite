@@ -10,7 +10,15 @@ add_action( 'clanbite_register_sports', function () {
 	clanbite_register_sport( 'zzbasket', array( 'label' => 'Basketball', 'period' => array( 'singular' => 'Quarter', 'plural' => 'Quarters', 'count' => 4, 'minutes' => 10 ), 'actions' => array( array( 'type' => 'zz_b1', 'label' => 'Free throw', 'kind' => 'score', 'points' => 1, 'primary' => true ), array( 'type' => 'zz_b3', 'label' => 'Three', 'kind' => 'score', 'points' => 3, 'primary' => true ), array( 'type' => 'zz_foul', 'label' => 'Foul', 'kind' => 'info' ) ), 'standings' => array( 'win' => 2, 'draw' => 0, 'loss' => 0 ), 'draws' => false ) );
 } );
 // Test-only helpers for a throwaway preview site. Never ships.
-add_filter( 'pre_wp_mail', '__return_true' );
+// A test opens many tickets as one person in a minute; Support Desk's own hourly limit would stop it.
+add_filter( 'clanbite_support_desk_rate_limit', '__return_zero' );
+// Mail is not sent: it is kept (the last thirty) so a test can read the links in it.
+add_filter( 'pre_wp_mail', function ( $null, $atts ) {
+	$kept   = (array) get_option( 'zz_mails', array() );
+	$kept[] = array( 'to' => $atts['to'], 'subject' => $atts['subject'], 'message' => $atts['message'] );
+	update_option( 'zz_mails', array_slice( $kept, -30 ), false );
+	return true;
+}, 10, 2 );
 // SQLite keeps database errors to itself, so write each one to the log as it happens (read before the next query clears it).
 function zz_db_error() {
 	global $wpdb;
@@ -367,6 +375,212 @@ add_action( 'rest_api_init', function () {
 		update_comment_meta( $review, 'cs_rating', 2 );
 		delete_option( 'rewrite_rules' );
 		return array( 'product' => zz_path( get_permalink( $product ) ), 'review' => (int) $review );
+	} ) );
+	// Pages that carry structured data: a product with a review, its category, a help article and its category (when those add-ons are on).
+	register_rest_route( 'zz/v1', '/schemaseed', array( 'permission_callback' => $open, 'callback' => function () {
+		wp_set_current_user( 1 );
+		$out = array();
+		if ( class_exists( '\\Kernowdev\\ClanbiteShop\\Pages' ) ) {
+			$settings = (array) get_option( 'clanbite_shop_settings', array() );
+			$settings['reviews_enabled'] = true;
+			$settings['currency']        = 'GBP';
+			update_option( 'clanbite_shop_settings', $settings );
+			\Kernowdev\ClanbiteShop\Pages::ensure();
+			$term = wp_insert_term( 'Zz Merch', 'cs_product_cat' );
+			$term = is_wp_error( $term ) ? (int) $term->get_error_data() : (int) $term['term_id'];
+			$product = wp_insert_post( array( 'post_type' => 'cs_product', 'post_title' => 'Zz Seo Hoodie', 'post_status' => 'publish', 'post_content' => 'A warm hoodie for long scrim nights.', 'post_excerpt' => 'A warm hoodie.' ) );
+			foreach ( array( 'cs_regular_price' => '4500', 'cs_sale_price' => '3500', 'cs_sku' => 'ZZ-HOOD', 'cs_type' => 'simple' ) as $k => $v ) {
+				update_post_meta( $product, $k, $v );
+			}
+			wp_set_object_terms( $product, array( $term ), 'cs_product_cat' );
+			$review = wp_insert_comment( array( 'comment_post_ID' => $product, 'comment_type' => 'cs_review', 'comment_content' => 'Zz lovely hoodie', 'comment_author' => 'Rook', 'comment_approved' => 1 ) );
+			update_comment_meta( $review, 'cs_rating', 5 );
+			\Kernowdev\ClanbiteShop\Reviews\Reviews::refresh( $product );
+			$out['product']  = zz_path( get_permalink( $product ) );
+			$out['category'] = zz_path( get_term_link( $term, 'cs_product_cat' ) );
+			$out['shop']     = zz_path( \Kernowdev\ClanbiteShop\Pages::url( 'shop' ) );
+			$out['cart']     = zz_path( \Kernowdev\ClanbiteShop\Pages::url( 'cart' ) );
+		}
+		if ( post_type_exists( 'clanbite_sd_article' ) ) {
+			$term    = wp_insert_term( 'Zz Help', 'clanbite_sd_article_cat' );
+			$term    = is_wp_error( $term ) ? (int) $term->get_error_data() : (int) $term['term_id'];
+			$article = wp_insert_post( array( 'post_type' => 'clanbite_sd_article', 'post_title' => 'Zz How to reset', 'post_status' => 'publish', 'post_content' => 'Open settings and choose reset.', 'post_author' => 1 ) );
+			wp_set_object_terms( $article, array( $term ), 'clanbite_sd_article_cat' );
+			$out['article']     = zz_path( get_permalink( $article ) );
+			$out['articlecat']  = zz_path( get_term_link( $term, 'clanbite_sd_article_cat' ) );
+		}
+		delete_option( 'rewrite_rules' );
+		return $out;
+	} ) );
+	// Run the scheduled jobs that are due (a throwaway site has no real cron).
+	register_rest_route( 'zz/v1', '/runcron', array( 'permission_callback' => $open, 'callback' => function () {
+		$ran = 0;
+		foreach ( (array) _get_cron_array() as $when => $hooks ) {
+			if ( $when > time() ) {
+				continue;
+			}
+			foreach ( $hooks as $hook => $events ) {
+				foreach ( $events as $key => $event ) {
+					wp_unschedule_event( $when, $hook, $event['args'] );
+					do_action_ref_array( $hook, $event['args'] );
+					++$ran;
+				}
+			}
+		}
+		return array( 'ran' => $ran );
+	} ) );
+	// Change one Support Desk setting (for example `require_purchase`).
+	register_rest_route( 'zz/v1', '/sdsetting', array( 'permission_callback' => $open, 'callback' => function ( $r ) {
+		$settings                    = (array) get_option( 'clanbite_support_desk_settings', array() );
+		$settings[ (string) $r['key'] ] = (bool) (int) $r['value'];
+		update_option( 'clanbite_support_desk_settings', $settings );
+		return $settings;
+	} ) );
+	// Shop purchases for Support Desk: real products and orders made through the Shop's own code, and topics that need a purchase.
+	register_rest_route( 'zz/v1', '/sdshopseed', array( 'permission_callback' => $open, 'callback' => function () {
+		wp_set_current_user( 1 );
+		if ( ! class_exists( '\\Kernowdev\\ClanbiteShop\\Orders\\Orders' ) || ! class_exists( '\\Kernowdev\\ClanbiteSupportDesk\\Topics\\Topics' ) ) {
+			return array( 'error' => 'Shop and Support Desk are both needed' );
+		}
+		global $wpdb;
+		$O = '\\Kernowdev\\ClanbiteShop\\Orders\\Orders';
+		\Kernowdev\ClanbiteShop\Pages::ensure();
+		$make = function ( $login ) {
+			return username_exists( $login ) ?: wp_insert_user( array( 'user_login' => $login, 'user_pass' => wp_generate_password(), 'user_email' => $login . '@example.invalid', 'role' => 'subscriber' ) );
+		};
+		$buyer    = (int) $make( 'zzbuyer' );
+		$outsider = (int) $make( 'zzoutsider' );
+		$product  = function ( $title, $type, $price ) {
+			$id = wp_insert_post( array( 'post_type' => 'cs_product', 'post_title' => $title, 'post_status' => 'publish', 'post_content' => $title . '.' ) );
+			update_post_meta( $id, 'cs_type', $type );
+			update_post_meta( $id, 'cs_regular_price', (string) $price );
+			return (int) $id;
+		};
+		$p_head = $product( 'Zz Headset', 'simple', 1999 );
+		$p_memb = $product( 'Zz Membership', 'subscription', 500 );
+		$p_ref  = $product( 'Zz Refunded Thing', 'simple', 700 );
+		$p_pend = $product( 'Zz Unpaid Thing', 'simple', 800 );
+		$p_gst  = $product( 'Zz Guest Item', 'simple', 900 );
+		$order  = function ( $user, $email, $pid, $name, $type, $price, $state ) use ( $O ) {
+			$o = $O::create( array( 'user_id' => $user, 'email' => $email, 'currency' => 'GBP', 'money_subtotal' => $price, 'money_total' => $price, 'items' => array( array( 'product_id' => $pid, 'name' => $name, 'type' => $type, 'unit_money' => $price, 'line_subtotal' => $price, 'line_total' => $price ) ) ) );
+			if ( is_wp_error( $o ) ) {
+				return 0;
+			}
+			if ( 'pending' !== $state ) {
+				$o = $O::mark_paid( $o, 'zz', 'zz' . wp_rand( 1000, 9999 ) );
+				$o = $O::set_status( $o, 'completed' );
+				if ( 'refunded' === $state ) {
+					$O::set_status( $o, 'refunded' );
+				}
+			}
+			return (int) ( is_object( $o ) ? $o->id() : 0 );
+		};
+		$o_head = $order( $buyer, 'zzbuyer@example.invalid', $p_head, 'Zz Headset', 'simple', 1999, 'paid' );
+		$o_memb = $order( $buyer, 'zzbuyer@example.invalid', $p_memb, 'Zz Membership', 'subscription', 500, 'paid' );
+		$o_ref  = $order( $buyer, 'zzbuyer@example.invalid', $p_ref, 'Zz Refunded Thing', 'simple', 700, 'refunded' );
+		$o_pend = $order( $buyer, 'zzbuyer@example.invalid', $p_pend, 'Zz Unpaid Thing', 'simple', 800, 'pending' );
+		$o_gst  = $order( 0, 'zzguestbuyer@example.invalid', $p_gst, 'Zz Guest Item', 'simple', 900, 'paid' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- A throwaway site.
+		$wpdb->insert( $wpdb->prefix . 'clanbite_shop_subscriptions', array( 'user_id' => $buyer, 'order_id' => $o_memb, 'product_id' => $p_memb, 'status' => 'active', 'created_gmt' => gmdate( 'Y-m-d H:i:s' ) ) );
+		$T      = '\\Kernowdev\\ClanbiteSupportDesk\\Topics\\Topics';
+		$t_prod = $T::save( array( 'name' => 'Zz Headset support', 'active' => true, 'access_mode' => 'products', 'products' => array( 'clanbite_shop:' . $p_head ), 'fields' => array( array( 'key' => 'steps', 'label' => 'Steps to repeat', 'type' => 'textarea', 'required' => true ) ) ) );
+		$t_any  = $T::save( array( 'name' => 'Zz Any purchase support', 'active' => true, 'allow_guests' => true, 'access_mode' => 'purchase', 'fields' => array( array( 'key' => 'steps', 'label' => 'Steps to repeat', 'type' => 'textarea', 'required' => true ) ) ) );
+		// A topic on the default access: the site-wide "customers only" setting applies to it (an open topic is exempt).
+		$t_def  = $T::save( array( 'name' => 'Zz Default access support', 'active' => true, 'access_mode' => 'default', 'fields' => array( array( 'key' => 'steps', 'label' => 'Steps to repeat', 'type' => 'textarea', 'required' => true ) ) ) );
+		$t_sub  = $T::save( array( 'name' => 'Zz Members support', 'active' => true, 'access_mode' => 'subscription', 'fields' => array( array( 'key' => 'steps', 'label' => 'Steps to repeat', 'type' => 'textarea', 'required' => true ) ) ) );
+		\Kernowdev\ClanbiteSupportDesk\Purchases\Registry::flush();
+		delete_option( 'rewrite_rules' );
+		$S   = '\\Kernowdev\\ClanbiteSupportDesk\\Pages';
+		$new = fn( $topic, $extra = array() ) => zz_path( add_query_arg( array_merge( array( 'sd' => 'new', 'sd_topic' => $topic ), $extra ), $S::url( 'support' ) ) );
+		return array(
+			'buyer' => $buyer, 'outsider' => $outsider,
+			'o_head' => $o_head, 'o_memb' => $o_memb, 'o_ref' => $o_ref, 'o_pend' => $o_pend, 'o_gst' => $o_gst,
+			't_prod' => $t_prod, 't_any' => $t_any, 't_sub' => $t_sub, 't_def' => $t_def,
+			'chooser'   => zz_path( add_query_arg( 'sd', 'new', $S::url( 'support' ) ) ),
+			'prod_form' => $new( $t_prod ),
+			'any_form'  => $new( $t_any ),
+			'sub_form'  => $new( $t_sub ),
+			'def_form'  => $new( $t_def ),
+			'pre_form'  => $new( $t_prod, array( 'sd_purchase' => 'clanbite_shop|' . $o_head ) ),
+			'orders'    => zz_path( \Kernowdev\ClanbiteShop\Account\Purchases::url( 'orders' ) ),
+		);
+	} ) );
+	register_rest_route( 'zz/v1', '/mails', array( 'permission_callback' => $open, 'callback' => function ( $r ) {
+		$mails = (array) get_option( 'zz_mails', array() );
+		if ( $r['clear'] ) {
+			delete_option( 'zz_mails' );
+		}
+		return $mails;
+	} ) );
+	// More Support Desk tickets for the actions that change them (merge, hide, block, bulk), and a second customer.
+	register_rest_route( 'zz/v1', '/sd2seed', array( 'permission_callback' => $open, 'callback' => function ( $r ) {
+		wp_set_current_user( 1 );
+		$make = function ( $login ) {
+			return username_exists( $login ) ?: wp_insert_user( array( 'user_login' => $login, 'user_pass' => wp_generate_password(), 'user_email' => $login . '@example.invalid', 'role' => 'subscriber' ) );
+		};
+		$reader = (int) $make( 'zzreader' );
+		$other  = (int) $make( 'zzother' );
+		$topic  = (int) $r['topic'];
+		$W      = '\\Kernowdev\\ClanbiteSupportDesk\\Tickets\\Workflow';
+		$P      = '\\Kernowdev\\ClanbiteSupportDesk\\Pages';
+		$new    = function ( $who, $subject, $body ) use ( $W, $topic ) {
+			$x = $W::create( new \Kernowdev\ClanbiteSupportDesk\Access\Viewer( $who ), array( 'topic' => $topic, 'subject' => $subject, 'body' => $body, 'fields' => array( 'steps' => 'Zz steps' ) ) );
+			return is_array( $x ) ? (int) $x['ticket_id'] : 0;
+		};
+		$out = array( 'other' => $other );
+		foreach ( array( 'attach' => array( $reader, 'Zz attachment ticket' ), 'actions' => array( $reader, 'Zz staff actions ticket' ), 'merge' => array( $reader, 'Zz merge source ticket' ), 'blocked' => array( $other, 'Zz other customer ticket' ), 'bulk1' => array( $reader, 'Zz bulk one' ), 'bulk2' => array( $reader, 'Zz bulk two' ) ) as $key => $spec ) {
+			$id = $new( $spec[0], $spec[1], 'Zz body of ' . $key );
+			$out[ $key ]               = $id;
+			$out[ $key . '_c' ]        = zz_path( $P::ticket_url( $id, 'requester' ) );
+			$out[ $key . '_s' ]        = zz_path( $P::ticket_url( $id, 'staff' ) );
+		}
+		return $out;
+	} ) );
+	// Support Desk: a customer, an agent, a topic with a required field, tickets in several states, a private note and a canned reply.
+	register_rest_route( 'zz/v1', '/sdseed', array( 'permission_callback' => $open, 'callback' => function () {
+		wp_set_current_user( 1 );
+		if ( ! class_exists( '\\Kernowdev\\ClanbiteSupportDesk\\Tickets\\Workflow' ) ) {
+			return array( 'error' => 'Support Desk is not active' );
+		}
+		$ns = '\\Kernowdev\\ClanbiteSupportDesk\\';
+		// Guests may open tickets (a site owner switches this on in the Support Desk settings).
+		$sd_settings = (array) get_option( 'clanbite_support_desk_settings', array() );
+		$sd_settings['allow_guests'] = true;
+		update_option( 'clanbite_support_desk_settings', $sd_settings );
+		\Kernowdev\ClanbiteSupportDesk\Pages::ensure();
+		$make = function ( $login ) {
+			return username_exists( $login ) ?: wp_insert_user( array( 'user_login' => $login, 'user_pass' => wp_generate_password(), 'user_email' => $login . '@example.invalid', 'role' => 'subscriber' ) );
+		};
+		$customer = (int) $make( 'zzreader' );
+		$agent    = (int) $make( 'zzagent' );
+		\Kernowdev\ClanbiteSupportDesk\Access\Roles::set( $agent, 'agent' );
+		$topic = \Kernowdev\ClanbiteSupportDesk\Topics\Topics::save( array( 'name' => 'Zz Account help', 'active' => true, 'allow_guests' => true, 'access_mode' => 'open', 'fields' => array( array( 'key' => 'steps', 'label' => 'Steps to repeat', 'type' => 'textarea', 'required' => true ) ) ) );
+		$viewer = fn( $id ) => new \Kernowdev\ClanbiteSupportDesk\Access\Viewer( $id );
+		$W      = '\\Kernowdev\\ClanbiteSupportDesk\\Tickets\\Workflow';
+		$one    = $W::create( $viewer( $customer ), array( 'topic' => $topic, 'subject' => 'Zz cannot sign in', 'body' => 'Zz customer first message.', 'fields' => array( 'steps' => 'Zz step one then step two' ) ) );
+		$tid    = is_array( $one ) ? (int) $one['ticket_id'] : 0;
+		$W::reply( $viewer( 1 ), $tid, array( 'body' => 'Zz public staff reply.', 'status' => 'pending' ) );
+		$W::reply( $viewer( 1 ), $tid, array( 'body' => 'Zz PRIVATE staff note.', 'kind' => 'note' ) );
+		$W::reply( $viewer( $customer ), $tid, array( 'body' => 'Zz customer follow-up.' ) );
+		$W::assign( $viewer( 1 ), $tid, $agent );
+		$two  = $W::create( $viewer( $customer ), array( 'topic' => $topic, 'subject' => 'Zz solved question', 'body' => 'Zz second ticket body.', 'fields' => array( 'steps' => 'Zz it worked' ) ) );
+		$tid2 = is_array( $two ) ? (int) $two['ticket_id'] : 0;
+		$W::set_status( $viewer( 1 ), $tid2, 'solved' );
+		\Kernowdev\ClanbiteSupportDesk\Tickets\Canned::save( 1, array( 'title' => 'Zz greeting', 'body' => 'Hello from Zz support.', 'shared' => true ) );
+		delete_option( 'rewrite_rules' );
+		$P = '\\Kernowdev\\ClanbiteSupportDesk\\Pages';
+		return array(
+			'customer' => $customer, 'agent' => $agent, 'topic' => $topic, 'ticket' => $tid, 'solved' => $tid2,
+			'support'  => zz_path( $P::url( 'support' ) ),
+			'staff'    => zz_path( $P::url( 'staff' ) ),
+			'new'      => zz_path( add_query_arg( array( 'sd' => 'new', 'sd_topic' => $topic ), $P::url( 'support' ) ) ),
+			'cticket'  => zz_path( $P::ticket_url( $tid, 'requester' ) ),
+			'csolved'  => zz_path( $P::ticket_url( $tid2, 'requester' ) ),
+			'sticket'  => zz_path( $P::ticket_url( $tid, 'staff' ) ),
+			'reports'  => zz_path( add_query_arg( 'sd', 'reports', $P::url( 'staff' ) ) ),
+			'canned'   => zz_path( add_query_arg( 'sd', 'canned', $P::url( 'staff' ) ) ),
+			'missing'  => zz_path( $P::ticket_url( 999999, 'requester' ) ),
+		);
 	} ) );
 	// A feed post with a photo (clicking the photo opens the post popup), on a page showing that member's feed.
 	register_rest_route( 'zz/v1', '/popupseed', array( 'permission_callback' => $open, 'callback' => function () {

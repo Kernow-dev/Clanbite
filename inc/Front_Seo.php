@@ -28,11 +28,6 @@ defined( 'ABSPATH' ) || exit;
 final class Front_Seo {
 
 	/**
-	 * JSON encode flags for inline `application/ld+json` (mitigate `</script>` breakouts).
-	 */
-	private const JSON_LD_FLAGS = \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_HEX_TAG | \JSON_HEX_AMP | \JSON_HEX_APOS | \JSON_HEX_QUOT;
-
-	/**
 	 * Sequence for unique JSON-LD `<script>` element ids when multiple graphs print on one response.
 	 *
 	 * @var int
@@ -49,14 +44,15 @@ final class Front_Seo {
 			return;
 		}
 
-		add_action( 'wp_head', array( self::class, 'output_head' ), 4 );
+		// Priority 0, before every SEO plugin prints its head (they use 1), so their schema graphs can take Clanbite's nodes (see Schema).
+		add_action( 'wp_head', array( self::class, 'output_head' ), 0 );
 		add_filter( 'document_title_parts', array( self::class, 'filter_document_title_parts' ), 15, 1 );
 		// SEO plugins write their own titles ("Name, Author at Site" for a profile), so player pages are set after theirs.
 		add_filter( 'pre_get_document_title', array( self::class, 'filter_player_full_title' ), 100 );
 		foreach ( array( 'wpseo_title', 'wpseo_opengraph_title', 'wpseo_twitter_title', 'rank_math/frontend/title', 'rank_math/opengraph/facebook/title', 'rank_math/opengraph/twitter/title', 'aioseo_title', 'the_seo_framework_title_from_generation' ) as $hook ) {
 			add_filter( $hook, array( self::class, 'filter_player_full_title' ), 100 );
 		}
-		add_filter( 'wp_robots', array( self::class, 'filter_wp_robots' ), 10, 1 );
+		Seo_Bridge::robots( array( self::class, 'filter_wp_robots' ) );
 	}
 
 	/**
@@ -112,32 +108,12 @@ final class Front_Seo {
 	}
 
 	/**
-	 * Output site graph.
-	 *
-	 * @return bool
-	 */
-	private static function output_site_graph(): bool {
-		if ( self::major_seo_plugin_active() ) {
-			return false;
-		}
-		/**
-		 * Whether to print WebSite + Organization JSON-LD on the front page.
-		 *
-		 * @param bool $enabled Default true when no major SEO plugin is active.
-		 */
-		return (bool) apply_filters( 'clanbite_seo_output_site_graph', true );
-	}
-
-	/**
 	 * Major seo plugin active.
 	 *
 	 * @return bool
 	 */
 	private static function major_seo_plugin_active(): bool {
-		return defined( 'WPSEO_VERSION' )
-			|| defined( 'RANK_MATH_VERSION' )
-			|| defined( 'AIOSEO_VERSION' )
-			|| class_exists( '\The_SEO_Framework\Load', false );
+		return Schema::seo_plugin_active();
 	}
 
 	/**
@@ -330,10 +306,6 @@ final class Front_Seo {
 			return;
 		}
 
-		if ( self::output_site_graph() && ( is_front_page() || is_home() ) ) {
-			self::print_site_json_ld();
-		}
-
 		if ( (int) get_query_var( 'clanbite_players_directory' ) ) {
 			self::print_players_directory_seo();
 			return;
@@ -380,67 +352,6 @@ final class Front_Seo {
 	}
 
 	/**
-	 * Print site json ld.
-	 *
-	 * @return void
-	 */
-	private static function print_site_json_ld(): void {
-		if ( ! self::output_json_ld() ) {
-			return;
-		}
-
-		$url  = home_url( '/' );
-		$name = get_bloginfo( 'name', 'display' );
-		$desc = get_bloginfo( 'description', 'display' );
-
-		$graph = array(
-			array(
-				'@type' => 'WebSite',
-				'@id'   => trailingslashit( $url ) . '#website',
-				'url'   => $url,
-				'name'  => $name,
-			),
-			array(
-				'@type'       => 'Organization',
-				'@id'         => trailingslashit( $url ) . '#organization',
-				'name'        => $name,
-				'url'         => $url,
-				'description' => '' !== $desc ? wp_strip_all_tags( $desc ) : null,
-			),
-		);
-
-		$graph[0]['publisher'] = array( '@id' => trailingslashit( $url ) . '#organization' );
-		if ( has_custom_logo() ) {
-			$logo_id = (int) get_theme_mod( 'custom_logo' );
-			if ( $logo_id > 0 ) {
-				$logo_url = wp_get_attachment_image_url( $logo_id, 'full' );
-				if ( is_string( $logo_url ) && '' !== $logo_url ) {
-					$graph[1]['logo'] = array(
-						'@type' => 'ImageObject',
-						'url'   => $logo_url,
-					);
-				}
-			}
-		}
-
-		$graph = array_values(
-			array_filter(
-				$graph,
-				static function ( $node ) {
-					return is_array( $node );
-				}
-			)
-		);
-
-		self::print_json_ld_script(
-			array(
-				'@context' => 'https://schema.org',
-				'@graph'   => self::strip_nulls_deep( $graph ),
-			)
-		);
-	}
-
-	/**
 	 * Print players directory seo.
 	 *
 	 * @return void
@@ -464,6 +375,7 @@ final class Front_Seo {
 					'isPartOf'    => array( '@id' => trailingslashit( home_url( '/' ) ) . '#website' ),
 				),
 			);
+			$graph = array_merge( $graph, self::trail_nodes( $url, __( 'Players', 'clanbite' ), '', '' ) );
 			self::print_json_ld_script(
 				array(
 					'@context' => 'https://schema.org',
@@ -483,7 +395,7 @@ final class Front_Seo {
 	private static function print_archive_seo(): void {
 		$type = (string) get_query_var( 'post_type' );
 		$url  = (string) get_post_type_archive_link( $type );
-		if ( '' === $url || ! self::output_open_graph() ) {
+		if ( '' === $url ) {
 			return;
 		}
 		$object = get_queried_object();
@@ -507,7 +419,26 @@ final class Front_Seo {
 		 */
 		$description = self::trim_description( (string) apply_filters( 'clanbite_seo_archive_description', $description, $type ) );
 
-		self::print_og_and_twitter( $label . ' &mdash; ' . $site, $description, $url, 'website', '' );
+		if ( self::output_open_graph() ) {
+			self::print_og_and_twitter( $label . ' &mdash; ' . $site, $description, $url, 'website', '' );
+		}
+
+		if ( self::output_json_ld() ) {
+			Schema::add(
+				clanbite_schema_page_nodes(
+					array(
+						'url'         => $url,
+						'name'        => $label,
+						'description' => $description,
+						'type'        => 'CollectionPage',
+						'trail'       => array(
+							array( $site, home_url( '/' ) ),
+							array( $label, $url ),
+						),
+					)
+				)
+			);
+		}
 	}
 
 	/**
@@ -584,7 +515,7 @@ final class Front_Seo {
 			) : null,
 		);
 
-		$graph = array( $webpage, $profile_page, $person );
+		$graph = array_merge( array( $webpage, $profile_page, $person ), self::trail_nodes( $url, $display, __( 'Players', 'clanbite' ), clanbite_players_url() ) );
 
 		/**
 		 * Extra JSON-LD @graph nodes for a player profile (merged after core nodes).
@@ -704,7 +635,7 @@ final class Front_Seo {
 			) : null,
 		);
 
-		$graph = array( $webpage, $team_node );
+		$graph = array_merge( array( $webpage, $team_node ), self::trail_nodes( $url, $title, __( 'Teams', 'clanbite' ), clanbite_teams_url() ) );
 
 		/**
 		 * Extra JSON-LD @graph nodes for a team profile.
@@ -793,9 +724,12 @@ final class Front_Seo {
 			) : null,
 		);
 
-		$graph = array(
-			self::strip_nulls_deep( $webpage ),
-			self::strip_nulls_deep( $org ),
+		$graph = array_merge(
+			array(
+				self::strip_nulls_deep( $webpage ),
+				self::strip_nulls_deep( $org ),
+			),
+			self::trail_nodes( $url, $title, '', '' )
 		);
 
 		/**
@@ -882,6 +816,43 @@ final class Front_Seo {
 			'eventStatus'         => $event_status,
 			'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
 		);
+		$venue = trim( (string) get_post_meta( $post->ID, 'clanbite_match_venue', true ) );
+		if ( '' !== $venue ) {
+			$event['location'] = array(
+				'@type' => 'Place',
+				'name'  => $venue,
+			);
+		} else {
+			// No venue means it is played online: Google needs a location, and a virtual one is the honest answer.
+			$event['eventAttendanceMode'] = 'https://schema.org/OnlineEventAttendanceMode';
+			$event['location']            = array(
+				'@type' => 'VirtualLocation',
+				'url'   => $url,
+			);
+		}
+		foreach ( array(
+			'homeTeam' => 'clanbite_match_home_team_id',
+			'awayTeam' => 'clanbite_match_away_team_id',
+		) as $property => $meta_key ) {
+			$team_id   = (int) get_post_meta( $post->ID, $meta_key, true );
+			$team_post = $team_id > 0 ? get_post( $team_id ) : null;
+			if ( $team_post instanceof \WP_Post && 'publish' === $team_post->post_status ) {
+				$event[ $property ] = array(
+					'@type' => 'SportsTeam',
+					'name'  => wp_strip_all_tags( get_the_title( $team_post ) ),
+					'url'   => (string) get_permalink( $team_post ),
+				);
+			}
+		}
+		$event['organizer'] = array( '@id' => Schema::site_id( 'organization' ) );
+
+		/**
+		 * Filters the `SportsEvent` node of a match (location, teams, status…).
+		 *
+		 * @param array<string, mixed> $event   The node.
+		 * @param int                  $post_id Match post ID.
+		 */
+		$event = (array) apply_filters( 'clanbite_seo_match_event', $event, (int) $post->ID );
 
 		$webpage = array(
 			'@type'              => 'WebPage',
@@ -896,7 +867,7 @@ final class Front_Seo {
 			) : null,
 		);
 
-		$graph = array( $webpage, $event );
+		$graph = array_merge( array( $webpage, $event ), self::trail_nodes( $url, $title, (string) get_post_type_object( 'clanbite_match' )->labels->name, (string) get_post_type_archive_link( 'clanbite_match' ) ) );
 
 		/**
 		 * Extra JSON-LD @graph nodes for a match (single `clanbite_match`).
@@ -928,60 +899,48 @@ final class Front_Seo {
 	 * @return void
 	 */
 	private static function print_og_and_twitter( string $title, string $description, string $url, string $type, string $image ): void {
-		$site_name = get_bloginfo( 'name', 'display' );
-
-		if ( '' !== $description && ! self::major_seo_plugin_active() ) {
-			echo '<meta name="description" content="' . esc_attr( $description ) . '" />' . "\n";
-		}
-
-		echo '<meta property="og:title" content="' . esc_attr( $title ) . '" />' . "\n";
-		if ( '' !== $description ) {
-			echo '<meta property="og:description" content="' . esc_attr( $description ) . '" />' . "\n";
-		}
-		echo '<meta property="og:url" content="' . esc_url( $url ) . '" />' . "\n";
-		echo '<meta property="og:type" content="' . esc_attr( $type ) . '" />' . "\n";
-		echo '<meta property="og:site_name" content="' . esc_attr( $site_name ) . '" />' . "\n";
-		if ( '' !== $image ) {
-			echo '<meta property="og:image" content="' . esc_url( $image ) . '" />' . "\n";
-		}
-
-		echo '<meta name="twitter:card" content="' . esc_attr( '' !== $image ? 'summary_large_image' : 'summary' ) . '" />' . "\n";
-		echo '<meta name="twitter:title" content="' . esc_attr( $title ) . '" />' . "\n";
-		if ( '' !== $description ) {
-			echo '<meta name="twitter:description" content="' . esc_attr( $description ) . '" />' . "\n";
-		}
-		if ( '' !== $image ) {
-			echo '<meta name="twitter:image" content="' . esc_url( $image ) . '" />' . "\n";
-		}
+		// An SEO plugin writes the tags itself (clanbite_social_tags() prints nothing then); otherwise the shared component prints them.
+		echo clanbite_social_tags( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each tag is escaped where it is built.
+			array(
+				'title'       => $title,
+				'description' => $description,
+				'url'         => $url,
+				'type'        => $type,
+				'image'       => $image,
+			)
+		);
 	}
 
 	/**
-	 * Print json ld script.
+	 * Queue a graph for the page (Schema prints it, or merges it into the SEO plugin's graph).
 	 *
-	 * @param array<string, mixed> $data Schema payload.
+	 * @param array<string, mixed> $data Schema payload with an `@graph` list.
 	 * @return void
 	 */
 	private static function print_json_ld_script( array $data ): void {
-		// JSON_HEX_* flags mitigate closing-script breakouts; wp_json_encode is the correct API for inline JSON-LD.
-		$json = wp_json_encode( $data, self::JSON_LD_FLAGS );
-		if ( false === $json || '' === $json ) {
-			return;
+		Schema::add( (array) ( $data['@graph'] ?? array() ) );
+	}
+
+	/**
+	 * The breadcrumb nodes for a page: Home, the list it belongs to, and the page.
+	 *
+	 * @param string $url         Page address.
+	 * @param string $name        Page name.
+	 * @param string $parent_name Name of the list (Players, Teams…).
+	 * @param string $parent_url  Address of the list.
+	 * @return array<int, array<string, mixed>> A page stub (combined with the page's own node by `@id`) and the `BreadcrumbList`.
+	 */
+	private static function trail_nodes( string $url, string $name, string $parent_name, string $parent_url ): array {
+		$trail = array( array( get_bloginfo( 'name', 'display' ), home_url( '/' ) ) );
+		if ( '' !== $parent_url && '' !== $parent_name ) {
+			$trail[] = array( $parent_name, $parent_url );
 		}
+		$trail[] = array( $name, $url );
 
-		/*
-		 * Do not use wp_add_inline_script(): WordPress wraps that payload as executable JS. A JSON object
-		 * beginning with `{` is parsed as a JS block → `Uncaught SyntaxError: Unexpected token ':'`.
-		 *
-		 * Use wp_print_inline_script_tag() so the tag gets wp_sanitize_script_attributes(), the
-		 * wp_inline_script_attributes filter, and consistent formatting while the body stays non-executable JSON.
-		 */
-		$element_id = 'clanbite-json-ld-' . self::$json_ld_sequence++;
-
-		wp_print_inline_script_tag(
-			$json,
+		return clanbite_schema_page_nodes(
 			array(
-				'type' => 'application/ld+json',
-				'id'   => $element_id,
+				'url'   => trailingslashit( $url ),
+				'trail' => $trail,
 			)
 		);
 	}
