@@ -15,8 +15,9 @@ defined( 'ABSPATH' ) || exit;
  * **Extension authors never print JSON-LD.** Hook `clanbite_schema_collect` and call {@see clanbite_schema_add()} with `@graph` nodes
  * (a Product, a DiscussionForumPosting, a CollectionPage…); this class does the rest:
  *
- * - **No SEO plugin:** all nodes are printed as one `@graph` in the head, with the site's `WebSite` and `Organization` and a `WebPage`
- *   for the current address added when nothing else provides them, so every `@id` a node points to exists.
+ * - **No SEO plugin:** all nodes are printed as one `@graph` in the head, with the site's `WebSite` and `Organization` added (references to them
+ *   are removed when the `clanbite_seo_output_site_graph` filter leaves them out) and, when no page node was queued, a `WebPage` for the current
+ *   address, so every `@id` a node points to exists. A page with no Clanbite nodes prints nothing (the home page prints the site nodes).
  * - **Yoast SEO, Rank Math or All in One SEO:** nothing is printed separately. The nodes are merged into the plugin's own graph (a node with
  *   an `@id` the plugin already has, such as the page's `#webpage`, is combined with it), so a page has one graph, not two. If the plugin
  *   prints no schema on that page, the nodes are printed in the footer instead.
@@ -24,8 +25,8 @@ defined( 'ABSPATH' ) || exit;
  * Other SEO plugins (SEOPress, The SEO Framework) have no hook for adding to their graph, so Clanbite prints its own graph beside
  * theirs; the shared `@id`s (`#website`, `#organization`, `{url}#webpage`) keep the two consistent.
  *
- * Filters:
- * - `clanbite_schema_enabled` (bool) — master switch for all schema output.
+ * Filters (all since 1.15.2):
+ * - `clanbite_schema_enabled` (bool) — master switch for all schema output (`clanbite_seo_enabled` and `clanbite_seo_output_json_ld` also apply).
  * - `clanbite_schema_bridge` (string) — which SEO plugin to merge into (`yoast`, `rankmath`, `aioseo`) or `''` to always print separately.
  * - `clanbite_schema_graph` (array) — the final list of nodes before output.
  * - `clanbite_schema_fallback_output` (bool) — print in the footer when the SEO plugin printed no schema.
@@ -69,6 +70,8 @@ final class Schema {
 	/**
 	 * Register hooks.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @return void
 	 */
 	public static function register(): void {
@@ -88,6 +91,8 @@ final class Schema {
 	/**
 	 * Whether schema output is on for this request.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @return bool
 	 */
 	public static function enabled(): bool {
@@ -101,13 +106,35 @@ final class Schema {
 		/**
 		 * Master switch for every Clanbite schema.org output (all plugins).
 		 *
+		 * @since 1.15.2
+		 *
 		 * @param bool $enabled Default true.
 		 */
-		return (bool) apply_filters( 'clanbite_schema_enabled', true ) && (bool) apply_filters( 'clanbite_seo_output_json_ld', true );
+		if ( ! apply_filters( 'clanbite_schema_enabled', true ) ) {
+			return false;
+		}
+
+		/**
+		 * Master switch for Clanbite's front-end SEO output (titles, robots, social tags and schema).
+		 *
+		 * @param bool $enabled Default true.
+		 */
+		if ( ! apply_filters( 'clanbite_seo_enabled', true ) ) {
+			return false;
+		}
+
+		/**
+		 * Whether to print JSON-LD script tags.
+		 *
+		 * @param bool $enabled Default true.
+		 */
+		return (bool) apply_filters( 'clanbite_seo_output_json_ld', true );
 	}
 
 	/**
 	 * The SEO plugin whose schema graph Clanbite merges into.
+	 *
+	 * @since 1.15.2
 	 *
 	 * @return string `yoast`, `rankmath`, `aioseo` or an empty string when Clanbite prints its own graph.
 	 */
@@ -126,13 +153,29 @@ final class Schema {
 		 *
 		 * Return an empty string to always print Clanbite's own graph (for example when the SEO plugin's schema is switched off).
 		 *
+		 * @since 1.15.2
+		 *
 		 * @param string $plugin `yoast`, `rankmath`, `aioseo` or an empty string.
 		 */
 		return (string) apply_filters( 'clanbite_schema_bridge', $plugin );
 	}
 
 	/**
+	 * Whether the active SEO plugin is one Clanbite can give a page's title, description, address and picture to (Yoast SEO, Rank Math or
+	 * All in One SEO), as opposed to one it can only sit beside.
+	 *
+	 * @since 1.15.2
+	 *
+	 * @return bool
+	 */
+	public static function seo_plugin_bridged(): bool {
+		return defined( 'WPSEO_VERSION' ) || defined( 'RANK_MATH_VERSION' ) || defined( 'AIOSEO_VERSION' );
+	}
+
+	/**
 	 * Whether any well-known SEO plugin is active (they write titles, descriptions and social tags themselves).
+	 *
+	 * @since 1.15.2
 	 *
 	 * @return bool
 	 */
@@ -147,6 +190,8 @@ final class Schema {
 	/**
 	 * The `@id` of the site's `WebSite` or `Organization` node (the same ids Yoast, Rank Math and All in One SEO use).
 	 *
+	 * @since 1.15.2
+	 *
 	 * @param string $which `website` or `organization`.
 	 * @return string
 	 */
@@ -156,6 +201,8 @@ final class Schema {
 
 	/**
 	 * Queue nodes for the page being served.
+	 *
+	 * @since 1.15.2
 	 *
 	 * @param array<int, array<string, mixed>> $nodes `@graph` nodes (each an associative array with at least `@type`).
 	 * @return void
@@ -171,6 +218,8 @@ final class Schema {
 	/**
 	 * Ask every plugin for its nodes (once per request).
 	 *
+	 * @since 1.15.2
+	 *
 	 * @return void
 	 */
 	public static function collect(): void {
@@ -184,12 +233,16 @@ final class Schema {
 		 *
 		 * Runs once, early in `wp_head` and before any SEO plugin prints, so the queried object, `is_singular()` and the rest of the
 		 * request are available. Print nothing here.
+		 *
+		 * @since 1.15.2
 		 */
 		do_action( 'clanbite_schema_collect' );
 	}
 
 	/**
 	 * The final nodes for this page: queued nodes, de-duplicated by `@id`, empty values removed.
+	 *
+	 * @since 1.15.2
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
@@ -198,6 +251,8 @@ final class Schema {
 
 		/**
 		 * Filters the schema nodes Clanbite plugins queued for this page, before they are printed or merged into an SEO plugin's graph.
+		 *
+		 * @since 1.15.2
 		 *
 		 * @param array<int, array<string, mixed>> $nodes `@graph` nodes.
 		 */
@@ -223,6 +278,8 @@ final class Schema {
 	/**
 	 * Print Clanbite's own graph when no SEO plugin is taking it.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @return void
 	 */
 	public static function print_standalone(): void {
@@ -235,6 +292,8 @@ final class Schema {
 	/**
 	 * Print the graph in the footer when an SEO plugin was meant to take it but printed no schema on this page.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @return void
 	 */
 	public static function print_fallback(): void {
@@ -245,11 +304,32 @@ final class Schema {
 		/**
 		 * Whether to print Clanbite's schema in the footer when the SEO plugin printed none on this page.
 		 *
+		 * @since 1.15.2
+		 *
 		 * @param bool $print Default true.
 		 */
 		if ( apply_filters( 'clanbite_schema_fallback_output', true ) ) {
 			self::print_graph();
 		}
+	}
+
+	/**
+	 * The nodes that can be written as JSON (a lost one is reported in a debug notice).
+	 *
+	 * @param array<int, array<string, mixed>> $nodes Nodes.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function encodable( array $nodes ): array {
+		$good = array();
+		foreach ( $nodes as $node ) {
+			if ( false === wp_json_encode( $node, self::JSON_LD_FLAGS ) ) {
+				wp_trigger_error( __METHOD__, 'A schema node could not be encoded as JSON and was left out: ' . (string) ( $node['@id'] ?? ( is_array( $node['@type'] ?? null ) ? implode( ',', $node['@type'] ) : (string) ( $node['@type'] ?? '' ) ) ) );
+				continue;
+			}
+			$good[] = $node;
+		}
+
+		return $good;
 	}
 
 	/**
@@ -266,11 +346,17 @@ final class Schema {
 		if ( array() === $nodes && ! is_front_page() && ! is_home() ) {
 			return;
 		}
-		$nodes = self::with_page_context( $nodes );
-		$json  = wp_json_encode(
+		// One node that cannot be encoded (a number that is not finite, text that is not valid UTF-8) must not take the whole graph with it: keep the
+		// others and say which was lost. Done before the page and site nodes are added, so nothing they point to is a node that was dropped.
+		$nodes = self::encodable( $nodes );
+		$good  = self::encodable( self::with_page_context( $nodes ) );
+		if ( array() === $good ) {
+			return;
+		}
+		$json = wp_json_encode(
 			array(
 				'@context' => 'https://schema.org',
-				'@graph'   => $nodes,
+				'@graph'   => $good,
 			),
 			self::JSON_LD_FLAGS
 		);
@@ -296,20 +382,61 @@ final class Schema {
 	 * @return array<int, array<string, mixed>>
 	 */
 	private static function with_page_context( array $nodes ): array {
-		$have = array();
+		$have    = array();
+		$is_page = false;
 		foreach ( $nodes as $node ) {
 			if ( isset( $node['@id'] ) ) {
 				$have[ (string) $node['@id'] ] = true;
+			}
+			if ( self::is_page_node( $node ) ) {
+				$is_page = true;
+			}
+		}
+
+		// A page node for the current address when none was queued, so what the entities point to (`mainEntityOfPage`) has somewhere to land.
+		if ( ! $is_page ) {
+			$url   = trailingslashit( home_url( isset( $GLOBALS['wp']->request ) ? (string) $GLOBALS['wp']->request : '' ) );
+			$main  = null;
+			$types = array( 'WebSite', 'Organization', 'BreadcrumbList', 'ItemList' );
+			foreach ( $nodes as $node ) {
+				if ( isset( $node['@id'] ) && ! array_intersect( (array) $node['@type'], $types ) ) {
+					$main = (string) $node['@id'];
+					break;
+				}
+			}
+			$page = array(
+				'@type'      => 'WebPage',
+				'@id'        => $url . '#webpage',
+				'url'        => $url,
+				'name'       => html_entity_decode( wp_strip_all_tags( wp_get_document_title() ), ENT_QUOTES, 'UTF-8' ),
+				'isPartOf'   => array( '@id' => self::site_id( 'website' ) ),
+				'mainEntity' => null !== $main ? array( '@id' => $main ) : null,
+			);
+			if ( ! isset( $have[ $page['@id'] ] ) ) {
+				array_unshift( $nodes, self::strip_empty( $page ) );
 			}
 		}
 
 		/**
 		 * Whether to add the `WebSite` and `Organization` nodes to Clanbite's own graph when no SEO plugin supplies them.
 		 *
+		 * When it is off, references to them (`isPartOf`, `publisher`, `seller`…) are removed so nothing points at a node that is not there.
+		 *
+		 * @since 1.15.2
+		 *
 		 * @param bool $enabled Default true.
 		 */
 		if ( ! apply_filters( 'clanbite_seo_output_site_graph', true ) ) {
-			return $nodes;
+			return array_map(
+				fn( array $node ): array => self::remap(
+					$node,
+					array(
+						self::site_id( 'website' )      => null,
+						self::site_id( 'organization' ) => null,
+					)
+				),
+				$nodes
+			);
 		}
 
 		$site = array(
@@ -332,6 +459,8 @@ final class Schema {
 
 		/**
 		 * Filters the `WebSite` and `Organization` nodes added to Clanbite's own graph (used only when no SEO plugin prints them).
+		 *
+		 * @since 1.15.2
 		 *
 		 * @param array<int, array<string, mixed>> $nodes The two nodes.
 		 */
@@ -367,6 +496,8 @@ final class Schema {
 	/**
 	 * Merge into Yoast SEO's graph.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @param mixed $graph Yoast's list of nodes.
 	 * @return mixed
 	 */
@@ -377,6 +508,8 @@ final class Schema {
 	/**
 	 * Merge into All in One SEO's graphs.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @param mixed $graphs AIOSEO's list of graphs.
 	 * @return mixed
 	 */
@@ -386,6 +519,8 @@ final class Schema {
 
 	/**
 	 * Merge into Rank Math's entities (an array keyed by name).
+	 *
+	 * @since 1.15.2
 	 *
 	 * @param mixed $data Rank Math's entities.
 	 * @return mixed
@@ -400,6 +535,8 @@ final class Schema {
 
 	/**
 	 * Add Clanbite's nodes to a list of nodes (Yoast SEO, All in One SEO), see {@see self::combine()}.
+	 *
+	 * @since 1.15.2
 	 *
 	 * @param array<int|string, mixed> $existing The SEO plugin's nodes.
 	 * @return array<int|string, mixed>
@@ -437,7 +574,8 @@ final class Schema {
 			if ( null === $their_site && in_array( 'WebSite', $types, true ) ) {
 				$their_site = $key;
 			}
-			if ( null === $their_org && isset( $node['@id'] ) && ( in_array( 'Organization', $types, true ) || in_array( 'Person', $types, true ) ) ) {
+			// Only a real Organization is taken as the publisher. A Person in the graph is usually the page's author, not the site.
+			if ( null === $their_org && isset( $node['@id'] ) && in_array( 'Organization', $types, true ) ) {
 				$their_org = $key;
 			}
 			if ( null === $their_page && isset( $node['@id'] ) && self::is_page_node( $node ) ) {
@@ -583,6 +721,8 @@ final class Schema {
 	/**
 	 * Combine two nodes with the same `@id`: the first node's values win, types are joined, and missing properties are filled in.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @param array<string, mixed> $base  The node already in the graph.
 	 * @param array<string, mixed> $extra The node to add to it.
 	 * @return array<string, mixed>
@@ -604,6 +744,8 @@ final class Schema {
 
 	/**
 	 * Remove null, empty-string and empty-array values, at every depth.
+	 *
+	 * @since 1.15.2
 	 *
 	 * @param array<int|string, mixed> $data Data.
 	 * @return array<int|string, mixed>

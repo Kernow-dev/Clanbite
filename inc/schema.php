@@ -15,6 +15,8 @@ if ( ! function_exists( 'clanbite_schema_add' ) ) {
 	 * Rank Math or All in One SEO, so never print JSON-LD yourself. Give every node an `@id` (the page address plus a fragment such as
 	 * `#product`) so other nodes can point to it.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @param array<int, array<string, mixed>> $nodes Nodes, each an associative array with at least `@type`.
 	 * @return void
 	 */
@@ -27,6 +29,8 @@ if ( ! function_exists( 'clanbite_schema_site_id' ) ) {
 	/**
 	 * The `@id` of the site's `WebSite` or `Organization` node (shared with Yoast SEO, Rank Math and All in One SEO).
 	 *
+	 * @since 1.15.2
+	 *
 	 * @param string $which `website` or `organization`.
 	 * @return string
 	 */
@@ -38,6 +42,8 @@ if ( ! function_exists( 'clanbite_schema_site_id' ) ) {
 if ( ! function_exists( 'clanbite_seo_plugin_active' ) ) {
 	/**
 	 * Whether a well-known SEO plugin is active (it writes titles, descriptions and social tags itself).
+	 *
+	 * @since 1.15.2
 	 *
 	 * @return bool
 	 */
@@ -52,6 +58,8 @@ if ( ! function_exists( 'clanbite_schema_page_nodes' ) ) {
 	 *
 	 * An SEO plugin prints its own `WebPage` with the same `@id` (`{url}#webpage`); Clanbite combines the two, so the page type and
 	 * main entity are added to it instead of a second page node appearing.
+	 *
+	 * @since 1.15.2
 	 *
 	 * @param array<string, mixed> $args {
 	 *     The page.
@@ -112,6 +120,8 @@ if ( ! function_exists( 'clanbite_schema_page_nodes' ) ) {
 		/**
 		 * Filters the page and breadcrumb nodes built for a Clanbite page.
 		 *
+		 * @since 1.15.2
+		 *
 		 * @param array<int, array<string, mixed>> $nodes The `WebPage` (first) and, when a trail was given, the `BreadcrumbList`.
 		 * @param array<string, mixed>             $args  The page description passed to the helper.
 		 */
@@ -123,7 +133,9 @@ if ( ! function_exists( 'clanbite_seo_filter' ) ) {
 	/**
 	 * Change what an SEO plugin (Yoast SEO, Rank Math, All in One SEO) prints for a page it cannot know about, such as a forum topic.
 	 *
-	 * @param string   $field    `title`, `description`, `canonical`, `og_title`, `og_description` or `og_url`.
+	 * @since 1.15.2
+	 *
+	 * @param string   $field    `title`, `description`, `canonical`, `og_title`, `og_description`, `og_url` or `og_image`.
 	 * @param callable $callback Receives the plugin's value, returns the value for this page (the value it was given when the page is not yours).
 	 * @return void
 	 */
@@ -135,6 +147,8 @@ if ( ! function_exists( 'clanbite_seo_filter' ) ) {
 if ( ! function_exists( 'clanbite_seo_robots' ) ) {
 	/**
 	 * Change the robots directives of a page for WordPress and for All in One SEO (which does not read WordPress's `wp_robots`).
+	 *
+	 * @since 1.15.2
 	 *
 	 * @param callable $callback Receives the directives array (`'noindex' => true` style, as `wp_robots` has it) and returns it.
 	 * @return void
@@ -150,6 +164,8 @@ if ( ! function_exists( 'clanbite_social_tags' ) ) {
 	 *
 	 * Returns nothing when an SEO plugin is active (it writes the tags itself) unless `force` is set. Print the result in `wp_head`; never write `og:` tags by hand.
 	 * Pass the picture as an address, an attachment ID or `array( url, width, height, alt )`; the site icon is used when there is none.
+	 *
+	 * @since 1.15.2
 	 *
 	 * @param array<string, mixed> $args `title`, `description`, `url`, `type` (`website`, `article`, `profile`, `product`), `image`, `published_time`, `modified_time`, `author`, `extra`, `force`.
 	 * @return string The tags (already escaped), one per line.

@@ -28,6 +28,8 @@ final class Social_Tags {
 	/**
 	 * The picture used when a page has none of its own: the site icon, else the custom logo.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @return array{url: string, width: int, height: int, alt: string}|null
 	 */
 	public static function default_image(): ?array {
@@ -52,6 +54,8 @@ final class Social_Tags {
 		/**
 		 * Filters the picture used in a link preview when the page has none of its own.
 		 *
+		 * @since 1.15.2
+		 *
 		 * @param array{url: string, width: int, height: int, alt: string}|null $image Picture (null for none).
 		 */
 		$image = apply_filters( 'clanbite_seo_default_image', $image );
@@ -61,6 +65,8 @@ final class Social_Tags {
 
 	/**
 	 * Normalise a picture given as an address, an attachment ID or an array.
+	 *
+	 * @since 1.15.2
 	 *
 	 * @param mixed $image Address, attachment ID or `array( url, width, height, alt )`.
 	 * @return array{url: string, width: int, height: int, alt: string}|null
@@ -102,6 +108,8 @@ final class Social_Tags {
 	/**
 	 * The tags for a page, as HTML.
 	 *
+	 * @since 1.15.2
+	 *
 	 * @param array<string, mixed> $args {
 	 *     The page.
 	 *
@@ -115,17 +123,23 @@ final class Social_Tags {
 	 *     @type string $author         Author's name (articles).
 	 *     @type array  $extra          More tags: `property` => `content` (for example `product:price:amount`).
 	 *     @type bool   $force          Print even when an SEO plugin is active (the page is not one it knows).
+	 *     @type bool   $virtual        The page is shown by another page (a forum topic, a player): print beside an SEO plugin that cannot be given its values.
 	 *     @type bool   $description_tag Also print `<meta name="description">` (default true when no SEO plugin is active).
 	 * }
 	 * @return string
 	 */
 	public static function html( array $args ): string {
-		if ( empty( $args['force'] ) && Schema::seo_plugin_active() ) {
+		// An SEO plugin writes the tags for the pages it knows. A virtual page (a forum topic or a player under the Forums or Players page) is one
+		// it describes as the page that shows it: Yoast SEO, Rank Math and All in One SEO are given the right values (see Seo_Bridge), so nothing is
+		// printed beside them. Any other SEO plugin cannot be told, so Clanbite's own tags are printed for such a page (they come first in the head).
+		if ( empty( $args['force'] ) && Schema::seo_plugin_active() && ( empty( $args['virtual'] ) || Schema::seo_plugin_bridged() ) ) {
 			return '';
 		}
 
 		/**
 		 * Filters the values the link preview tags are built from.
+		 *
+		 * @since 1.15.2
 		 *
 		 * @param array<string, mixed> $args The page (see {@see Social_Tags::html()}).
 		 */
@@ -192,6 +206,8 @@ final class Social_Tags {
 		/**
 		 * Filters the handle of the site's X (Twitter) account, printed as `twitter:site` (for example `@clanbite`).
 		 *
+		 * @since 1.15.2
+		 *
 		 * @param string $handle Default empty (nothing printed).
 		 */
 		$site = (string) apply_filters( 'clanbite_seo_twitter_site', '' );
@@ -201,6 +217,8 @@ final class Social_Tags {
 
 		/**
 		 * Filters the finished link preview tags.
+		 *
+		 * @since 1.15.2
 		 *
 		 * @param string[]             $tags One tag per entry (complete `<meta … />` elements).
 		 * @param array<string, mixed> $args The page.

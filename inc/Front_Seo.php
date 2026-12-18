@@ -53,6 +53,28 @@ final class Front_Seo {
 			add_filter( $hook, array( self::class, 'filter_player_full_title' ), 100 );
 		}
 		Seo_Bridge::robots( array( self::class, 'filter_wp_robots' ) );
+
+		// Yoast SEO, Rank Math and All in One SEO describe a player's page as the author archive it is shown by: give them the player's own
+		// description, address and picture (the title is handled above).
+		foreach ( array(
+			'description'    => 'description',
+			'og_description' => 'description',
+			'og_url'         => 'url',
+			'og_image'       => 'image',
+		) as $field => $key ) {
+			clanbite_seo_filter(
+				$field,
+				static function ( $value ) use ( $key ) {
+					$player_id = self::viewed_player_id();
+					if ( $player_id < 1 ) {
+						return $value;
+					}
+					$ours = self::player_preview( $player_id )[ $key ];
+
+					return '' !== $ours ? $ours : $value;
+				}
+			);
+		}
 	}
 
 	/**
@@ -442,6 +464,40 @@ final class Front_Seo {
 	}
 
 	/**
+	 * What a player's profile is described by in a link preview and in search results: the bio (else the tagline) and the cover (else the avatar).
+	 *
+	 * @param int $user_id Player.
+	 * @return array{description: string, image: string, url: string}
+	 */
+	private static function player_preview( int $user_id ): array {
+		static $cache = array();
+		if ( isset( $cache[ $user_id ] ) ) {
+			return $cache[ $user_id ];
+		}
+		$description = '';
+		if ( function_exists( 'clanbite_players_get_display_bio' ) ) {
+			$description = wp_strip_all_tags( (string) clanbite_players_get_display_bio( $user_id, true ) );
+		}
+		if ( '' === $description && function_exists( 'clanbite_players_get_display_tagline' ) ) {
+			$description = wp_strip_all_tags( (string) clanbite_players_get_display_tagline( $user_id, true ) );
+		}
+		$image = '';
+		if ( function_exists( 'clanbite_players_get_display_cover' ) ) {
+			$image = (string) clanbite_players_get_display_cover( $user_id, true );
+		}
+		if ( '' === $image && function_exists( 'clanbite_players_get_display_avatar' ) ) {
+			$image = (string) clanbite_players_get_display_avatar( $user_id, true, '', 'clanbite_seo', 'large' );
+		}
+		$cache[ $user_id ] = array(
+			'description' => self::trim_description( $description ),
+			'image'       => $image,
+			'url'         => (string) get_author_posts_url( $user_id ),
+		);
+
+		return $cache[ $user_id ];
+	}
+
+	/**
 	 * Print player seo.
 	 *
 	 * @param int $user_id User ID.
@@ -453,27 +509,14 @@ final class Front_Seo {
 			return;
 		}
 
-		$url         = get_author_posts_url( $user_id );
+		$preview     = self::player_preview( $user_id );
+		$url         = $preview['url'];
 		$display     = clanbite_get_player_name( $user, array( 'context' => 'seo' ) );
-		$description = '';
-		if ( function_exists( 'clanbite_players_get_display_bio' ) ) {
-			$description = wp_strip_all_tags( (string) clanbite_players_get_display_bio( $user_id, true ) );
-		}
-		if ( '' === $description && function_exists( 'clanbite_players_get_display_tagline' ) ) {
-			$description = wp_strip_all_tags( (string) clanbite_players_get_display_tagline( $user_id, true ) );
-		}
-		$description = self::trim_description( $description );
-
-		$image = '';
-		if ( function_exists( 'clanbite_players_get_display_cover' ) ) {
-			$image = (string) clanbite_players_get_display_cover( $user_id, true );
-		}
-		if ( '' === $image && function_exists( 'clanbite_players_get_display_avatar' ) ) {
-			$image = (string) clanbite_players_get_display_avatar( $user_id, true, '', 'clanbite_seo', 'large' );
-		}
+		$description = $preview['description'];
+		$image       = $preview['image'];
 
 		if ( self::output_open_graph() ) {
-			self::print_og_and_twitter( self::player_page_title( $user_id ), $description, $url, 'profile', $image );
+			self::print_og_and_twitter( self::player_page_title( $user_id ), $description, $url, 'profile', $image, true );
 		}
 
 		if ( ! self::output_json_ld() ) {
@@ -767,6 +810,11 @@ final class Front_Seo {
 		if ( ! $post instanceof \WP_Post ) {
 			return;
 		}
+		// A match restricted to members or to the teams involved is not described, in tags or schema (its title, venue and teams), to someone who may not see it.
+		$matches = function_exists( 'clanbite_matches' ) ? clanbite_matches() : null;
+		if ( $matches && ! $matches->viewer_can_see_match( $post, get_current_user_id() ) ) {
+			return;
+		}
 
 		$url         = get_permalink( $post );
 		$title       = get_the_title( $post );
@@ -849,6 +897,8 @@ final class Front_Seo {
 		/**
 		 * Filters the `SportsEvent` node of a match (location, teams, status…).
 		 *
+		 * @since 1.15.2
+		 *
 		 * @param array<string, mixed> $event   The node.
 		 * @param int                  $post_id Match post ID.
 		 */
@@ -896,9 +946,10 @@ final class Front_Seo {
 	 * @param string $url Canonical URL.
 	 * @param string $type OG type (profile, article, website).
 	 * @param string $image Image URL or empty.
+	 * @param bool   $virtual     The page is shown by another page (a player under the Players page).
 	 * @return void
 	 */
-	private static function print_og_and_twitter( string $title, string $description, string $url, string $type, string $image ): void {
+	private static function print_og_and_twitter( string $title, string $description, string $url, string $type, string $image, bool $virtual = false ): void {
 		// An SEO plugin writes the tags itself (clanbite_social_tags() prints nothing then); otherwise the shared component prints them.
 		echo clanbite_social_tags( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Each tag is escaped where it is built.
 			array(
@@ -907,6 +958,7 @@ final class Front_Seo {
 				'url'         => $url,
 				'type'        => $type,
 				'image'       => $image,
+				'virtual'     => $virtual,
 			)
 		);
 	}

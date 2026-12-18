@@ -515,6 +515,7 @@ await run( 'schema', async () => {
 		} );
 	}
 	const expect = {
+		home: 'WebSite',
 		'forum topic': 'DiscussionForumPosting',
 		forum: 'CollectionPage',
 		'player profile': 'Person',
@@ -603,7 +604,12 @@ await run( 'schema', async () => {
 		console.log(
 			'SCHEMA ' + seoPlugin + ' ' + label + ' ' + JSON.stringify( got )
 		);
-		result( label + ': valid JSON-LD', got.bad === 0 && got.scripts >= 0 );
+		// Every page that has schema has at least one script, and it parses. The cart is kept out of search results and carries none.
+		result(
+			label + ': has JSON-LD, and it is valid',
+			got.bad === 0 && ( label === 'cart' || got.scripts >= 1 ),
+			JSON.stringify( [ got.scripts, got.bad ] )
+		);
 		if ( expect[ label ] )
 			result(
 				label + ': has ' + expect[ label ],
@@ -652,6 +658,12 @@ await run( 'schema', async () => {
 					got.twCard,
 					got.twTitle,
 				] )
+			);
+		if ( label === 'player profile' )
+			result(
+				label + ': has a picture in its link preview',
+				got.ogImage >= 1,
+				JSON.stringify( [ got.ogImage, got.ogUrl ] )
 			);
 		if ( label === 'cart' )
 			result(

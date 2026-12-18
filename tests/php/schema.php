@@ -160,7 +160,7 @@ $t->ok( 'without a bridge it prints one JSON-LD script', 1 === substr_count( $ht
 preg_match( '#<script[^>]*>(.*)</script>#s', $html, $m );
 $json = json_decode( (string) ( $m[1] ?? '' ), true );
 $types = array_map( static fn( $n ) => $n['@type'], (array) ( $json['@graph'] ?? array() ) );
-$t->ok( 'the script is valid JSON with the site and organisation nodes first', 'https://schema.org' === ( $json['@context'] ?? '' ) && array( 'WebSite', 'Organization', 'Product' ) === $types, $types );
+$t->ok( 'the script is valid JSON with the site, organisation and a page node first', 'https://schema.org' === ( $json['@context'] ?? '' ) && array( 'WebSite', 'Organization', 'WebPage', 'Product' ) === $types, $types );
 $printed->setValue( null, false );
 add_filter( 'clanbite_seo_output_site_graph', '__return_false' );
 ob_start();
@@ -211,5 +211,119 @@ add_filter( 'clanbite_social_tags', static fn( array $t ) => array_merge( $t, ar
 $t->ok( 'and the finished tags can be filtered', str_contains( clanbite_social_tags( array( 'title' => 'T', 'url' => 'https://example.test/', 'force' => true ) ), 'x-test' ) );
 remove_all_filters( 'clanbite_social_tags' );
 $t->ok( 'with an SEO plugin active and no force, nothing is printed beside it', true === Schema::seo_plugin_active() ? '' === clanbite_social_tags( array( 'title' => 'T', 'url' => 'https://example.test/' ) ) : str_contains( clanbite_social_tags( array( 'title' => 'T', 'url' => 'https://example.test/' ) ), 'og:title' ) );
+
+// ---- Review follow-ups -------------------------------------------------------------------------------------------------------------------
+
+// Clanbite's own SEO switch turns the schema off too.
+add_filter( 'clanbite_seo_enabled', '__return_false' );
+$t->ok( 'the SEO master switch also turns schema off', false === Schema::enabled() );
+remove_filter( 'clanbite_seo_enabled', '__return_false' );
+add_filter( 'clanbite_seo_output_json_ld', '__return_false' );
+$t->ok( 'and so does the JSON-LD switch', false === Schema::enabled() );
+remove_filter( 'clanbite_seo_output_json_ld', '__return_false' );
+
+// A page node is added when only an entity was queued; references to it resolve.
+$with = new ReflectionMethod( Schema::class, 'with_page_context' );
+$with->setAccessible( true );
+$out   = $with->invoke( null, array( array( '@type' => 'Product', '@id' => 'https://example.test/p/#product', 'name' => 'P', 'mainEntityOfPage' => array( '@id' => 'https://example.test/p/#webpage' ) ) ) );
+$types = array_column( $out, '@type' );
+$page  = array_values( array_filter( $out, static fn( $n ) => 'WebPage' === $n['@type'] ) )[0] ?? array();
+$t->ok( 'an entity queued without a page gets a WebPage, and the site nodes', in_array( 'WebPage', $types, true ) && in_array( 'WebSite', $types, true ) && in_array( 'Organization', $types, true ), $types );
+$t->ok( 'which names the entity as its main entity', 'https://example.test/p/#product' === ( $page['mainEntity']['@id'] ?? '' ), $page );
+$out2 = $with->invoke( null, array( array( '@type' => 'ProfilePage', '@id' => 'https://example.test/u/#webpage', 'url' => 'https://example.test/u/' ) ) );
+$t->ok( 'a graph that already has its page is not given a second one', 1 === count( array_filter( $out2, static fn( $n ) => in_array( 'WebPage', (array) $n['@type'], true ) || in_array( 'ProfilePage', (array) $n['@type'], true ) ) ) );
+
+// With the site nodes switched off, nothing points at them.
+add_filter( 'clanbite_seo_output_site_graph', '__return_false' );
+$out3 = $with->invoke( null, array_merge( clanbite_schema_page_nodes( array( 'url' => 'https://example.test/x/', 'name' => 'X' ) ), array( array( '@type' => 'Product', '@id' => 'https://example.test/x/#product', 'offers' => array( '@type' => 'Offer', 'seller' => array( '@id' => clanbite_schema_site_id( 'organization' ) ) ) ) ) ) );
+remove_filter( 'clanbite_seo_output_site_graph', '__return_false' );
+$json3 = (string) wp_json_encode( $out3 );
+$t->ok( 'with the site graph off there are no site nodes and no references to them', ! in_array( 'WebSite', array_column( $out3, '@type' ), true ) && ! str_contains( $json3, '#website' ) && ! str_contains( $json3, '#organization' ), $json3 );
+
+// A Person in the SEO plugin's graph is not taken as the publisher.
+add_filter( 'clanbite_schema_bridge', static fn() => 'yoast' );
+$queue->setValue( null, array() );
+clanbite_schema_add( array( array( '@type' => 'Product', '@id' => 'https://example.test/y/#product', 'offers' => array( '@type' => 'Offer', 'seller' => array( '@id' => clanbite_schema_site_id( 'organization' ) ) ) ) ) );
+$noorg = Schema::merge_yoast(
+	array(
+		array( '@type' => 'WebSite', '@id' => 'https://example.test/#website' ),
+		array( '@type' => 'Person', '@id' => 'https://example.test/#/schema/person/author', 'name' => 'An author' ),
+	)
+);
+$prod = array_values( array_filter( $noorg, static fn( $n ) => 'Product' === $n['@type'] ) )[0] ?? array();
+$t->ok( 'a Person in the graph is not made the seller or publisher', ! isset( $prod['offers']['seller'] ), $prod );
+$queue->setValue( null, array() );
+clanbite_schema_add( array( array( '@type' => 'Product', '@id' => 'https://example.test/y/#product', 'offers' => array( '@type' => 'Offer', 'seller' => array( '@id' => clanbite_schema_site_id( 'organization' ) ) ) ) ) );
+$named = Schema::merge_yoast(
+	array(
+		array( '@type' => 'WebSite', '@id' => 'https://example.test/#website', 'publisher' => array( '@id' => 'https://example.test/#/schema/person/owner' ) ),
+		array( '@type' => 'Person', '@id' => 'https://example.test/#/schema/person/owner', 'name' => 'The owner' ),
+	)
+);
+$prod2 = array_values( array_filter( $named, static fn( $n ) => 'Product' === $n['@type'] ) )[0] ?? array();
+$t->ok( 'but one the site names as its publisher is', 'https://example.test/#/schema/person/owner' === ( $prod2['offers']['seller']['@id'] ?? '' ), $prod2 );
+remove_all_filters( 'clanbite_schema_bridge' );
+
+// One node that cannot be encoded does not take the graph with it, and the loss is reported.
+$reset();
+clanbite_schema_add( array( array( '@type' => 'Thing', '@id' => 'bad', 'ratio' => NAN ), array( '@type' => 'Product', '@id' => 'good', 'name' => 'Kept' ) ) );
+$printed->setValue( null, false );
+add_filter( 'clanbite_schema_bridge', '__return_empty_string' );
+$reported = array();
+set_error_handler( static function ( $no, $msg ) use ( &$reported ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler -- A test listens for the report.
+	$reported[] = $msg;
+	return true;
+} );
+ob_start();
+Schema::print_standalone();
+$html = (string) ob_get_clean();
+restore_error_handler();
+$t->ok( 'the other nodes are still printed', str_contains( $html, '"name":"Kept"' ) && ! str_contains( $html, '"@id":"bad"' ), substr( $html, -260 ) );
+$t->ok( 'and the lost one is named in a debug notice', (bool) array_filter( $reported, static fn( $m ) => str_contains( (string) $m, 'could not be encoded' ) && str_contains( (string) $m, 'bad' ) ), $reported );
+remove_all_filters( 'clanbite_schema_bridge' );
+
+// A match the visitor may not see is not described (its title, venue and teams are in the tags and the schema).
+if ( post_type_exists( 'clanbite_match' ) && function_exists( 'clanbite_matches' ) && clanbite_matches() ) {
+	$match = (int) wp_insert_post( array( 'post_type' => 'clanbite_match', 'post_status' => 'publish', 'post_title' => 'ZZ Hidden Final' ) );
+	update_post_meta( $match, 'clanbite_match_visibility', 'members' );
+	update_post_meta( $match, 'clanbite_match_venue', 'ZZ Secret Arena' );
+	$t->cleanup( static fn() => wp_delete_post( $match, true ) );
+	$visit = static function () use ( $match ): string {
+		global $wp_query, $wp_the_query;
+		$wp_query     = new WP_Query( array( 'p' => $match, 'post_type' => 'clanbite_match' ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- A test stands in for the request.
+		$wp_the_query = $wp_query; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		ob_start();
+		\Kernowdev\Clanbite\Front_Seo::output_head();
+
+		return (string) ob_get_clean();
+	};
+	$reset();
+	wp_set_current_user( 0 );
+	$seen = $visit() . wp_json_encode( Schema::graph() );
+	$t->ok( 'a members-only match is described to nobody who is signed out', ! str_contains( $seen, 'ZZ Hidden Final' ) && ! str_contains( $seen, 'ZZ Secret Arena' ), substr( $seen, 0, 300 ) );
+	$member = (int) wp_insert_user( array( 'user_login' => 'zzsch' . wp_rand( 1000, 9999 ), 'user_pass' => wp_generate_password(), 'user_email' => 'zzsch' . wp_rand( 1000, 9999 ) . '@example.test' ) );
+	$t->cleanup( static fn() => wp_delete_user( $member ) );
+	wp_set_current_user( $member );
+	$reset();
+	$seen = $visit() . wp_json_encode( Schema::graph() );
+	$t->ok( 'but it is to a member, with its venue', str_contains( $seen, 'ZZ Hidden Final' ) && str_contains( $seen, 'ZZ Secret Arena' ), substr( $seen, 0, 300 ) );
+	wp_set_current_user( 0 );
+} else {
+	echo "SKIP: the Matches extension is not enabled here.\n";
+}
+
+// A virtual page's link preview beside an SEO plugin Clanbite cannot give values to, and beside one it can. (Constants cannot be undefined: keep last.)
+$virtual = array( 'title' => 'A topic', 'url' => 'https://example.test/forums/a/b/', 'type' => 'article', 'virtual' => true );
+$real    = array( 'title' => 'A product', 'url' => 'https://example.test/product/x/', 'type' => 'product' );
+$t->ok( 'without an SEO plugin both print', str_contains( clanbite_social_tags( $virtual ), 'og:title' ) && str_contains( clanbite_social_tags( $real ), 'og:title' ) || Schema::seo_plugin_active() );
+if ( ! Schema::seo_plugin_active() ) {
+	define( 'SEOPRESS_VERSION', '9.9' );
+	$t->ok( 'beside SEOPress (no way to give it values) a page it knows is left to it', '' === clanbite_social_tags( $real ) );
+	$t->ok( 'but a virtual page prints its own preview', str_contains( clanbite_social_tags( $virtual ), 'og:title" content="A topic"' ) );
+	define( 'WPSEO_VERSION', '9.9' );
+	$t->ok( 'beside Yoast SEO, which is given the values, a virtual page prints nothing of its own', '' === clanbite_social_tags( $virtual ) && '' === clanbite_social_tags( $real ) );
+} else {
+	echo "SKIP: an SEO plugin is active here, so the constants for this check cannot be set.\n";
+}
 
 exit( $t->finish() );

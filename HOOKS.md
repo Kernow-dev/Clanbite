@@ -2550,6 +2550,8 @@ Return an empty string to always print Clanbite's own graph (for example when th
 | --- | --- | --- |
 | `$plugin` | `string` | `yoast`, `rankmath`, `aioseo` or an empty string. |
 
+**Since:** 1.15.2
+
 #### `clanbite_schema_collect`
 
 *Action* · `inc/class-schema.php`
@@ -2561,6 +2563,8 @@ request are available. Print nothing here.
 
 _No arguments._
 
+**Since:** 1.15.2
+
 #### `clanbite_schema_enabled`
 
 *Filter* · `inc/class-schema.php`
@@ -2570,6 +2574,8 @@ Master switch for every Clanbite schema.org output (all plugins).
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$enabled` | `bool` | Default true. |
+
+**Since:** 1.15.2
 
 #### `clanbite_schema_fallback_output`
 
@@ -2581,6 +2587,8 @@ Whether to print Clanbite's schema in the footer when the SEO plugin printed non
 | --- | --- | --- |
 | `$print` | `bool` | Default true. |
 
+**Since:** 1.15.2
+
 #### `clanbite_schema_graph`
 
 *Filter* · `inc/class-schema.php`
@@ -2590,6 +2598,8 @@ Filters the schema nodes Clanbite plugins queued for this page, before they are 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$nodes` | `array<int, array<string, mixed>>` | `@graph` nodes. |
+
+**Since:** 1.15.2
 
 #### `clanbite_schema_page_nodes`
 
@@ -2602,6 +2612,8 @@ Filters the page and breadcrumb nodes built for a Clanbite page.
 | `$nodes` | `array<int, array<string, mixed>>` | The `WebPage` (first) and, when a trail was given, the `BreadcrumbList`. |
 | `$args` | `array<string, mixed>` | The page description passed to the helper. |
 
+**Since:** 1.15.2
+
 #### `clanbite_schema_site_nodes`
 
 *Filter* · `inc/class-schema.php`
@@ -2611,6 +2623,8 @@ Filters the `WebSite` and `Organization` nodes added to Clanbite's own graph (us
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$nodes` | `array<int, array<string, mixed>>` | The two nodes. |
+
+**Since:** 1.15.2
 
 #### `clanbite_seo_archive_description`
 
@@ -2633,7 +2647,9 @@ Filters the names of the SEO plugin filters Clanbite attaches page values to.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `$hooks` | `array<string, string[]>` | Field (`title`, `description`, `canonical`, `og_title`, `og_description`, `og_url`) to filter names. |
+| `$hooks` | `array<string, string[]>` | Field (`title`, `description`, `canonical`, `og_title`, `og_description`, `og_url`, `og_image`) to filter names. |
+
+**Since:** 1.15.2
 
 #### `clanbite_seo_default_image`
 
@@ -2645,6 +2661,8 @@ Filters the picture used in a link preview when the page has none of its own.
 | --- | --- | --- |
 | `$image` | `array{url: string, width: int, height: int, alt: string}\|null` | Picture (null for none). |
 
+**Since:** 1.15.2
+
 #### `clanbite_seo_enabled`
 
 *Filter* · `inc/Front_Seo.php`
@@ -2654,6 +2672,8 @@ Master switch for Clanbite front SEO (titles, robots, OG, JSON-LD).
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$enabled` | `bool` | Default true. |
+
+*Also fired in:* `inc/class-schema.php`
 
 #### `clanbite_seo_group_graph`
 
@@ -2676,6 +2696,8 @@ Filters the `SportsEvent` node of a match (location, teams, status…).
 | --- | --- | --- |
 | `$event` | `array<string, mixed>` | The node. |
 | `$post_id` | `int` | Match post ID. |
+
+**Since:** 1.15.2
 
 #### `clanbite_seo_match_graph`
 
@@ -2716,9 +2738,13 @@ Whether to print Open Graph and Twitter Card meta tags.
 
 Whether to add the `WebSite` and `Organization` nodes to Clanbite's own graph when no SEO plugin supplies them.
 
+When it is off, references to them (`isPartOf`, `publisher`, `seller`…) are removed so nothing points at a node that is not there.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$enabled` | `bool` | Default true. |
+
+**Since:** 1.15.2
 
 #### `clanbite_seo_player_graph`
 
@@ -2751,6 +2777,8 @@ Filters the handle of the site's X (Twitter) account, printed as `twitter:site` 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$handle` | `string` | Default empty (nothing printed). |
+
+**Since:** 1.15.2
 
 #### `clanbite_settings_after_section`
 
@@ -2939,6 +2967,8 @@ Filters the finished link preview tags.
 | `$tags` | `string[]` | One tag per entry (complete `<meta … />` elements). |
 | `$args` | `array<string, mixed>` | The page. |
 
+**Since:** 1.15.2
+
 #### `clanbite_social_tags_args`
 
 *Filter* · `inc/class-social-tags.php`
@@ -2948,6 +2978,8 @@ Filters the values the link preview tags are built from.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$args` | `array<string, mixed>` | The page (see `Social_Tags::html()`). |
+
+**Since:** 1.15.2
 
 #### `clanbite_stat_value`
 
