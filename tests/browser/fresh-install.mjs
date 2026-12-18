@@ -3,9 +3,10 @@
  * A fresh WordPress, a default theme and only the plugin zips: what a person who has just installed Clanbite sees.
  *
  * Run from the Clanbite folder:   node tests/browser/fresh-install.mjs [scenarios]
- *   scenarios   comma list of `looks`, `seo` (default: all)
+ *   scenarios   comma list of `looks`, `seo`, `schema`, `supportdesk`, `supportdesk2`, `supportshop`, `settings` (default: all)
  *   THEME       a WordPress.org theme slug (default `twentytwentyfive`; try `twentytwentyone` for a classic theme)
  *   ADDONS      comma list of add-on folders to install beside Clanbite (default `clanbite-forums,clanbite-social-kit`)
+ *   SEO_PLUGIN  a WordPress.org SEO plugin to install first (`wordpress-seo`, `seo-by-rank-math`, `all-in-one-seo-pack`), to check the schema merges into its graph
  *   PLUGINS_DIR the folder holding every plugin checkout (default: the folder above this plugin)
  *   CHROME_PATH Chrome or Chromium (default: the macOS location)
  *
@@ -61,6 +62,16 @@ const bp = {
 		},
 	],
 };
+if ( process.env.SEO_PLUGIN ) {
+	bp.steps.push( {
+		step: 'installPlugin',
+		pluginData: {
+			resource: 'wordpress.org/plugins',
+			slug: process.env.SEO_PLUGIN,
+		},
+		options: { activate: true },
+	} );
+}
 bp.steps.unshift( {
 	step: 'defineWpConfigConsts',
 	consts: { WP_DEBUG: true, WP_DEBUG_LOG: true, WP_DEBUG_DISPLAY: false },
@@ -308,6 +319,9 @@ async function upload( name ) {
 		'uploaded ' + name + ( /success/i.test( said ) ? '' : ' : ' + said )
 	);
 }
+// An SEO plugin redirects the first admin request to its welcome page: let it spend that on a throwaway request.
+if ( process.env.SEO_PLUGIN )
+	for ( let i = 0; i < 3; i++ ) await go( '/wp-admin/index.php', 4000 );
 await upload( 'clanbite' );
 for ( const name of addons ) await upload( name );
 console.log(
@@ -470,6 +484,1275 @@ await run( 'seo', async () => {
 		console.log(
 			'SEO ' + label + ' ' + JSON.stringify( await seo( root + path ) )
 		);
+	}
+} );
+// Structured data: one graph per page, no duplicated nodes, every reference resolves, and nothing doubled beside an SEO plugin.
+await run( 'schema', async () => {
+	const pages = {
+		home: '/',
+		'forum topic': forum.topic,
+		forum: '/forums/zz-lounge/',
+		'player profile': '/players/zzposter/',
+		team: '/teams/zz-alphas/',
+		group: grp.groupUrl,
+	};
+	if (
+		addons.includes( 'clanbite-shop' ) ||
+		addons.includes( 'clanbite-support-desk' )
+	) {
+		const more = await api( '/wp-json/zz/v1/schemaseed' );
+		await go( '/wp-admin/options-permalink.php', 3000 );
+		await go( '/wp-admin/options-permalink.php', 3000 );
+		Object.assign( more, await api( '/wp-json/zz/v1/schemaseed' ) );
+		console.log( 'schema urls ' + JSON.stringify( more ) );
+		Object.assign( pages, {
+			product: more.product,
+			'product category': more.category,
+			shop: more.shop,
+			cart: more.cart,
+			'help article': more.article,
+			'help category': more.articlecat,
+		} );
+	}
+	const expect = {
+		home: 'WebSite',
+		'forum topic': 'DiscussionForumPosting',
+		forum: 'CollectionPage',
+		'player profile': 'Person',
+		team: 'SportsTeam',
+		product: 'Product',
+		'product category': 'ItemList',
+		shop: 'CollectionPage',
+		'help article': 'TechArticle',
+		'help category': 'CollectionPage',
+	};
+	const seoPlugin = process.env.SEO_PLUGIN || 'none';
+	for ( const [ label, path ] of Object.entries( pages ) ) {
+		if ( ! path ) continue;
+		const got = await fe( async ( u ) => {
+			const html = await (
+				await fetch( u, { credentials: 'omit' } )
+			).text();
+			const d = new DOMParser().parseFromString( html, 'text/html' );
+			const scripts = [
+				...d.querySelectorAll( 'script[type="application/ld+json"]' ),
+			];
+			const nodes = [];
+			let bad = 0;
+			for ( const x of scripts ) {
+				try {
+					const j = JSON.parse( x.textContent );
+					nodes.push(
+						...( Array.isArray( j ) ? j : j[ '@graph' ] || [ j ] )
+					);
+				} catch ( e ) {
+					bad++;
+				}
+			}
+			const ids = {};
+			for ( const n of nodes )
+				if ( n && n[ '@id' ] )
+					ids[ n[ '@id' ] ] = ( ids[ n[ '@id' ] ] || 0 ) + 1;
+			const refs = new Set();
+			const walk = ( v ) => {
+				if ( Array.isArray( v ) ) v.forEach( walk );
+				else if ( v && typeof v === 'object' ) {
+					const keys = Object.keys( v );
+					if ( keys.length === 1 && keys[ 0 ] === '@id' )
+						refs.add( v[ '@id' ] );
+					else keys.forEach( ( k ) => walk( v[ k ] ) );
+				}
+			};
+			walk( nodes );
+			const count = ( sel ) => d.querySelectorAll( sel ).length;
+			return {
+				scripts: scripts.length,
+				bad,
+				types: nodes.flatMap( ( n ) => [ n[ '@type' ] ].flat() ),
+				dupIds: Object.keys( ids ).filter( ( k ) => ids[ k ] > 1 ),
+				unresolved: [ ...refs ].filter( ( r ) => ! ids[ r ] ),
+				ogTitle: count( 'meta[property="og:title"]' ),
+				description: count( 'meta[name="description"]' ),
+				canonical: count( 'link[rel="canonical"]' ),
+				robots: d.querySelector( 'meta[name="robots"]' )?.content || '',
+				nodeIds: nodes.map( ( n ) => [
+					[ n[ '@type' ] ].flat().join( '+' ),
+					n[ '@id' ],
+				] ),
+				ogDesc: count( 'meta[property="og:description"]' ),
+				ogImage: count( 'meta[property="og:image"]' ),
+				twCard: count( 'meta[name="twitter:card"]' ),
+				twTitle: count( 'meta[name="twitter:title"]' ),
+				title: d.title.slice( 0, 90 ),
+				canonicalUrl:
+					d.querySelector( 'link[rel="canonical"]' )?.href || '',
+				ogUrl:
+					d.querySelector( 'meta[property="og:url"]' )?.content || '',
+				ogTitleText: (
+					d.querySelector( 'meta[property="og:title"]' )?.content ||
+					''
+				).slice( 0, 90 ),
+				descText: (
+					d.querySelector( 'meta[name="description"]' )?.content || ''
+				).slice( 0, 70 ),
+				ogDescText: (
+					d.querySelector( 'meta[property="og:description"]' )
+						?.content || ''
+				).slice( 0, 70 ),
+			};
+		}, root + path );
+		console.log(
+			'SCHEMA ' + seoPlugin + ' ' + label + ' ' + JSON.stringify( got )
+		);
+		// Every page that has schema has at least one script, and it parses. The cart is kept out of search results and carries none.
+		result(
+			label + ': has JSON-LD, and it is valid',
+			got.bad === 0 && ( label === 'cart' || got.scripts >= 1 ),
+			JSON.stringify( [ got.scripts, got.bad ] )
+		);
+		if ( expect[ label ] )
+			result(
+				label + ': has ' + expect[ label ],
+				got.types.includes( expect[ label ] ),
+				got.types.join( ',' )
+			);
+		result(
+			label + ': no node appears twice',
+			got.dupIds.length === 0,
+			got.dupIds.join( ' ' )
+		);
+		result(
+			label + ': every reference resolves',
+			got.unresolved.length === 0,
+			got.unresolved.join( ' ' )
+		);
+		if ( seoPlugin === 'none' )
+			result( label + ': one graph', got.scripts <= 1, got.scripts );
+		result(
+			label + ': one og:title and at most one description and canonical',
+			got.ogTitle <= 1 && got.description <= 1 && got.canonical <= 1,
+			JSON.stringify( [ got.ogTitle, got.description, got.canonical ] )
+		);
+		// Without an SEO plugin every shareable page prints the complete preview set, for Facebook and the rest (og:) and for X (twitter:).
+		if (
+			seoPlugin === 'none' &&
+			[
+				'forum topic',
+				'player profile',
+				'team',
+				'group',
+				'product',
+				'help article',
+			].includes( label )
+		)
+			result(
+				label +
+					': link preview tags (og:title, og:description, X card)',
+				got.ogTitle === 1 &&
+					got.ogDesc === 1 &&
+					got.twCard === 1 &&
+					got.twTitle === 1,
+				JSON.stringify( [
+					got.ogTitle,
+					got.ogDesc,
+					got.twCard,
+					got.twTitle,
+				] )
+			);
+		if ( label === 'player profile' )
+			result(
+				label + ': has a picture in its link preview',
+				got.ogImage >= 1,
+				JSON.stringify( [ got.ogImage, got.ogUrl ] )
+			);
+		if ( label === 'cart' )
+			result(
+				'cart: kept out of search results',
+				/noindex/.test( got.robots ),
+				got.robots
+			);
+	}
+} );
+// Support Desk: every screen a customer and staff see, opened as each person, plus a ticket opened, answered and noted through the real forms.
+if ( addons.includes( 'clanbite-support-desk' ) ) {
+	await run( 'supportdesk', async () => {
+		const sd = await api( '/wp-json/zz/v1/sdseed' );
+		await go( '/wp-admin/options-permalink.php', 3000 );
+		await go( '/wp-admin/options-permalink.php', 3000 );
+		Object.assign( sd, await api( '/wp-json/zz/v1/sdseed' ) );
+		console.log( 'sd urls ' + JSON.stringify( sd ).slice( 0, 700 ) );
+		const as = ( path, user ) =>
+			path + ( path.includes( '?' ) ? '&' : '?' ) + 'zz_as=' + user;
+		const BAD =
+			/Fatal error|critical error|Uncaught|Warning:|Notice:|Deprecated:|Undefined (variable|array key|property|index)|Call to undefined|Stack trace/i;
+		// [label, user, path, what the page must say, what it must not say]
+		const screens = [
+			[
+				'customer home',
+				'zzreader',
+				sd.support,
+				/Zz cannot sign in/,
+				null,
+			],
+			[
+				'customer solved ticket',
+				'zzreader',
+				sd.csolved,
+				/Zz second ticket body/,
+				null,
+			],
+			[
+				'customer new ticket',
+				'zzreader',
+				sd.new,
+				/How can we help/,
+				null,
+			],
+			[
+				'customer ticket',
+				'zzreader',
+				sd.cticket,
+				/Zz customer first message[\s\S]*Zz public staff reply[\s\S]*Zz customer follow-up/,
+				/Zz PRIVATE staff note/,
+			],
+			[
+				'customer ticket not found',
+				'zzreader',
+				sd.missing,
+				/./,
+				/Zz PRIVATE/,
+			],
+			[
+				'customer at the staff desk',
+				'zzreader',
+				sd.staff,
+				/./,
+				/Zz PRIVATE|Zz cannot sign in/,
+			],
+			[
+				'staff queue (manager)',
+				'admin',
+				sd.staff,
+				/Zz cannot sign in/,
+				null,
+			],
+			[
+				'staff ticket (manager)',
+				'admin',
+				sd.sticket,
+				/Zz customer first message[\s\S]*Zz PRIVATE staff note/,
+				null,
+			],
+			[ 'staff reports (manager)', 'admin', sd.reports, /./, null ],
+			[ 'staff canned replies', 'admin', sd.canned, /Zz greeting/, null ],
+			[
+				'staff queue (agent)',
+				'zzagent',
+				sd.staff,
+				/Zz cannot sign in/,
+				null,
+			],
+			[
+				'staff ticket (agent)',
+				'zzagent',
+				sd.sticket,
+				/Zz PRIVATE staff note/,
+				null,
+			],
+			[ 'staff reports (agent)', 'zzagent', sd.reports, /./, null ],
+		];
+		for ( const [ label, user, path, want, deny ] of screens ) {
+			await go( as( path, user ), 6500 );
+			const page = await fe( () => ( {
+				text: document.body.innerText.replace( /\s+/g, ' ' ),
+				main: (
+					document.querySelector( 'main' ) || document.body
+				).innerText.replace( /\s+/g, ' ' ),
+				h1: document.querySelectorAll( 'h1' ).length,
+			} ) );
+			const file = 'sd-' + label.replace( /[^a-z]+/gi, '-' );
+			await shot( file );
+			result(
+				label + ': no PHP error on the page',
+				! BAD.test( page.text ),
+				page.text.match( BAD )?.[ 0 ]
+			);
+			result(
+				label + ': shows what it should',
+				want.test( page.main ),
+				page.main.slice( 0, 220 )
+			);
+			if ( deny )
+				result(
+					label + ': hides what it must not show',
+					! deny.test( page.text ),
+					page.text.match( deny )?.[ 0 ]
+				);
+		}
+
+		// A signed-out visitor: the support page and the recovery form load, and no ticket is shown.
+		const guest = await fe( async ( u ) => {
+			const r = await fetch( u, { credentials: 'omit' } );
+			const t = await r.text();
+			return {
+				status: r.status,
+				bad: /Fatal error|critical error|Uncaught|Undefined variable/i.test(
+					t
+				),
+				leaked: /Zz cannot sign in|Zz PRIVATE/.test( t ),
+				noindex: /noindex/.test( t ),
+			};
+		}, root + sd.support );
+		result(
+			'signed-out support page: loads, leaks no ticket, stays out of search results',
+			guest.status === 200 &&
+				! guest.bad &&
+				! guest.leaked &&
+				guest.noindex,
+			JSON.stringify( guest )
+		);
+
+		// Open a ticket through the real form.
+		await go( as( sd.new, 'zzreader' ), 6500 );
+		await fill( '#sd-subject', 'Zz opened in the browser' );
+		await fill( '#sd-field_steps', 'Zz browser step' );
+		await fill( '#sd-body', 'Zz message typed into the form.' );
+		await press( 'Send ticket' );
+		await wait( 9000 );
+		await find();
+		const created = await text( 'main', 500 );
+		result(
+			"a ticket sent through the form appears on the customer's ticket page",
+			/Zz opened in the browser/.test( created ) &&
+				/Zz message typed into the form/.test( created ),
+			created
+		);
+		await shot( 'sd-created' );
+
+		// Reply as the customer.
+		await go( as( sd.cticket, 'zzreader' ), 6500 );
+		await fill( '#sd-body', 'Zz second follow-up from the form.' );
+		await press( 'Send reply' );
+		await wait( 8000 );
+		await find();
+		result(
+			'a reply from the customer shows in the thread',
+			/Zz second follow-up from the form/.test(
+				await text( 'main', 2000 )
+			)
+		);
+
+		// Answer and add a private note as staff; the customer must see the answer and never the note.
+		await go( as( sd.sticket, 'admin' ), 6500 );
+		await fill( '#sd-body', 'Zz staff answer from the form.' );
+		await press( '^Send$', 'main' );
+		await wait( 8000 );
+		await find();
+		await go( as( sd.sticket, 'admin' ), 6500 );
+		await fe( () =>
+			document
+				.querySelector( 'input[name="kind"][value="note"]' )
+				?.click()
+		);
+		await fill( '#sd-body', 'Zz second PRIVATE note from the form.' );
+		await press( '^Send$', 'main' );
+		await wait( 8000 );
+		await find();
+		const staffView = await ( async () => {
+			await go( as( sd.sticket, 'admin' ), 6500 );
+			return text( 'main', 4000 );
+		} )();
+		result(
+			'staff see their answer and their note',
+			/Zz staff answer from the form/.test( staffView ) &&
+				/Zz second PRIVATE note from the form/.test( staffView ),
+			staffView.slice( 0, 300 )
+		);
+		await go( as( sd.cticket, 'zzreader' ), 6500 );
+		const custView = await text( 'main', 4000 );
+		result(
+			'the customer sees the answer and not the private note',
+			/Zz staff answer from the form/.test( custView ) &&
+				! /PRIVATE/.test( custView ),
+			custView.slice( 0, 300 )
+		);
+	} );
+}
+// Support Desk, the rest: a file attached and who may download it, solving, rating and reopening, staff changes, merging, hiding, blocking,
+// the queue's search and bulk actions, canned replies, reports and their export, and a signed-out visitor from first message to recovery.
+if ( addons.includes( 'clanbite-support-desk' ) ) {
+	await run( 'supportdesk2', async () => {
+		const base = await api( '/wp-json/zz/v1/sdseed' );
+		await go( '/wp-admin/options-permalink.php', 3000 );
+		await go( '/wp-admin/options-permalink.php', 3000 );
+		const sd = Object.assign( base, await api( '/wp-json/zz/v1/sdseed' ) );
+		const more = await api( '/wp-json/zz/v1/sd2seed?topic=' + sd.topic );
+		console.log( 'sd2 urls ' + JSON.stringify( more ).slice( 0, 700 ) );
+		await api( '/wp-json/zz/v1/mails?clear=1' );
+		const BAD =
+			/Fatal error|critical error|Uncaught|Warning:|Notice:|Deprecated:|Undefined (variable|array key|property|index)|Call to undefined|Stack trace/i;
+		const as = ( path, user ) =>
+			path + ( path.includes( '?' ) ? '&' : '?' ) + 'zz_as=' + user;
+		const now = () =>
+			fe( () => ( {
+				text: document.body.innerText.replace( /\s+/g, ' ' ),
+				main: (
+					document.querySelector( 'main' ) || document.body
+				).innerText.replace( /\s+/g, ' ' ),
+				notice:
+					document
+						.querySelector( '.clanbite-sd__notice' )
+						?.innerText.replace( /\s+/g, ' ' ) || '',
+				url: location.href,
+			} ) );
+		const visit = async ( path, user, settle = 6500 ) => {
+			await go( as( path, user ), settle );
+			return now();
+		};
+		const clean = ( label, page ) =>
+			result(
+				label + ': no PHP error on the page',
+				! BAD.test( page.text ),
+				page.text.match( BAD )?.[ 0 ]
+			);
+		// Pick an option of a select by its words, as a person would.
+		const choose = ( selector, label ) =>
+			fe(
+				( selector, label ) => {
+					const el = document.querySelector( selector );
+					const o =
+						el &&
+						[ ...el.options ].find( ( x ) =>
+							new RegExp( label, 'i' ).test( x.textContent )
+						);
+					if ( ! o ) return false;
+					el.value = o.value;
+					el.dispatchEvent(
+						new Event( 'change', { bubbles: true } )
+					);
+					return o.textContent.trim();
+				},
+				selector,
+				label
+			);
+		const submit = async ( pattern ) => {
+			const ok = await press( pattern );
+			await wait( 8500 );
+			await find();
+			return ok;
+		};
+		// Sections of a ticket's side panel are collapsed until a person opens them; a button inside one cannot be pressed before.
+		const openAll = () =>
+			fe( () =>
+				document
+					.querySelectorAll( 'details' )
+					.forEach( ( d ) => ( d.open = true ) )
+			);
+		const fetchFile = ( u ) =>
+			fe( async ( u ) => {
+				try {
+					const r = await fetch( u, { credentials: 'include' } );
+					return {
+						status: r.status,
+						type: r.headers.get( 'content-type' ) || '',
+						disp: r.headers.get( 'content-disposition' ) || '',
+						body: ( await r.text() ).slice( 0, 400 ),
+					};
+				} catch ( e ) {
+					return { status: 0, type: '', disp: '', body: String( e ) };
+				}
+			}, u );
+
+		// ---- A customer: a file, its download rules, solve, rate, reopen.
+		fs.writeFileSync( out + 'zz-attachment.txt', 'zz attachment body' );
+		let pg = await visit( more.attach_c, 'zzreader' );
+		await fill( '#sd-body', 'Zz reply with a file.' );
+		await (
+			await f.$( '#sd-files' )
+		).uploadFile( out + 'zz-attachment.txt' );
+		await submit( '^Send reply$' );
+		pg = await now();
+		clean( 'ticket after a reply with a file', pg );
+		result(
+			'a reply with a file shows the reply and the file name',
+			/Zz reply with a file/.test( pg.main ) &&
+				/zz-attachment\.txt/.test( pg.main ),
+			pg.main.slice( 0, 300 )
+		);
+		await shot( 'sd2-attachment' );
+		const link = await fe(
+			() =>
+				[ ...document.querySelectorAll( 'main a' ) ].find( ( a ) =>
+					/zz-attachment\.txt/.test( a.textContent )
+				)?.href || ''
+		);
+		let got = await fetchFile( link );
+		result(
+			'the customer can download their own file, as a download',
+			got.status === 200 &&
+				/zz attachment body/.test( got.body ) &&
+				/attachment/i.test( got.disp ),
+			JSON.stringify( got )
+		);
+		for ( const [ who, label ] of [
+			[ 'zzother', 'another customer' ],
+			[ 'nobody', 'a signed-out visitor' ],
+		] ) {
+			await go( as( '/', who ), 4000 );
+			got = await fetchFile( link );
+			result(
+				label + ' cannot download it',
+				! /zz attachment body/.test( got.body ),
+				JSON.stringify( got )
+			);
+		}
+		await go( as( '/', 'admin' ), 4000 );
+		got = await fetchFile( link );
+		result(
+			'staff can download it',
+			got.status === 200 && /zz attachment body/.test( got.body ),
+			JSON.stringify( got )
+		);
+
+		pg = await visit( more.attach_c, 'zzreader' );
+		await submit( '^Mark as solved$' );
+		pg = await now();
+		clean( 'solved ticket', pg );
+		const rating = await fe(
+			() => !! document.querySelector( 'input[name="rating"]' )
+		);
+		result(
+			'marking a ticket solved asks the customer for a rating',
+			rating,
+			pg.main.slice( 0, 300 )
+		);
+		await fe( () =>
+			document.querySelector( 'input[name="rating"][value="5"]' )?.click()
+		);
+		await fill( '#sd-comment', 'Zz thanks, it is fixed.' );
+		await submit( '^Send rating$' );
+		pg = await now();
+		result(
+			'a rating is thanked',
+			/Thank you for your feedback/.test( pg.notice + pg.main ),
+			pg.notice + ' | ' + pg.main.slice( 0, 200 )
+		);
+		await submit( '^Reopen ticket$' );
+		pg = await now();
+		result(
+			'a solved ticket can be reopened',
+			await fe( () =>
+				[ ...document.querySelectorAll( 'main button' ) ].some( ( b ) =>
+					/Mark as solved/.test( b.innerText )
+				)
+			),
+			pg.main.slice( 0, 200 )
+		);
+
+		// ---- Staff: change details, status, insert a canned reply, merge, hide.
+		pg = await visit( more.actions_s, 'admin' );
+		await choose( '#sd-priority', 'High|Urgent' );
+		await fill( '#sd-tags', 'zz-tag, zz-second' );
+		await choose( '#sd-assignee', 'admin' );
+		await submit( '^Save details$' );
+		pg = await now();
+		clean( 'ticket after saving details', pg );
+		const savedTags = await fe(
+			() => document.querySelector( '#sd-tags' )?.value || ''
+		);
+		result(
+			'saved details keep their tags and priority',
+			/Saved\./.test( pg.notice ) &&
+				/zz-tag/.test( savedTags ) &&
+				/Urgent|High/.test( pg.main ),
+			pg.notice + ' | tags: ' + savedTags
+		);
+		await choose( '#sd-set-status', 'On hold' );
+		await submit( '^Change status$' );
+		pg = await now();
+		result(
+			'a status change shows',
+			/Saved\./.test( pg.notice ) && /On hold/i.test( pg.main ),
+			pg.notice + ' | ' + pg.main.slice( 0, 250 )
+		);
+		await choose( '#sd-canned', 'Zz greeting' );
+		await press( '^Insert$' );
+		await wait( 3500 );
+		const inserted = await fe(
+			() => document.querySelector( '#sd-body' )?.value || ''
+		);
+		result(
+			'inserting a canned reply fills the message',
+			/Hello from Zz support/.test( inserted ),
+			inserted
+		);
+
+		pg = await visit( more.merge_s, 'admin' );
+		await openAll();
+		await fill( '#sd-target', String( more.actions ) );
+		await submit( '^Merge$' );
+		pg = await now();
+		clean( 'merged ticket', pg );
+		result(
+			'merging says so, and the source ticket points to the other',
+			/The tickets were merged/.test( pg.notice + pg.main ) ||
+				/Merged into another ticket/.test( pg.main ),
+			pg.notice + ' | ' + pg.main.slice( 0, 250 )
+		);
+		pg = await visit( more.actions_s, 'admin' );
+		result(
+			'the target ticket now holds the merged message',
+			/Zz body of merge/.test( pg.main ),
+			pg.main.slice( 0, 300 )
+		);
+		await shot( 'sd2-merged' );
+		pg = await visit( more.merge_c, 'zzreader' );
+		clean( 'merged ticket as its customer', pg );
+
+		pg = await visit( more.actions_s, 'admin' );
+		await openAll();
+		const hidden = await choose( '#sd-hide-user', 'zzagent' );
+		if ( hidden ) {
+			await submit( '^Hide this ticket$' );
+			pg = await now();
+			result(
+				'hiding a ticket from an agent says so',
+				/can no longer see this ticket/.test( pg.notice + pg.main ),
+				pg.notice + ' | ' + pg.main.slice( 0, 200 )
+			);
+			pg = await visit( more.actions_s, 'zzagent' );
+			clean( 'a hidden ticket as that agent', pg );
+			result(
+				'the agent can no longer open it',
+				! /Zz staff actions ticket/.test( pg.main ),
+				pg.main.slice( 0, 200 )
+			);
+		} else {
+			result(
+				'the Hide choice lists the agent',
+				false,
+				'no #sd-hide-user option for zzagent'
+			);
+		}
+
+		// ---- Blocking a customer.
+		pg = await visit( more.blocked_s, 'admin' );
+		await submit( 'Block new tickets from this person' );
+		pg = await now();
+		result(
+			'blocking a person is saved',
+			/Saved\./.test( pg.notice ) ||
+				/Allow new tickets from this person/.test( pg.main ),
+			pg.notice + ' | ' + pg.main.slice( -200 )
+		);
+		await go( as( sd.new, 'zzother' ), 6500 );
+		await fill( '#sd-subject', 'Zz should never exist' );
+		await fill( '#sd-field_steps', 'Zz x' );
+		await fill( '#sd-body', 'Zz blocked person tries to write.' );
+		await submit( '^Send ticket$' );
+		pg = await now();
+		clean( 'a blocked person sending a ticket', pg );
+		result(
+			'a blocked person cannot open a ticket',
+			! /Your ticket was sent/.test( pg.notice + pg.main ),
+			pg.notice + ' | ' + pg.main.slice( 0, 200 )
+		);
+		pg = await visit( more.blocked_s, 'admin' );
+		await submit( 'Allow new tickets from this person' );
+		pg = await now();
+		result(
+			'and can be allowed again',
+			/Saved\./.test( pg.notice ) ||
+				/Block new tickets from this person/.test( pg.main ),
+			pg.notice
+		);
+
+		// ---- The queue: search and bulk actions.
+		await go( as( sd.staff, 'admin' ), 6500 );
+		await fill( '#sd-search', 'Zz bulk' );
+		await submit( '^Filter$' );
+		pg = await now();
+		clean( 'a searched queue', pg );
+		result(
+			'searching the queue finds the matching tickets only',
+			/Zz bulk one/.test( pg.main ) &&
+				/Zz bulk two/.test( pg.main ) &&
+				! /Zz cannot sign in/.test( pg.main ),
+			pg.main.slice( 0, 300 )
+		);
+		await fe( () =>
+			document
+				.querySelectorAll( 'input[name="tickets[]"]' )
+				.forEach( ( c ) => c.click() )
+		);
+		await choose( '#sd-bulk', 'Mark solved' );
+		await submit( '^Apply$' );
+		pg = await now();
+		result(
+			'a bulk action says what it did',
+			/selected tickets were updated/.test( pg.notice + pg.main ),
+			pg.notice + ' | ' + pg.main.slice( 0, 200 )
+		);
+		pg = await visit( more.bulk1_c, 'zzreader' );
+		result(
+			'and the tickets changed',
+			/Solved/i.test( pg.main ),
+			pg.main.slice( 0, 200 )
+		);
+
+		// ---- Canned replies: add one and delete it.
+		await go( as( sd.canned, 'admin' ), 6500 );
+		await fill( '#sd-title', 'Zz second reply' );
+		await fill( '#sd-body', 'Zz second canned body.' );
+		await submit( '^Save reply$' );
+		pg = await now();
+		clean( 'canned replies after saving', pg );
+		result(
+			'a new canned reply is saved and listed',
+			/Canned replies saved/.test( pg.notice ) &&
+				/Zz second reply/.test( pg.main ),
+			pg.notice + ' | ' + pg.main.slice( 0, 250 )
+		);
+		await shot( 'sd2-canned' );
+		await fe( () =>
+			[ ...document.querySelectorAll( 'main button' ) ]
+				.find( ( b ) =>
+					/Delete Zz second reply/.test(
+						b.getAttribute( 'aria-label' ) || ''
+					)
+				)
+				?.click()
+		);
+		await wait( 8500 );
+		await find();
+		pg = await now();
+		result(
+			'and can be deleted',
+			! /Zz second reply/.test( pg.main ) &&
+				/Zz greeting/.test( pg.main ),
+			pg.main.slice( 0, 250 )
+		);
+
+		// ---- Reports with data, and the export.
+		pg = await visit( sd.reports, 'admin' );
+		clean( 'reports with data', pg );
+		await shot( 'sd2-reports' );
+		const csv = await fe( async () => {
+			const a = [ ...document.querySelectorAll( 'main a' ) ].find(
+				( x ) => /Download CSV/.test( x.textContent )
+			);
+			if ( ! a ) return null;
+			const r = await fetch( a.href, { credentials: 'include' } );
+			return {
+				status: r.status,
+				type: r.headers.get( 'content-type' ) || '',
+				body: ( await r.text() ).slice( 0, 500 ),
+			};
+		} );
+		result(
+			'the report export is a CSV of the tickets',
+			!! csv &&
+				csv.status === 200 &&
+				/csv/i.test( csv.type ) &&
+				/Ticket/.test( csv.body ) &&
+				/Zz cannot sign in/.test( csv.body ),
+			JSON.stringify( csv )
+		);
+		pg = await visit( sd.reports, 'zzagent' );
+		clean( 'reports as an agent', pg );
+
+		// ---- A signed-out visitor.
+		await go( as( sd.new, 'nobody' ), 6500 );
+		await fill( '#sd-name', 'Zz Guest' );
+		await fill( '#sd-email', 'zzguest@example.invalid' );
+		await fill( '#sd-subject', 'Zz guest ticket' );
+		await fill( '#sd-field_steps', 'Zz guest steps' );
+		await fill( '#sd-body', 'Zz guest message.' );
+		await submit( '^Send ticket$' );
+		pg = await now();
+		clean( 'a guest sending a ticket', pg );
+		result(
+			'a guest is told to check their email',
+			/Check your email/.test( pg.notice + pg.main ),
+			pg.notice + ' | ' + pg.main.slice( 0, 250 )
+		);
+		await shot( 'sd2-guest-sent' );
+		const mails = await api( '/wp-json/zz/v1/mails' );
+		const verifyMail = ( Array.isArray( mails ) ? mails : [] ).find(
+			( m ) =>
+				/zzguest@/.test( JSON.stringify( m.to ) ) &&
+				/sd_verify=/.test( m.message )
+		);
+		const verifyLink =
+			verifyMail?.message.match(
+				/https?:\/\/[^\s"<>]*sd_verify=[A-Za-z0-9_-]+/
+			)?.[ 0 ] || '';
+		result(
+			'an email with a confirmation link was sent to the guest',
+			!! verifyLink,
+			JSON.stringify( mails ).slice( 0, 300 )
+		);
+		if ( verifyLink ) {
+			const rel = verifyLink.startsWith( root )
+				? verifyLink.slice( root.length )
+				: new URL( verifyLink ).pathname.replace(
+						/^\/scope:[^/]+/,
+						''
+					) + new URL( verifyLink ).search;
+			await go( rel, 6500 );
+			pg = await now();
+			clean( 'the confirmation page', pg );
+			result(
+				'the link asks the guest to confirm (opening it changes nothing)',
+				/Confirm and send/.test( pg.main ),
+				pg.main.slice( 0, 200 )
+			);
+			await submit( '^Confirm and send$' );
+			pg = await now();
+			clean( 'a confirmed guest ticket', pg );
+			result(
+				'confirming sends the ticket and shows it to the guest',
+				/Zz guest ticket/.test( pg.main ),
+				pg.notice + ' | ' + pg.main.slice( 0, 250 )
+			);
+			await shot( 'sd2-guest-ticket' );
+		}
+		await api( '/wp-json/zz/v1/mails?clear=1' );
+		await go( as( '/support/?sd=recover', 'nobody' ), 6500 );
+		await fill( '#sd-email', 'zzguest@example.invalid' );
+		await submit( '^Email me my links$' );
+		await api( '/wp-json/zz/v1/runcron' );
+		pg = await now();
+		clean( 'guest recovery', pg );
+		result(
+			'asking for links says so without revealing anything',
+			/emailed links to them|If that address has tickets/.test(
+				pg.notice + pg.main
+			),
+			pg.notice + ' | ' + pg.main.slice( 0, 200 )
+		);
+		const recMails = await api( '/wp-json/zz/v1/mails' );
+		const recLink =
+			( Array.isArray( recMails ) ? recMails : [] )
+				.map(
+					( m ) =>
+						m.message.match(
+							/https?:\/\/[^\s"<>]*sd_key=[A-Za-z0-9_-]+/
+						)?.[ 0 ]
+				)
+				.find( Boolean ) || '';
+		result(
+			"the recovery email carries a link to the guest's ticket",
+			!! recLink,
+			JSON.stringify( recMails ).slice( 0, 300 )
+		);
+		if ( recLink ) {
+			const rel = recLink.startsWith( root )
+				? recLink.slice( root.length )
+				: new URL( recLink ).pathname.replace( /^\/scope:[^/]+/, '' ) +
+					new URL( recLink ).search;
+			await go( rel, 6500 );
+			pg = await now();
+			clean( 'a guest ticket opened from a link', pg );
+			result(
+				"the link opens the guest's ticket",
+				/Zz guest/.test( pg.main ),
+				pg.main.slice( 0, 250 )
+			);
+		}
+		pg = await visit( sd.staff, 'admin' );
+		result(
+			'staff see the guest ticket in their queue',
+			/Zz guest ticket/.test( pg.main ),
+			pg.main.slice( 0, 250 )
+		);
+		pg = await visit( '/support/?sd=new', 'zzreader' );
+		clean( 'choosing a topic', pg );
+		result(
+			'a new ticket without a topic asks for one',
+			/Zz Account help/.test( pg.main ),
+			pg.main.slice( 0, 250 )
+		);
+		pg = await visit( sd.support, 'zzreader' );
+		result(
+			"the customer's own list is not cluttered by other people's tickets",
+			! /Zz other customer ticket/.test( pg.main ),
+			pg.main.slice( 0, 250 )
+		);
+	} );
+}
+// Support Desk with Clanbite Shop: topics that need a purchase, which purchases qualify, the purchase on a ticket and in the staff panel, and
+// the "Get support with this order" link on the Shop's orders screen.
+if (
+	addons.includes( 'clanbite-support-desk' ) &&
+	addons.includes( 'clanbite-shop' )
+) {
+	await run( 'supportshop', async () => {
+		const sd = await api( '/wp-json/zz/v1/sdseed' );
+		await go( '/wp-admin/options-permalink.php', 3000 );
+		await go( '/wp-admin/options-permalink.php', 3000 );
+		const shop = await api( '/wp-json/zz/v1/sdshopseed' );
+		console.log( 'sd shop urls ' + JSON.stringify( shop ).slice( 0, 700 ) );
+		const BAD =
+			/Fatal error|critical error|Uncaught|Warning:|Notice:|Deprecated:|Undefined (variable|array key|property|index)|Call to undefined|Stack trace/i;
+		const as = ( path, user ) =>
+			path + ( path.includes( '?' ) ? '&' : '?' ) + 'zz_as=' + user;
+		const now = () =>
+			fe( () => ( {
+				text: document.body.innerText.replace( /\s+/g, ' ' ),
+				main: (
+					document.querySelector( 'main' ) || document.body
+				).innerText.replace( /\s+/g, ' ' ),
+				notice:
+					document
+						.querySelector( '.clanbite-sd__notice' )
+						?.innerText.replace( /\s+/g, ' ' ) || '',
+				url: location.href,
+			} ) );
+		const visit = async ( path, user, settle = 6500 ) => {
+			await go( as( path, user ), settle );
+			return now();
+		};
+		const clean = ( label, page ) =>
+			result(
+				label + ': no PHP error on the page',
+				! BAD.test( page.text ),
+				page.text.match( BAD )?.[ 0 ]
+			);
+		const choose = ( selector, label ) =>
+			fe(
+				( selector, label ) => {
+					const el = document.querySelector( selector );
+					const o =
+						el &&
+						[ ...el.options ].find( ( x ) =>
+							new RegExp( label, 'i' ).test( x.textContent )
+						);
+					if ( ! o ) return false;
+					el.value = o.value;
+					el.dispatchEvent(
+						new Event( 'change', { bubbles: true } )
+					);
+					return o.textContent.trim();
+				},
+				selector,
+				label
+			);
+		const submit = async ( pattern ) => {
+			const ok = await press( pattern );
+			await wait( 8500 );
+			await find();
+			return ok;
+		};
+		const openAll = () =>
+			fe( () =>
+				document
+					.querySelectorAll( 'details' )
+					.forEach( ( d ) => ( d.open = true ) )
+			);
+		const optionTexts = ( selector ) =>
+			fe(
+				( selector ) =>
+					[
+						...( document.querySelector( selector )?.options ||
+							[] ),
+					].map( ( o ) => o.textContent.trim() ),
+				selector
+			);
+		const fillTicket = async ( subject ) => {
+			await fill( '#sd-subject', subject );
+			await fill( '#sd-field_steps', 'Zz shop steps' );
+			await fill( '#sd-body', 'Zz shop ticket body.' );
+		};
+
+		// ---- Someone with no purchases.
+		let pg = await visit( shop.chooser, 'zzoutsider' );
+		clean( 'topic chooser without purchases', pg );
+		result(
+			'the chooser lists topics and says which ones need a purchase',
+			/Zz Headset support/.test( pg.main ) &&
+				/Zz Account help/.test( pg.main ) &&
+				/Not available on your account/.test( pg.main ),
+			pg.main.slice( 0, 400 )
+		);
+		await shot( 'sd-shop-chooser-outsider' );
+		pg = await visit( shop.prod_form, 'zzoutsider' );
+		clean( 'a purchase-only topic without a purchase', pg );
+		result(
+			'a topic that needs a purchase is closed to someone with none, in words',
+			/qualifying purchase|could not find one/i.test( pg.main ) &&
+				! ( await fe( () => !! document.querySelector( '#sd-body' ) ) ),
+			pg.main.slice( 0, 300 )
+		);
+		pg = await visit( shop.sub_form, 'zzoutsider' );
+		result(
+			'so is a subscription topic',
+			/qualifying purchase|could not find one/i.test( pg.main ) &&
+				! ( await fe( () => !! document.querySelector( '#sd-body' ) ) ),
+			pg.main.slice( 0, 300 )
+		);
+
+		// ---- A customer with purchases.
+		pg = await visit( shop.chooser, 'zzbuyer' );
+		clean( 'topic chooser with purchases', pg );
+		result(
+			'nothing is marked unavailable for someone who qualifies',
+			/Zz Headset support/.test( pg.main ) &&
+				/Zz Members support/.test( pg.main ) &&
+				! /Not available on your account/.test( pg.main ),
+			pg.main.slice( 0, 400 )
+		);
+		for ( const [ label, path ] of [
+			[ 'any purchase', shop.any_form ],
+			[ 'subscription', shop.sub_form ],
+		] ) {
+			pg = await visit( path, 'zzbuyer' );
+			clean( 'a ' + label + ' topic form', pg );
+			result(
+				'a customer who qualifies gets the ' + label + ' form',
+				await fe( () => !! document.querySelector( '#sd-body' ) ),
+				pg.main.slice( 0, 200 )
+			);
+		}
+		pg = await visit( shop.prod_form, 'zzbuyer' );
+		clean( 'a product topic form', pg );
+		const options = await optionTexts( '#sd-purchase' );
+		result(
+			'the purchase list holds the paid order of the product',
+			options.some( ( o ) => /Zz Headset/.test( o ) ),
+			JSON.stringify( options )
+		);
+		result(
+			"and no refunded, unpaid or other person's order",
+			! options.some( ( o ) =>
+				/Zz Refunded Thing|Zz Unpaid Thing|Zz Guest Item/.test( o )
+			),
+			JSON.stringify( options )
+		);
+		await shot( 'sd-shop-form' );
+		await choose( '#sd-purchase', 'Zz Headset' );
+		await fillTicket( 'Zz about my headset' );
+		await submit( '^Send ticket$' );
+		pg = await now();
+		clean( 'a ticket about a purchase', pg );
+		const ticketId = ( pg.url.match( /sd_ticket=(\d+)/ ) || [] )[ 1 ] || '';
+		result(
+			'the ticket is sent and names the purchase',
+			/Zz about my headset/.test( pg.main ) &&
+				/Zz Headset/.test( pg.main ),
+			pg.main.slice( 0, 300 )
+		);
+		await shot( 'sd-shop-ticket' );
+
+		// Someone else's order cannot be attached by changing the form.
+		await go( as( shop.prod_form, 'zzbuyer' ), 6500 );
+		await fe( ( value ) => {
+			const el = document.querySelector( '#sd-purchase' );
+			const o = document.createElement( 'option' );
+			o.value = value;
+			o.textContent = 'forged';
+			el.appendChild( o );
+			el.value = value;
+		}, 'clanbite_shop|' + shop.o_gst );
+		await fillTicket( 'Zz forged purchase' );
+		await submit( '^Send ticket$' );
+		pg = await now();
+		clean( 'a ticket with a forged purchase', pg );
+		result(
+			"another person's order is never attached to the ticket",
+			! /Zz Guest Item/.test( pg.text ),
+			pg.main.slice( 0, 300 )
+		);
+
+		// ---- Staff see what the customer bought.
+		if ( ticketId ) {
+			const staffUrl = sd.staff + '?sd=ticket&sd_ticket=' + ticketId;
+			pg = await visit( staffUrl, 'admin' );
+			clean( 'the staff ticket with a purchase', pg );
+			result(
+				'staff see the purchase the ticket is about',
+				/About:[^]*Zz Headset/.test( pg.main ),
+				pg.main.slice( 0, 400 )
+			);
+			result(
+				"and the customer's paid and subscribed purchases",
+				/Zz Membership/.test( pg.main ),
+				pg.main.slice( 0, 500 )
+			);
+			result(
+				'but not a refunded or unpaid one',
+				! /Zz Refunded Thing|Zz Unpaid Thing/.test( pg.main ),
+				pg.main.slice( 0, 500 )
+			);
+			await shot( 'sd-shop-staff-ticket' );
+			const adminLink = await fe( () =>
+				[ ...document.querySelectorAll( 'main a' ) ].some(
+					( a ) =>
+						/wp-admin/.test( a.href ) &&
+						/Zz Headset|Order|#\d+/.test( a.textContent )
+				)
+			);
+			result( 'a manager can open the order in the Shop', adminLink );
+			pg = await visit( staffUrl, 'zzagent' );
+			clean( 'the staff ticket with a purchase, as an agent', pg );
+			const agentLink = await fe( () =>
+				[ ...document.querySelectorAll( 'main a' ) ].some( ( a ) =>
+					/wp-admin/.test( a.href )
+				)
+			);
+			result(
+				'an agent sees the purchases but gets no link into the Shop admin',
+				/Zz Headset/.test( pg.main ) && ! agentLink,
+				pg.main.slice( 0, 300 )
+			);
+		} else {
+			result( 'the new ticket has an address', false, pg.url );
+		}
+
+		// ---- From the Shop: "Get support with this order".
+		pg = await visit( shop.orders, 'zzbuyer', 8000 );
+		console.log(
+			'orders screen landed on ' +
+				pg.url +
+				' | ' +
+				pg.main.slice( 0, 160 )
+		);
+		for ( const probe of [
+			'/players/settings/',
+			'/players/settings/purchases/',
+			'/players/zzbuyer/',
+		] ) {
+			const here = await visit( probe, 'zzbuyer', 6000 );
+			console.log(
+				'probe ' +
+					probe +
+					' -> ' +
+					here.url +
+					' | ' +
+					here.main.slice( 0, 120 )
+			);
+		}
+		pg = await visit( shop.orders, 'zzbuyer', 8000 );
+		clean( 'the Shop orders screen', pg );
+		await openAll();
+		const supportLink = await fe(
+			() =>
+				[ ...document.querySelectorAll( 'a' ) ].find( ( a ) =>
+					/Get support with this order/.test( a.textContent )
+				)?.href || ''
+		);
+		result(
+			'an order offers a link to get support with it',
+			/sd_purchase=/.test( supportLink ) && /sd=new/.test( supportLink ),
+			supportLink || pg.main.slice( 0, 300 )
+		);
+		if ( supportLink ) {
+			const rel = supportLink.startsWith( root )
+				? supportLink.slice( root.length )
+				: new URL( supportLink ).pathname.replace(
+						/^\/scope:[^/]+/,
+						''
+					) + new URL( supportLink ).search;
+			await go( rel, 6500 );
+			pg = await now();
+			clean( 'the support page opened from an order', pg );
+			result(
+				'the link opens the topic chooser',
+				/Zz Headset support/.test( pg.main ),
+				pg.main.slice( 0, 300 )
+			);
+		}
+		pg = await visit( shop.pre_form, 'zzbuyer' );
+		const chosen = await fe(
+			() => document.querySelector( '#sd-purchase' )?.value || ''
+		);
+		result(
+			'a form opened from an order has that order chosen',
+			chosen === 'clanbite_shop|' + shop.o_head,
+			chosen
+		);
+
+		// ---- The site-wide "customers only" setting.
+		await api( '/wp-json/zz/v1/sdsetting?key=require_purchase&value=1' );
+		pg = await visit( shop.def_form, 'zzoutsider' );
+		clean( 'a default-access topic when purchases are required', pg );
+		await fill( '#sd-subject', 'Zz needs a purchase' );
+		await fill( '#sd-field_steps', 'Zz x' );
+		await fill( '#sd-body', 'Zz without a purchase.' );
+		await submit( '^Send ticket$' );
+		pg = await now();
+		result(
+			'with purchases required, someone with none cannot open a ticket',
+			! /Your ticket was sent/.test( pg.notice + pg.main ),
+			pg.notice + ' | ' + pg.main.slice( 0, 300 )
+		);
+		pg = await visit( shop.def_form, 'zzbuyer' );
+		result(
+			'and someone with a purchase still can',
+			await fe( () => !! document.querySelector( '#sd-body' ) ),
+			pg.main.slice( 0, 200 )
+		);
+		await api( '/wp-json/zz/v1/sdsetting?key=require_purchase&value=0' );
+
+		// ---- A signed-out visitor is told how purchases are checked.
+		pg = await visit( shop.chooser, 'nobody' );
+		clean( 'topic chooser signed out', pg );
+		result(
+			'a signed-out visitor is told purchases are checked by email',
+			/For customers\. We check the purchase made with your email/.test(
+				pg.main
+			),
+			pg.main.slice( 0, 400 )
+		);
+		result(
+			'and is not offered a topic that does not allow guests',
+			! /Zz Headset support|Zz Members support/.test( pg.main ),
+			pg.main.slice( 0, 400 )
+		);
+	} );
+}
+// Screens that are not a post or a page of their own (a member's settings, a team's management) must show Clanbite's screen on every theme, not the
+// theme's post list: a classic theme always has an index.php, which a template lookup can pick by mistake.
+await run( 'settings', async () => {
+	const as = ( path, user ) =>
+		path + ( path.includes( '?' ) ? '&' : '?' ) + 'zz_as=' + user;
+	const look = async ( path, user ) => {
+		await go( as( path, user ), 7000 );
+		return fe( () => ( {
+			url: location.href,
+			main: (
+				document.querySelector( 'main' ) || document.body
+			).innerText.replace( /\s+/g, ' ' ),
+			body: document.body.innerText.replace( /\s+/g, ' ' ),
+		} ) );
+	};
+	for ( const [ label, path, user, want ] of [
+		[
+			"a member's settings",
+			'/players/settings/',
+			'zzposter',
+			/Profile|Account|Privacy|Settings/,
+		],
+		[
+			"a member's account settings",
+			'/players/settings/account/',
+			'zzposter',
+			/Account|Email|Password|Settings/,
+		],
+		[
+			"a team's management screen",
+			'/teams/zz-alphas/manage/',
+			'admin',
+			/Zz Alphas|Team|Roster|Manage|Members/,
+		],
+	] ) {
+		const page = await look( path, user );
+		result(
+			label + ": shows Clanbite's screen, not the theme's post list",
+			! /Hello world!/.test( page.main ) && want.test( page.main ),
+			page.url + ' | ' + page.main.slice( 0, 220 )
+		);
+		await shot( 'settings-' + label.replace( /[^a-z]+/gi, '-' ) );
 	}
 } );
 await run( 'looks', async () => {

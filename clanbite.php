@@ -3,7 +3,7 @@
  * Plugin Name: Clanbite: Gaming Clan & Esports Team Website
  * Plugin URI: https://clanbite.com
  * Description: Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
- * Version: 1.15.1
+ * Version: 1.15.2
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -73,7 +73,7 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.15.1';
+	public const VERSION = '1.15.2';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
@@ -322,6 +322,7 @@ final class Main {
 		Compat\Compat_Monitor::register();
 		Compat\Addon_Manager_Notice::register();
 
+		add_action( 'init', array( Schema::class, 'register' ), 19 );
 		add_action( 'init', array( Front_Seo::class, 'register' ), 20 );
 
 		add_action( 'init', array( $this, 'register_shared_styles' ), 5 );

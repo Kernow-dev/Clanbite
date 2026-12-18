@@ -1525,8 +1525,9 @@ class Teams extends Skeleton {
 				$this->mark_team_route_found();
 
 				// Hierarchy slug must match register_block_template id segment (teams-manage), not team-manage.
-				$templates       = array( 'teams-manage.php', 'index.php' );
-				$located         = locate_template( $templates );
+				$templates = array( 'teams-manage.php', 'index.php' );
+				// Only the theme's own file: a classic theme always has an `index.php`, which would replace Clanbite's screen with the blog's post list.
+				$located         = locate_template( array( 'teams-manage.php' ) );
 				$plugin_template = clanbite()->path . 'templates/teams/teams-manage.php';
 
 				/**

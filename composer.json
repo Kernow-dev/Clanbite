@@ -19,6 +19,7 @@
 			"inc/extensions/teams/functions.php",
 			"inc/groups/functions.php",
 			"inc/class-block-patterns.php",
+			"inc/schema.php",
 			"inc/functions-wordban.php",
 			"inc/functions-block-templates.php",
 			"inc/functions-request-input.php",

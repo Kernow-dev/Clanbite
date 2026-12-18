@@ -1678,14 +1678,15 @@ class Players extends Skeleton {
 			exit;
 		}
 
-		// Create a hierarchy of templates.
+		// The template hierarchy of the route.
 		$templates = array(
 			'player-settings.php',
 			'index.php',
 		);
 
-		// First, search for PHP templates, which block themes can also use.
-		$located = locate_template( $templates );
+		// First, search the theme for its own settings template. Never ask for `index.php` here: a classic theme always has one, so it
+		// would be chosen (the blog's post list) instead of Clanbite's own screen.
+		$located = locate_template( array( 'player-settings.php' ) );
 
 		// Let the block template locator decide whether block templates are supported and this template exists.
 		$resolved = clanbite_locate_block_or_plugin_template(
