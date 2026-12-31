@@ -199,6 +199,13 @@ class Matches extends Skeleton {
 		\Kernowdev\Clanbite\Extensions\Matches\Evidence_Files::register();
 		( new \Kernowdev\Clanbite\Extensions\Matches\Team_Feed_Push( $this ) )->register();
 		add_action( 'clanbite_match_result_recorded', array( \Kernowdev\Clanbite\Extensions\Matches\Match_Events::class, 'record_result' ), 2, 2 );
+		( new \Kernowdev\Clanbite\Extensions\Matches\Team_Records( $this ) )->register();
+		// Competitions and their seasons: which league or cup a match belongs to.
+		\Kernowdev\Clanbite\Extensions\Matches\Competitions::register();
+		// Shirt numbers and positions, and the squad picked for each match.
+		\Kernowdev\Clanbite\Extensions\Matches\Squad::register();
+		\Kernowdev\Clanbite\Extensions\Matches\Match_Squad::register();
+		\Kernowdev\Clanbite\Extensions\Matches\Match_Squad_Rest::register();
 		add_filter( 'clanbite_team_create_form_steps', array( $this, 'register_team_create_matches_step' ), 25 );
 	}
 
@@ -282,7 +289,7 @@ class Matches extends Skeleton {
 	}
 
 	/**
-	 * Register the team profile Matches tab when Teams uses directory URLs.
+	 * Register the team profile Matches tab (`/teams/{slug}/matches/`), in every teams mode.
 	 *
 	 * @return void
 	 */
@@ -291,14 +298,7 @@ class Matches extends Skeleton {
 			return;
 		}
 
-		if ( ! function_exists( 'clanbite_teams_get_team_mode' ) ) {
-			return;
-		}
-
-		if ( 'team_directories' !== clanbite_teams_get_team_mode() ) {
-			return;
-		}
-
+		// The page's address is a rewrite that exists in every teams mode, so the tab is offered in every mode.
 		if ( ! function_exists( 'clanbite_matches_subpage_team_enabled' ) || ! clanbite_matches_subpage_team_enabled() ) {
 			return;
 		}
@@ -611,6 +611,48 @@ class Matches extends Skeleton {
 				'show_in_rest'      => array(
 					'schema' => $status_schema,
 				),
+				'auth_callback'     => array( $this, 'meta_auth_edit_post' ),
+			)
+		);
+
+		// How a match was decided, and the shootout goals when it went to one.
+		register_post_meta(
+			'clanbite_match',
+			'clanbite_match_decided',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => '',
+				'sanitize_callback' => static fn( $value ): string => in_array( (string) $value, array( 'overtime', 'shootout' ), true ) ? (string) $value : '',
+				'show_in_rest'      => true,
+				'auth_callback'     => array( $this, 'meta_auth_edit_post' ),
+			)
+		);
+		foreach ( array( 'clanbite_match_shootout_home', 'clanbite_match_shootout_away' ) as $shootout_key ) {
+			register_post_meta(
+				'clanbite_match',
+				$shootout_key,
+				array(
+					'type'              => 'integer',
+					'single'            => true,
+					'default'           => 0,
+					'sanitize_callback' => static fn( $value ): int => max( 0, min( 99, (int) $value ) ),
+					'show_in_rest'      => true,
+					'auth_callback'     => array( $this, 'meta_auth_edit_post' ),
+				)
+			);
+		}
+
+		// The points of each set, for a sport played as sets: a JSON list of home and away pairs. The match's score is the sets won.
+		register_post_meta(
+			'clanbite_match',
+			'clanbite_match_sets',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => '',
+				'sanitize_callback' => array( $this, 'sanitize_match_sets' ),
+				'show_in_rest'      => true,
 				'auth_callback'     => array( $this, 'meta_auth_edit_post' ),
 			)
 		);
@@ -963,8 +1005,11 @@ class Matches extends Skeleton {
 	public function run_result_checks(): void {
 		$queue              = array_keys( $this->result_queue );
 		$this->result_queue = array();
+		$records            = new \Kernowdev\Clanbite\Extensions\Matches\Team_Records( $this );
 		foreach ( $queue as $post_id ) {
 			$this->record_result_if_finished( (int) $post_id );
+			// A result edited after it was recorded moves one count to another; a match reopened takes its count back.
+			$records->sync( (int) $post_id );
 		}
 	}
 
@@ -1056,6 +1101,42 @@ class Matches extends Skeleton {
 	}
 
 	/**
+	 * Keep only a clean list of set scores: `[[25,20],[22,25]]`, at most nine sets of two whole numbers each.
+	 *
+	 * @since 1.16.0
+	 *
+	 * @param mixed $value Value being saved, a JSON string.
+	 * @return string The same list as JSON, or an empty string when it is not one.
+	 */
+	public function sanitize_match_sets( $value ): string {
+		$list = is_string( $value ) ? json_decode( $value, true ) : null;
+		if ( ! is_array( $list ) || array() === $list || count( $list ) > 9 ) {
+			return '';
+		}
+		$clean = array();
+		foreach ( $list as $set ) {
+			if ( ! is_array( $set ) || 2 !== count( $set ) || ! is_numeric( $set[0] ?? null ) || ! is_numeric( $set[1] ?? null ) ) {
+				return '';
+			}
+			$clean[] = array( max( 0, min( 1000, (int) $set[0] ) ), max( 0, min( 1000, (int) $set[1] ) ) );
+		}
+
+		return (string) wp_json_encode( $clean );
+	}
+
+	/**
+	 * The finished result of a match as it is stored right now.
+	 *
+	 * @since 1.16.0
+	 *
+	 * @param  int $post_id Match post ID.
+	 * @return array<string, int>|null Keys `home_team_id`, `away_team_id`, `home_score`, `away_score`, `winner_team_id`, `loser_team_id`; null while the match is not finished or a score is missing.
+	 */
+	public function current_result( int $post_id ): ?array {
+		return $this->read_finished_result( $post_id );
+	}
+
+	/**
 	 * The finished result as it is stored right now.
 	 *
 	 * @param  int $post_id Match post ID.
@@ -1076,9 +1157,11 @@ class Matches extends Skeleton {
 		$away_score = (int) get_post_meta( $post_id, 'clanbite_match_away_score', true );
 		$winner     = 0;
 		$loser      = 0;
-		if ( $home_score !== $away_score ) {
-			$winner = $home_score > $away_score ? $home_team : $away_team;
-			$loser  = $home_score > $away_score ? $away_team : $home_team;
+		// The higher score, or the winner of the shootout when level (see clanbite_match_winner_side()).
+		$side = clanbite_match_winner_side( $post_id, $home_score, $away_score );
+		if ( '' !== $side ) {
+			$winner = 'home' === $side ? $home_team : $away_team;
+			$loser  = 'home' === $side ? $away_team : $home_team;
 		}
 
 		return array(
@@ -1102,6 +1185,10 @@ class Matches extends Skeleton {
 		$state  = (string) get_post_meta( $post_id, 'clanbite_match_result_recorded', true );
 		if ( null === $result || '1' === $state ) {
 			return false;
+		}
+		// A finished match keeps the sport it was played under, so a later change of the site's sport leaves its result and table points alone.
+		if ( function_exists( 'clanbite_pin_match_sport' ) ) {
+			clanbite_pin_match_sport( $post_id );
 		}
 		// An edit may land between the separate reads: carry on only with a result that reads the same twice. A check that arrived
 		// while the lock was held did nothing, so the newest values are taken here rather than left to it.
@@ -1229,6 +1316,22 @@ class Matches extends Skeleton {
 			$deps,
 			$ver,
 			true
+		);
+		// Whether this match is played as sets, so the sidebar offers the points of each set beside the score.
+		$post_id = isset( $_GET['post'] ) ? absint( wp_unslash( $_GET['post'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Reads which match the editor opened.
+		wp_add_inline_script(
+			'clanbite-match-editor',
+			'window.clanbiteMatchEditor = ' . wp_json_encode(
+				array(
+					'usesSets'   => function_exists( 'clanbite_sport_uses_sets' ) && clanbite_sport_uses_sets( $post_id ),
+					'sport'      => function_exists( 'clanbite_get_active_sport' ) ? (string) clanbite_get_active_sport( $post_id )['label'] : '',
+					'sportFixed' => $post_id > 0 && '' !== (string) get_post_meta( $post_id, 'clanbite_match_sport', true ),
+					// Whether the sport can be played on when level, and settled by a shootout: the sidebar then offers how it was decided.
+					'playsOn'    => function_exists( 'clanbite_get_active_sport' ) && null !== ( clanbite_get_active_sport( $post_id )['overtime'] ?? null ),
+					'shootout'   => function_exists( 'clanbite_get_active_sport' ) && ! empty( clanbite_get_active_sport( $post_id )['shootout'] ),
+				)
+			) . ';',
+			'before'
 		);
 	}
 
@@ -1385,6 +1488,11 @@ class Matches extends Skeleton {
 		if ( ! empty( $meta_query ) ) {
 			$args['meta_query'] = $meta_query;
 		}
+		// Only one competition or season, when the block names one.
+		$competition = \Kernowdev\Clanbite\Extensions\Matches\Competitions::resolve( absint( $attributes['competitionId'] ?? 0 ), ! empty( $attributes['competitionCurrent'] ) );
+		if ( $competition > 0 ) {
+			$args['tax_query'] = \Kernowdev\Clanbite\Extensions\Matches\Competitions::tax_query( $competition ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- One indexed term, with the list's own limit.
+		}
 
 		$q = new \WP_Query( $args );
      // phpcs:enable WordPress.DB.SlowDBQuery
@@ -1515,7 +1623,7 @@ class Matches extends Skeleton {
 		$home_score  = (int) $data['homeScore'];
 		$away_score  = (int) $data['awayScore'];
 		$finished    = in_array( (string) $data['status'], array( self::STATUS_FINISHED, 'completed' ), true );
-		$winner      = $has_score && $finished && $home_score !== $away_score ? ( $home_score > $away_score ? 'home' : 'away' ) : '';
+		$winner      = $has_score && $finished ? clanbite_match_winner_side( $match_id, $home_score, $away_score ) : '';
 		$ext         = isset( $data['awayExternal'] ) && is_array( $data['awayExternal'] ) ? $data['awayExternal'] : array();
 		$logo        = isset( $ext['logoUrl'] ) ? (string) $ext['logoUrl'] : '';
 		$away_link   = isset( $ext['profileUrl'] ) ? (string) $ext['profileUrl'] : '';
@@ -1538,7 +1646,8 @@ class Matches extends Skeleton {
 			return '' !== $url ? '<a href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>' : esc_html( $title );
 		};
 		?>
-		<article class="clanbite-match-card is-<?php echo esc_attr( sanitize_html_class( (string) $data['status'] ) ); ?>">
+		<?php // `data-match-id` lets the card's script follow a live scorer or timeline on the same page. ?>
+		<article class="clanbite-match-card is-<?php echo esc_attr( sanitize_html_class( (string) $data['status'] ) ); ?>" data-match-id="<?php echo esc_attr( (string) $match_id ); ?>">
 		<?php if ( ! ( is_singular( 'clanbite_match' ) && get_queried_object_id() === $match_id ) ) : // The match's own page already has its title. ?>
 			<h3 class="clanbite-match-card__title">
 				<a href="<?php echo esc_url( $data['link'] ); ?>"><?php echo esc_html( $data['title'] ); ?></a>
@@ -1569,6 +1678,10 @@ class Matches extends Skeleton {
 				<?php else : ?>
 					<p class="clanbite-match-card__vs"><?php esc_html_e( 'vs', 'clanbite' ); ?></p>
 				<?php endif; ?>
+					<?php $decided_label = $has_score && $finished ? clanbite_match_decided_label( $match_id ) : ''; ?>
+					<?php if ( '' !== $decided_label ) : ?>
+						<p class="clanbite-match-card__decided"><?php echo esc_html( $decided_label ); ?></p>
+					<?php endif; ?>
 					<p class="clanbite-match-card__when"><?php echo esc_html( $data['scheduledLabel'] ); ?></p>
 				</div>
 				<div class="clanbite-match-card__team clanbite-match-card__away<?php echo 'away' === $winner ? ' is-winner' : ''; ?>">

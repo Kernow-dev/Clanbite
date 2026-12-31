@@ -46,6 +46,7 @@ $results = clanbite_matches_get_results(
 	array(
 		'team_ids'    => $team_ids,
 		'opponent_id' => $opponent,
+		'competition' => \Kernowdev\Clanbite\Extensions\Matches\Competitions::resolve( absint( $attributes['competitionId'] ?? 0 ), ! empty( $attributes['competitionCurrent'] ) ),
 		// The summary counts every meeting, not only the ones listed.
 		'limit'       => ! empty( $attributes['showSummary'] ) ? 500 : $count,
 	)
@@ -190,6 +191,12 @@ $wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-match-resul
 									<span class="clanbite-match-results__score">
 										<?php echo esc_html( $scores && ! empty( $attributes['showScore'] ) ? $result['home_score'] . ' – ' . $result['away_score'] : __( 'vs', 'clanbite' ) ); ?>
 									</span>
+									<?php if ( $scores && ! empty( $attributes['showScore'] ) && 'regulation' !== ( $result['decided'] ?? 'regulation' ) ) : ?>
+										<span class="clanbite-match-results__decided"><?php echo esc_html( clanbite_format_decided( (string) $result['decided'], (int) $result['shootout']['home'], (int) $result['shootout']['away'], (string) ( clanbite_get_active_sport( (int) $result['id'] )['overtime']['label'] ?? '' ) ) ); ?></span>
+									<?php endif; ?>
+									<?php if ( $scores && ! empty( $attributes['showScore'] ) && ! empty( $result['sets'] ) ) : ?>
+										<span class="clanbite-match-results__sets"><?php echo esc_html( clanbite_format_set_scores( $result['sets'] ) ); ?></span>
+									<?php endif; ?>
 								<?php endif; ?>
 							<?php endforeach; ?>
 						</a>

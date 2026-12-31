@@ -12,6 +12,7 @@
 		"viewportWidth": 500
 	},
 	"textdomain": "clanbite",
+	"viewScript": "file:./view.js",
 	"usesContext": ["postId", "postType"],
 	"supports": {
 		"spacing": {

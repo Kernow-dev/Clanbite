@@ -925,3 +925,10 @@ body.toplevel_page_clanbite .components-modal__frame .components-input-control__
 		scroll-behavior: auto !important;
 	}
 }
+
+/* A sport, then its variation: two selects that read as one choice. */
+.clanbite-admin-grouped-select {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+}

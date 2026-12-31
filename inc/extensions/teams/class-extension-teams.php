@@ -1304,27 +1304,25 @@ class Teams extends Skeleton {
 		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Core global index `$_wp_current_template_id`; must match WordPress internals.
 		if ( is_singular( 'clanbite_team' ) ) {
 			$GLOBALS['_wp_current_template_id'] = 'clanbite//single-clanbite_team';
-		} elseif ( $this->is_team_directories_mode() ) {
-			if ( (int) get_query_var( 'clanbite_team_create' ) ) {
-				$GLOBALS['_wp_current_template_id'] = 'clanbite//teams-create';
-			} else {
-				$action = sanitize_key( (string) get_query_var( 'clanbite_team_action' ) );
-				if ( 'manage' === $action ) {
-					$GLOBALS['_wp_current_template_id'] = 'clanbite//teams-manage';
-				} elseif ( 'events' === $action && $this->events_extension_is_active() ) {
-					$events_sub = sanitize_key( (string) get_query_var( 'clanbite_team_events_sub' ) );
-					if ( 'create' === $events_sub ) {
-						$GLOBALS['_wp_current_template_id'] = 'clanbite//teams-events-create';
-					} else {
-						$GLOBALS['_wp_current_template_id'] = ( (int) get_query_var( 'clanbite_team_event_id' ) > 0 )
-							? 'clanbite//teams-events-single'
-							: 'clanbite//teams-events';
-					}
-				} elseif ( 'matches' === $action
-					&& function_exists( 'clanbite_matches' ) && clanbite_matches()
-					&& function_exists( 'clanbite_matches_subpage_team_enabled' ) && clanbite_matches_subpage_team_enabled() ) {
-					$GLOBALS['_wp_current_template_id'] = 'clanbite//teams-matches';
+		} elseif ( (int) get_query_var( 'clanbite_team_create' ) ) {
+			$GLOBALS['_wp_current_template_id'] = 'clanbite//teams-create';
+		} else {
+			$action = sanitize_key( (string) get_query_var( 'clanbite_team_action' ) );
+			if ( 'manage' === $action ) {
+				$GLOBALS['_wp_current_template_id'] = 'clanbite//teams-manage';
+			} elseif ( 'events' === $action && $this->events_extension_is_active() ) {
+				$events_sub = sanitize_key( (string) get_query_var( 'clanbite_team_events_sub' ) );
+				if ( 'create' === $events_sub ) {
+					$GLOBALS['_wp_current_template_id'] = 'clanbite//teams-events-create';
+				} else {
+					$GLOBALS['_wp_current_template_id'] = ( (int) get_query_var( 'clanbite_team_event_id' ) > 0 )
+						? 'clanbite//teams-events-single'
+						: 'clanbite//teams-events';
 				}
+			} elseif ( 'matches' === $action
+				&& function_exists( 'clanbite_matches' ) && clanbite_matches()
+				&& function_exists( 'clanbite_matches_subpage_team_enabled' ) && clanbite_matches_subpage_team_enabled() ) {
+				$GLOBALS['_wp_current_template_id'] = 'clanbite//teams-matches';
 			}
 		}
 		// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
@@ -2736,6 +2734,20 @@ class Teams extends Skeleton {
 				<span class="description" aria-hidden="true"> / </span>
 				<input type="number" min="0" step="1" id="clanbite-manage-team-draws" name="team_draws" class="small-text" aria-label="<?php esc_attr_e( 'Draws', 'clanbite' ); ?>" value="<?php echo esc_attr( (string) ( $team_profile ? $team_profile->get_draws() : 0 ) ); ?>" />
 			</p>
+			<?php if ( function_exists( 'clanbite_matches' ) && clanbite_matches() ) : ?>
+				<p class="clanbite-team-manage-form__record-actions">
+					<button
+						type="button"
+						class="wp-element-button clanbite-button clanbite-button--ghost"
+						data-clanbite-action-url="<?php echo esc_url( rest_url( 'clanbite/v1/teams/' . $team_id . '/recalculate-record' ) ); ?>"
+						data-clanbite-action-method="POST"
+						data-clanbite-action-confirm="<?php esc_attr_e( 'Replace these numbers with the record counted from this team’s finished matches? Numbers you typed in are lost.', 'clanbite' ); ?>"
+						data-clanbite-action-reload="1"
+						data-clanbite-action-success-message="<?php esc_attr_e( 'Record counted from finished matches.', 'clanbite' ); ?>"
+					><?php esc_html_e( 'Recalculate from matches', 'clanbite' ); ?></button>
+					<span class="description"><?php esc_html_e( 'The record follows each finished match by itself. Use this to count the matches played before, or to start again.', 'clanbite' ); ?></span>
+				</p>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -2951,7 +2963,7 @@ class Teams extends Skeleton {
 		);
 		$input   = 'clanbite-team-invite-' . $team_id;
 		?>
-		<div class="clanbite-team-invite" data-wp-context="<?php echo esc_attr( (string) wp_json_encode( $context ) ); ?>">
+		<div class="clanbite-team-invite" data-wp-interactive="clanbite-team-manage-form" data-wp-context="<?php echo esc_attr( (string) wp_json_encode( $context ) ); ?>">
 			<h3 class="clanbite-team-invite__title"><?php esc_html_e( 'Invite players', 'clanbite' ); ?></h3>
 			<label for="<?php echo esc_attr( $input ); ?>"><?php esc_html_e( 'Search by name or username', 'clanbite' ); ?></label>
 			<input
@@ -2959,11 +2971,12 @@ class Teams extends Skeleton {
 				id="<?php echo esc_attr( $input ); ?>"
 				class="clanbite-team-invite__search"
 				autocomplete="off"
+				aria-describedby="<?php echo esc_attr( $input ); ?>-status"
 				data-wp-on--input="actions.onInviteSearch"
 				data-wp-on--keydown="actions.onInviteSearchKeydown"
 			/>
-			<p class="clanbite-team-invite__status" role="status" data-invite-status></p>
-			<ul class="clanbite-team-invite__results clanbite-team-create-form__invite-suggestions" data-invite-results data-wp-on--click="actions.sendInvite"></ul>
+			<p class="clanbite-team-invite__status" id="<?php echo esc_attr( $input ); ?>-status" role="status" data-invite-status></p>
+			<ul class="clanbite-team-invite__results clanbite-team-create-form__invite-suggestions" data-invite-results data-wp-on--click="actions.sendInvite" data-wp-on--keydown="actions.onInviteResultsKeydown"></ul>
 			<div class="clanbite-team-invite__pending" data-invite-pending<?php echo $pending ? '' : ' hidden'; ?>>
 				<h4><?php esc_html_e( 'Waiting for a reply', 'clanbite' ); ?></h4>
 				<ul data-invite-pending-list>
@@ -3494,7 +3507,8 @@ class Teams extends Skeleton {
 					// The site owner chooses the word (Teams → Team address slug).
 					'slug' => \clanbite_teams_get_slug(),
 				),
-				'supports'        => array( 'title', 'editor', 'thumbnail', 'author' ),
+				// `custom-fields` is what puts the team's meta (code, motto, country, record, options) in REST: without it the editor's Team options panel shows and edits values that are never saved.
+				'supports'        => array( 'title', 'editor', 'thumbnail', 'author', 'custom-fields' ),
 				'capability_type' => 'post',
 				'map_meta_cap'    => true,
 			)

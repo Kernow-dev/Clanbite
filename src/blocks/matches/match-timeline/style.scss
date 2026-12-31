@@ -41,6 +41,12 @@
 	}
 }
 
+.clanbite-match-timeline__sets {
+	margin: 0.15rem 0 0;
+	text-align: center;
+	opacity: 0.75;
+}
+
 .clanbite-match-timeline__phase {
 	display: flex;
 	flex-wrap: wrap;
@@ -91,4 +97,12 @@
 .clanbite-match-timeline__log summary {
 	cursor: pointer;
 	font-weight: 600;
+}
+
+.clanbite-match-timeline__clock,
+.clanbite-match-timeline__decided {
+	margin: 0.15rem 0 0;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	opacity: 0.85;
 }

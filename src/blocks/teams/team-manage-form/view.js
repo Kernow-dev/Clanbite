@@ -146,6 +146,36 @@ const { state } = store( 'clanbite-team-manage-form', {
 			if ( event.key === 'Enter' ) {
 				event.preventDefault();
 			}
+			// Arrow down moves into the players found, so the list can be used without a mouse.
+			if ( event.key === 'ArrowDown' ) {
+				const { results } = inviteBox( event.target );
+				const first = results?.querySelector( 'button:not(:disabled)' );
+				if ( first ) {
+					event.preventDefault();
+					first.focus();
+				}
+			}
+		},
+		onInviteResultsKeydown( event ) {
+			const { input, results } = inviteBox( event.target );
+			const buttons = [
+				...( results?.querySelectorAll( 'button:not(:disabled)' ) ??
+					[] ),
+			];
+			const at = buttons.indexOf( event.target.closest( 'button' ) );
+			if ( at < 0 ) {
+				return;
+			}
+			if ( event.key === 'ArrowDown' && at < buttons.length - 1 ) {
+				event.preventDefault();
+				buttons[ at + 1 ].focus();
+			} else if ( event.key === 'ArrowUp' ) {
+				event.preventDefault();
+				( at > 0 ? buttons[ at - 1 ] : input )?.focus();
+			} else if ( event.key === 'Escape' ) {
+				event.preventDefault();
+				input?.focus();
+			}
 		},
 		async sendInvite( event ) {
 			const button = event.target.closest(

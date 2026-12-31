@@ -70,6 +70,41 @@ final class Team_Feed {
 		add_filter( 'clanbite_team_profile_route_current_slug', array( $this, 'current_slug' ), 10, 2 );
 		add_filter( 'document_title_parts', array( $this, 'title' ), 99 );
 		add_action( 'wp', array( $this, 'editor_template_id' ), 99 );
+		add_action( 'template_redirect', array( $this, 'redirect_rss_address' ), 0 );
+	}
+
+	/**
+	 * Send `/teams/{team}/feed/` to the Feed tab.
+	 *
+	 * WordPress answers that address with its own RSS feed of the team's comments, which shows up as a page of code. A person who
+	 * types "feed" after reading about the Feed tab means the tab, whose address is `/teams/{team}/activity/`.
+	 *
+	 * @since 1.16.0
+	 *
+	 * @return void
+	 */
+	public function redirect_rss_address(): void {
+		if ( ! is_feed() || ! is_singular( 'clanbite_team' ) || ! self::tab_enabled() ) {
+			return;
+		}
+
+		/**
+		 * Filters whether a team's `/feed/` address goes to its Feed tab instead of WordPress's RSS feed of the team's comments.
+		 *
+		 * @since 1.16.0
+		 *
+		 * @param bool $redirect Whether to redirect. Default true.
+		 * @param int  $team_id  Team post ID.
+		 */
+		if ( ! (bool) apply_filters( 'clanbite_team_feed_redirect_rss_address', true, (int) get_queried_object_id() ) ) {
+			return;
+		}
+
+		$url = function_exists( 'clanbite_teams_get_team_action_url' ) ? clanbite_teams_get_team_action_url( (int) get_queried_object_id(), self::ACTION ) : '';
+		if ( '' !== $url ) {
+			wp_safe_redirect( $url );
+			exit;
+		}
 	}
 
 	/**
@@ -99,7 +134,7 @@ final class Team_Feed {
 		$settings = get_option( 'clanbite_matches_settings', array() );
 		$on       = ! is_array( $settings ) || ! isset( $settings['subpage_team_feed'] ) || ! empty( $settings['subpage_team_feed'] );
 
-		return $on && function_exists( 'clanbite_teams_get_team_mode' ) && 'team_directories' === clanbite_teams_get_team_mode();
+		return $on;
 	}
 
 	/**

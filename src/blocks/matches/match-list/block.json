@@ -34,6 +34,14 @@
 		"align": true
 	},
 	"attributes": {
+		"competitionId": {
+			"type": "number",
+			"default": 0
+		},
+		"competitionCurrent": {
+			"type": "boolean",
+			"default": false
+		},
 		"teamId": {
 			"type": "number",
 			"default": 0

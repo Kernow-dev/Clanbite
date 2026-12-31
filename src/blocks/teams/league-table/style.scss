@@ -16,18 +16,39 @@
 	text-align: center;
 }
 
+// Many columns: less space around each, and a team's name stays on one line.
+.clanbite-league-table.is-dense {
+
+	:is(th, td) {
+		padding-inline: 0.35em;
+	}
+
+	.clanbite-league-table__team {
+		white-space: nowrap;
+	}
+}
+
 .clanbite-league-table :is(tbody th, .clanbite-league-table__col--name) {
 	text-align: start;
 }
 
-.clanbite-league-table abbr {
+// A theme may style abbreviations (an underline) and every button
+// (a coloured box). The header is plain on any theme, so these name
+// the table and the attribute the theme's own rules use.
+.clanbite-league-table abbr[title] {
 	text-decoration: none;
 }
 
-.clanbite-league-table__sort {
+// Themes style buttons with `button:not(:hover):not(:active)`, which
+// outranks a plain class, so the same pair is named here.
+.clanbite-league-table .clanbite-league-table__sort,
+.clanbite-league-table .clanbite-league-table__sort:not(:hover):not(:active),
+.clanbite-league-table .clanbite-league-table__sort:is(:hover, :active, :focus) {
 	padding: 0;
 	border: 0;
+	border-radius: 0;
 	background: none;
+	box-shadow: none;
 	color: inherit;
 	font: inherit;
 	font-weight: 700;

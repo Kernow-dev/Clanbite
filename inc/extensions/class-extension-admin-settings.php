@@ -339,6 +339,27 @@ abstract class Abstract_Settings {
 				echo '</select>';
 				break;
 
+			case 'grouped_select':
+				printf(
+					'<select name="%1$s[%2$s]">',
+					esc_attr( $this->option_key ),
+					esc_attr( $id )
+				);
+				foreach ( (array) ( $field['groups'] ?? array() ) as $group ) {
+					printf( '<optgroup label="%s">', esc_attr( (string) ( $group['label'] ?? '' ) ) );
+					foreach ( (array) ( $group['options'] ?? array() ) as $option_value => $option_label ) {
+						printf(
+							'<option value="%1$s" %2$s>%3$s</option>',
+							esc_attr( (string) $option_value ),
+							selected( (string) $value, (string) $option_value, false ),
+							esc_html( (string) $option_label )
+						);
+					}
+					echo '</optgroup>';
+				}
+				echo '</select>';
+				break;
+
 			default:
 				printf(
 					'<input type="%1$s" name="%2$s[%3$s]" value="%4$s" class="regular-text" />',
@@ -597,6 +618,26 @@ abstract class Abstract_Settings {
 				);
 			}
 			$row['options'] = $opts;
+		}
+
+		// Two linked choices that save one value: first a group (a sport), then an option in it (its variation).
+		// `groups`: `group slug => array( 'label' => string, 'options' => array( value => label ) )`.
+		if ( 'grouped_select' === $row['type'] && ! empty( $field['groups'] ) && is_array( $field['groups'] ) ) {
+			$row['groups'] = array();
+			foreach ( $field['groups'] as $group_value => $group ) {
+				$options = array();
+				foreach ( (array) ( $group['options'] ?? array() ) as $opt_val => $opt_label ) {
+					$options[] = array(
+						'value' => (string) $opt_val,
+						'label' => (string) $opt_label,
+					);
+				}
+				$row['groups'][] = array(
+					'value'   => (string) $group_value,
+					'label'   => (string) ( $group['label'] ?? $group_value ),
+					'options' => $options,
+				);
+			}
 		}
 
 		if ( 'avatar_shape_radio' === $row['type'] && ! empty( $field['options'] ) && is_array( $field['options'] ) ) {

@@ -366,6 +366,175 @@ function GameFields( { meta, patch } ) {
 	);
 }
 
+/**
+ * The points of each set, for a sport played as sets (volleyball, badminton, tennis). The scores above are then sets won; this is the
+ * detail behind them, such as "25-20, 22-25", stored as a list of home and away pairs.
+ *
+ * @param {Object}                                 props       Component props.
+ * @param {Object}                                 props.meta  Post meta.
+ * @param {( key: string, value: string ) => void} props.patch Saves one meta value.
+ */
+function SetScores( { meta, patch } ) {
+	const stored = meta?.clanbite_match_sets ?? '';
+	const [ text, setText ] = useState( () => {
+		try {
+			return JSON.parse( stored || '[]' )
+				.map( ( set ) => `${ set[ 0 ] }-${ set[ 1 ] }` )
+				.join( ', ' );
+		} catch {
+			return '';
+		}
+	} );
+	// Only for sports played as sets, or a match that already has set scores.
+	if ( ! window.clanbiteMatchEditor?.usesSets && ! stored ) {
+		return null;
+	}
+
+	const change = ( value ) => {
+		setText( value );
+		if ( value.trim() === '' ) {
+			patch( 'clanbite_match_sets', '' );
+			return;
+		}
+		const sets = value.split( ',' ).map( ( part ) => {
+			const found = part
+				.trim()
+				.match( /^(\d{1,4})\s*[-–:]\s*(\d{1,4})$/ );
+			return found
+				? [ Number( found[ 1 ] ), Number( found[ 2 ] ) ]
+				: null;
+		} );
+		// Saved only while every set reads as two numbers, so a half-typed line never overwrites a good list.
+		if ( sets.length <= 9 && sets.every( Boolean ) ) {
+			patch( 'clanbite_match_sets', JSON.stringify( sets ) );
+		}
+	};
+
+	return (
+		<PanelRow>
+			<TextControl
+				label={ __( 'Set scores', 'clanbite' ) }
+				help={ __(
+					'Points of each set, home first, such as 25–20, 22–25. The scores above are the sets won.',
+					'clanbite'
+				) }
+				value={ text }
+				onChange={ change }
+				__next40pxDefaultSize
+				__nextHasNoMarginBottom
+			/>
+		</PanelRow>
+	);
+}
+
+/**
+ * How the match was decided, for a result entered by hand: in regulation, in overtime, or by a shootout (with its goals). The live scorer
+ * fills these in by itself. Offered only for a sport that can be played on when level.
+ *
+ * @param {Object}                                          props       Component props.
+ * @param {Object}                                          props.meta  Post meta.
+ * @param {( key: string, value: string | number ) => void} props.patch Saves one meta value.
+ */
+function DecidedIn( { meta, patch } ) {
+	const config = window.clanbiteMatchEditor ?? {};
+	const decided = meta?.clanbite_match_decided ?? '';
+	if ( ! config.playsOn && ! config.shootout && ! decided ) {
+		return null;
+	}
+	const options = [
+		{ value: '', label: __( 'In regulation time', 'clanbite' ) },
+		{ value: 'overtime', label: __( 'After overtime', 'clanbite' ) },
+		...( config.shootout || decided === 'shootout'
+			? [
+					{
+						value: 'shootout',
+						label: __( 'By a shootout', 'clanbite' ),
+					},
+				]
+			: [] ),
+	];
+	return (
+		<>
+			<PanelRow>
+				<SelectControl
+					label={ __( 'Decided', 'clanbite' ) }
+					value={ decided }
+					options={ options }
+					onChange={ ( v ) => patch( 'clanbite_match_decided', v ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+			</PanelRow>
+			{ decided === 'shootout' ? (
+				<PanelRow>
+					<TextControl
+						label={ __( 'Shootout goals, home', 'clanbite' ) }
+						type="number"
+						value={ meta?.clanbite_match_shootout_home ?? 0 }
+						onFocus={ ( event ) => event.target.select() }
+						onChange={ ( v ) =>
+							patch(
+								'clanbite_match_shootout_home',
+								parseInt( v, 10 ) || 0
+							)
+						}
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					/>
+					<TextControl
+						label={ __( 'away', 'clanbite' ) }
+						type="number"
+						value={ meta?.clanbite_match_shootout_away ?? 0 }
+						onFocus={ ( event ) => event.target.select() }
+						onChange={ ( v ) =>
+							patch(
+								'clanbite_match_shootout_away',
+								parseInt( v, 10 ) || 0
+							)
+						}
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+					/>
+				</PanelRow>
+			) : null }
+		</>
+	);
+}
+
+/**
+ * Which sport the match is played under, and whether it is fixed yet. A match takes the site's sport until it starts, and keeps the sport
+ * it began under after that, so changing the site's sport later never changes a match that has started or finished.
+ */
+function SportNote() {
+	const { sport, sportFixed } = window.clanbiteMatchEditor ?? {};
+	if ( ! sport ) {
+		return null;
+	}
+	return (
+		<PanelRow>
+			<p className="description">
+				{ sportFixed
+					? sprintf(
+							/* translators: %s: sport, such as Rugby union. */
+							__(
+								'Sport: %s (fixed when the match started)',
+								'clanbite'
+							),
+							sport
+						)
+					: sprintf(
+							/* translators: %s: sport, such as Rugby union. */
+							__(
+								'Sport: %s (follows the site’s sport until the match starts)',
+								'clanbite'
+							),
+							sport
+						) }
+			</p>
+		</PanelRow>
+	);
+}
+
 function MatchMetaFields() {
 	const [ meta, setMeta ] = useEntityProp(
 		'postType',
@@ -489,6 +658,9 @@ function MatchMetaFields() {
 					__nextHasNoMarginBottom
 				/>
 			</PanelRow>
+			<SportNote />
+			<SetScores meta={ meta } patch={ patch } />
+			<DecidedIn meta={ meta } patch={ patch } />
 			<GameFields meta={ meta } patch={ patch } />
 			<PanelRow>
 				<TextControl

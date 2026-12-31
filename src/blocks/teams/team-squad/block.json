@@ -1,0 +1,45 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/team-squad",
+	"version": "1.0.0",
+	"title": "Team squad",
+	"category": "clanbite-teams",
+	"icon": "groups",
+	"description": "The team's players with their shirt numbers and positions. Photos are off unless you switch them on.",
+	"keywords": [
+		"roster",
+		"players",
+		"numbers"
+	],
+	"example": {
+		"viewportWidth": 500
+	},
+	"textdomain": "clanbite",
+	"usesContext": [
+		"postId",
+		"postType"
+	],
+	"supports": {
+		"html": false,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"clanbiteTitle": true
+	},
+	"attributes": {
+		"showAvatars": {
+			"type": "boolean",
+			"default": false
+		}
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-tokens"
+	],
+	"render": "file:./render.php"
+}

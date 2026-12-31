@@ -4,6 +4,7 @@
 import { __ } from '@wordpress/i18n';
 import { ServerPreview } from '../../shared/server-preview';
 import { GameControl } from '../../shared/game-control';
+import { CompetitionControl } from '../../shared/competition-control';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { PanelBody, TextControl, SelectControl } from '@wordpress/components';
 
@@ -35,6 +36,15 @@ export default function Edit( { attributes, setAttributes } ) {
 						}
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
+					/>
+					<CompetitionControl
+						label={ __( 'Competition', 'clanbite' ) }
+						help={ __(
+							'Only the matches of one competition or season.',
+							'clanbite'
+						) }
+						attributes={ attributes }
+						setAttributes={ setAttributes }
 					/>
 					<GameControl
 						label={ __( 'Only matches of this game', 'clanbite' ) }

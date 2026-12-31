@@ -294,7 +294,7 @@ final class Result_Disputes {
 	 * @return bool
 	 */
 	public static function locks_detail( int $match_id, string $meta_key, int $user_id ): bool {
-		$locked = array( 'clanbite_match_status', 'clanbite_match_home_score', 'clanbite_match_away_score', 'clanbite_match_home_team_id', 'clanbite_match_away_team_id' );
+		$locked = array( 'clanbite_match_status', 'clanbite_match_home_score', 'clanbite_match_away_score', 'clanbite_match_sets', 'clanbite_match_decided', 'clanbite_match_shootout_home', 'clanbite_match_shootout_away', 'clanbite_match_home_team_id', 'clanbite_match_away_team_id' );
 
 		return in_array( $meta_key, $locked, true ) && self::enabled() && ! user_can( $user_id, 'edit_others_posts' ) && array() !== self::managed_teams( $match_id, $user_id );
 	}

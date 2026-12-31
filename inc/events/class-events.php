@@ -106,7 +106,7 @@ final class Events {
 	}
 
 	/**
-	 * Register the team profile "Events" tab when Teams uses directory URLs (`/teams/{slug}/events/`).
+	 * Register the team profile "Events" tab (`/teams/{slug}/events/`), in every teams mode.
 	 *
 	 * @return void
 	 */
@@ -127,15 +127,14 @@ final class Events {
 			return;
 		}
 
-		if ( 'team_directories' !== clanbite_teams_get_team_mode() ) {
-			return;
-		}
-
+		// The page's address is a rewrite that exists in every teams mode, so the tab is offered in every mode.
 		clanbite_register_team_subpage(
 			'events',
 			array(
-				'label'    => __( 'Events', 'clanbite' ),
-				'position' => 15,
+				'label'      => __( 'Events', 'clanbite' ),
+				'position'   => 15,
+				// The page is public, so signed-out visitors see its tab.
+				'capability' => 'exist',
 			)
 		);
 	}

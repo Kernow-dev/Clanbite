@@ -198,11 +198,16 @@ class Admin extends Abstract_Settings {
 							},
 						),
 						'sport'               => array(
-							'label'       => __( 'Sport or game', 'clanbite' ),
-							'type'        => 'select',
-							'description' => __( 'Sets the live scorer’s buttons and wording, the points in league tables and whether a match may end level. A match can use its own choice. More sports come from add-ons.', 'clanbite' ),
+							'label'       => __( 'Sport', 'clanbite' ),
+							'type'        => 'grouped_select',
+							'description' => __( 'Sets the live scorer’s buttons and wording, the points in league tables and whether a match may end level. Esports and games is the default. Choose a sport, then its variation. Changing it affects matches that have not started: a match that has started or finished keeps the sport it was played under.', 'clanbite' ),
 							'default'     => 'esports',
-							'options'     => function_exists( 'clanbite_get_sports' ) ? array_map( static fn( array $sport ): string => (string) $sport['label'], clanbite_get_sports() ) : array( 'esports' => __( 'Esports and games', 'clanbite' ) ),
+							'groups'      => function_exists( 'clanbite_get_sport_groups' ) ? clanbite_get_sport_groups() : array(
+								'esports' => array(
+									'label'   => __( 'Esports and games', 'clanbite' ),
+									'options' => array( 'esports' => __( 'Esports and games', 'clanbite' ) ),
+								),
+							),
 							'sanitize'    => static fn( $value ): string => function_exists( 'clanbite_get_sports' ) && isset( clanbite_get_sports()[ sanitize_key( (string) $value ) ] ) ? sanitize_key( (string) $value ) : 'esports',
 						),
 						'report_listener'     => array(

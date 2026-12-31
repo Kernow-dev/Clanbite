@@ -93,6 +93,30 @@
 	text-align: center;
 }
 
+// Sports played as sets: sets won is the big number, the set in play
+// is smaller, and the sets already played are listed above.
+.clanbite-match-scorer__sets {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.4rem;
+	margin: 0;
+	opacity: 0.75;
+}
+
+.clanbite-match-scorer__label {
+	font-size: 0.8em;
+	text-align: center;
+	opacity: 0.75;
+}
+
+.clanbite-match-scorer__current {
+	font-size: 1.6em;
+	font-weight: 700;
+	line-height: 1;
+	text-align: center;
+}
+
 .clanbite-match-scorer__big {
 	min-height: 4.5rem;
 }
@@ -127,4 +151,29 @@
 .clanbite-match-scorer:not(.is-phase-paused) .clanbite-match-scorer__resume,
 .clanbite-match-scorer.is-phase-paused .clanbite-match-scorer__pause {
 	display: none;
+}
+
+.clanbite-match-scorer__clock {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+	opacity: 0.85;
+
+	output {
+		font-size: 1.6em;
+		font-weight: 700;
+	}
+}
+
+.clanbite-match-scorer__shootout summary {
+	cursor: pointer;
+}
+
+.clanbite-match-scorer__game {
+	font-size: 1.3em;
+	font-weight: 600;
+	line-height: 1;
+	text-align: center;
 }

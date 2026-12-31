@@ -1,4 +1,5 @@
 import { ServerPreview } from '../../shared/server-preview';
+import { TeamControl, GroupControl } from '../../shared/team-control';
 import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
 import { PanelBody, SelectControl, TextControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -39,37 +40,29 @@ export default function Edit( { attributes, setAttributes } ) {
 						onChange={ ( v ) => setAttributes( { scopeType: v } ) }
 					/>
 					{ scopeType === 'team' && (
-						<TextControl
-							label={ __(
-								'Team ID (0 = URL context)',
+						<TeamControl
+							label={ __( 'Team', 'clanbite' ) }
+							help={ __(
+								'Leave on “The team of this page” to show the team whose page this is, or the only team of the site.',
 								'clanbite'
 							) }
-							type="number"
-							value={ teamId || '' }
-							onChange={ ( v ) =>
-								setAttributes( {
-									teamId: parseInt( v, 10 ) || 0,
-								} )
+							value={ teamId }
+							onChange={ ( id ) =>
+								setAttributes( { teamId: id } )
 							}
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
 						/>
 					) }
 					{ scopeType === 'group' && (
-						<TextControl
-							label={ __(
-								'Group ID (0 = URL context)',
+						<GroupControl
+							label={ __( 'Group', 'clanbite' ) }
+							help={ __(
+								'Leave on “The group of this page” to show the group whose page this is.',
 								'clanbite'
 							) }
-							type="number"
-							value={ groupId || '' }
-							onChange={ ( v ) =>
-								setAttributes( {
-									groupId: parseInt( v, 10 ) || 0,
-								} )
+							value={ groupId }
+							onChange={ ( id ) =>
+								setAttributes( { groupId: id } )
 							}
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
 						/>
 					) }
 					{ scopeType === 'player' && (

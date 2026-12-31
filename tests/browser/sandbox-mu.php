@@ -302,6 +302,10 @@ add_action( 'rest_api_init', function () {
 	// A forum thread with a reply by someone else, for the shared "⋯" menu.
 	register_rest_route( 'zz/v1', '/menuseed', array( 'permission_callback' => $open, 'callback' => function () {
 		wp_set_current_user( 1 );
+		// Needs Forums and Social Kit; a run with other add-ons (or none) has nothing to seed.
+		if ( ! class_exists( '\\Kernowdev\\ClanbiteForums\\Forums\\Data_Access' ) || ! class_exists( '\\Kernowdev\\ClanbiteSocialKit\\Social\\Data_Access' ) ) {
+			return 'skipped: Forums and Social Kit are not installed';
+		}
 		$D = '\\Kernowdev\\ClanbiteForums\\Forums\\Data_Access';
 		$forum = $D::upsert_forum( array( 'title' => 'Zz Lounge', 'slug' => 'zz-lounge', 'visibility' => 'public', 'description' => 'A place to talk about the lounge.' ) );
 		$users = array();
@@ -321,6 +325,9 @@ add_action( 'rest_api_init', function () {
 	// A feed with one post by a member, for the shared menu on posts.
 	register_rest_route( 'zz/v1', '/feedmenuseed', array( 'permission_callback' => $open, 'callback' => function () {
 		wp_set_current_user( 1 );
+		if ( ! class_exists( '\\Kernowdev\\ClanbiteSocialKit\\Social\\Data_Access' ) ) {
+			return 'skipped: Social Kit is not installed';
+		}
 		$poster = username_exists( 'zzposter' ) ?: wp_insert_user( array( 'user_login' => 'zzposter', 'user_pass' => wp_generate_password(), 'user_email' => 'zzposter@example.invalid' ) );
 		foreach ( array( 'zzreader', 'zzreader2' ) as $zz_login ) {
 			username_exists( $zz_login ) ?: wp_insert_user( array( 'user_login' => $zz_login, 'user_pass' => wp_generate_password(), 'user_email' => $zz_login . '@example.invalid' ) );
@@ -377,6 +384,137 @@ add_action( 'rest_api_init', function () {
 		return array( 'product' => zz_path( get_permalink( $product ) ), 'review' => (int) $review );
 	} ) );
 	// Pages that carry structured data: a product with a review, its category, a help article and its category (when those add-ons are on).
+	// Sports: choose a sport for the site, create a live match between the two seeded teams, and a page with a league table.
+	register_rest_route( 'zz/v1', '/sportsseed', array( 'permission_callback' => $open, 'callback' => function ( $r ) {
+		wp_set_current_user( 1 );
+		$sport = sanitize_key( (string) $r['sport'] );
+		$set   = (array) get_option( 'clanbite_matches_settings', array() );
+		if ( '' !== $sport && 'default' !== $sport ) {
+			$set['sport'] = $sport;
+		} else {
+			unset( $set['sport'] );
+		}
+		update_option( 'clanbite_matches_settings', $set );
+		$find = static fn( string $t ): int => (int) ( get_posts( array( 'post_type' => 'clanbite_team', 'title' => $t, 'numberposts' => 1, 'fields' => 'ids' ) )[0] ?? 0 );
+		$a    = $find( 'Zz Alphas' );
+		$b    = $find( 'Zz Bravos' );
+		$m    = wp_insert_post( array( 'post_type' => 'clanbite_match', 'post_status' => 'publish', 'post_title' => 'Zz sport ' . ( $sport ?: 'default' ) ) );
+		foreach ( array( 'home_team_id' => $a, 'away_team_id' => $b, 'status' => 'live', 'visibility' => 'public', 'scheduled_at' => gmdate( 'Y-m-d H:i:s', time() - 600 ) ) as $k => $v ) {
+			update_post_meta( $m, "clanbite_match_$k", $v );
+		}
+		$page = (int) get_option( 'zz_sports_page' );
+		if ( ! $page ) {
+			$page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Zz table', 'post_name' => 'zz-table', 'post_content' => '<!-- wp:clanbite/league-table /-->' ) );
+			update_option( 'zz_sports_page', $page );
+		}
+		return array( 'sport' => clanbite_get_active_sport()['slug'], 'match' => $m, 'url' => zz_path( get_permalink( $m ) ), 'table' => zz_path( get_permalink( $page ) ), 'sports' => count( clanbite_get_sports() ) );
+	} ) );
+	// A competition with two seasons (2025/26 current), one finished match in each, and a page with two tables of it.
+	register_rest_route( 'zz/v1', '/compseed', array( 'permission_callback' => $open, 'callback' => function () {
+		wp_set_current_user( 1 );
+		$tax  = 'clanbite_competition';
+		$mk   = static function ( string $name, int $parent = 0 ) use ( $tax ): int {
+			$r = wp_insert_term( $name, $tax, array( 'parent' => $parent ) );
+			return is_wp_error( $r ) ? (int) $r->get_error_data() : (int) $r['term_id'];
+		};
+		$comp = $mk( 'Zz Premiership' );
+		$old  = $mk( '2024/25', $comp );
+		$new  = $mk( '2025/26', $comp );
+		update_term_meta( $new, 'clanbite_competition_current', true );
+		$find = static fn( string $t ): int => (int) ( get_posts( array( 'post_type' => 'clanbite_team', 'title' => $t, 'numberposts' => 1, 'fields' => 'ids' ) )[0] ?? 0 );
+		$a    = $find( 'Zz Alphas' );
+		$b    = $find( 'Zz Bravos' );
+		$ids  = array();
+		foreach ( array( array( $old, 2, 0 ), array( $new, 3, 1 ) ) as $i => $row ) {
+			$m = wp_insert_post( array( 'post_type' => 'clanbite_match', 'post_status' => 'publish', 'post_title' => 'Zz comp match ' . $i ) );
+			foreach ( array( 'home_team_id' => $a, 'away_team_id' => $b, 'status' => 'finished', 'visibility' => 'public', 'scheduled_at' => gmdate( 'Y-m-d H:i:s', time() - ( 9 - $i ) * DAY_IN_SECONDS ), 'home_score' => $row[1], 'away_score' => $row[2], 'sport' => 'esports' ) as $k => $v ) {
+				update_post_meta( $m, "clanbite_match_$k", $v );
+			}
+			wp_set_object_terms( $m, array( $row[0] ), $tax );
+			$ids[] = $m;
+		}
+		$content = '<!-- wp:clanbite/league-table {"source":"matches","competitionId":' . $comp . '} /--><!-- wp:clanbite/league-table {"source":"matches","competitionId":' . $comp . ',"competitionCurrent":true} /-->';
+		$page    = (int) get_option( 'zz_comp_page' );
+		if ( $page ) {
+			wp_update_post( array( 'ID' => $page, 'post_content' => $content ) );
+		} else {
+			$page = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Zz seasons', 'post_name' => 'zz-seasons', 'post_content' => $content ) );
+			update_option( 'zz_comp_page', $page );
+		}
+		return array( 'page' => zz_path( get_permalink( $page ) ), 'edit' => '/wp-admin/post.php?post=' . $page . '&action=edit', 'term' => '/wp-admin/term.php?taxonomy=' . $tax . '&tag_ID=' . $new . '&post_type=clanbite_match', 'competition' => $comp, 'season' => $new, 'matches' => $ids );
+	} ) );
+	// Full time for a match, through the real event code (the scorer's own Full time button also reloads the page).
+	register_rest_route( 'zz/v1', '/sportsend', array( 'permission_callback' => $open, 'callback' => function ( $r ) {
+		wp_set_current_user( 1 );
+		$m = (int) $r['match'];
+		$res = clanbite_matches_add_event( $m, array( 'type' => 'match_end' ), 'official', 'end' . $m );
+		return array( 'ok' => ! is_wp_error( $res ), 'error' => is_wp_error( $res ) ? $res->get_error_message() : '', 'status' => get_post_meta( $m, 'clanbite_match_status', true ), 'decided' => get_post_meta( $m, 'clanbite_match_decided', true ) );
+	} ) );
+	// The sport the site plays now, and the sport a match is pinned to (empty until it starts).
+	register_rest_route( 'zz/v1', '/sportsget', array( 'permission_callback' => $open, 'callback' => function ( $r ) {
+		wp_set_current_user( 1 );
+		$m = (int) $r['match'];
+		return array( 'site' => clanbite_get_active_sport()['slug'], 'saved' => ( (array) get_option( 'clanbite_matches_settings', array() ) )['sport'] ?? '', 'match' => $m ? (string) get_post_meta( $m, 'clanbite_match_sport', true ) : null, 'sets' => $m ? (string) get_post_meta( $m, 'clanbite_match_sets', true ) : null );
+	} ) );
+	// Play a rugby match through the real event code, so the league table has bonus points to show: Alphas five tries to Bravos' four.
+	register_rest_route( 'zz/v1', '/sportsplay', array( 'permission_callback' => $open, 'callback' => function ( $r ) {
+		wp_set_current_user( 1 );
+		$m = (int) $r['match'];
+		$n = 0;
+		foreach ( array( array( 'try', 'home', 5 ), array( 'conversion', 'home', 5 ), array( 'try', 'away', 4 ), array( 'penalty_goal', 'away', 3 ) ) as $tap ) {
+			for ( $i = 0; $i < $tap[2]; $i++ ) {
+				clanbite_matches_add_event( $m, array( 'type' => $tap[0], 'team' => $tap[1] ), 'official', 'sp' . $m . '_' . ( ++$n ) );
+			}
+		}
+		update_post_meta( $m, 'clanbite_match_status', 'finished' );
+		return array( get_post_meta( $m, 'clanbite_match_home_score', true ), get_post_meta( $m, 'clanbite_match_away_score', true ) );
+	} ) );
+	// First-run feedback: a player with no team to invite, pages with an events calendar (no team set, and one chosen), and an event with a
+	// four-line address, all on the seeded teams.
+	register_rest_route( 'zz/v1', '/firstrunseed', array( 'permission_callback' => $open, 'callback' => function () {
+		wp_set_current_user( 1 );
+		$find = static fn( string $t ): int => (int) ( get_posts( array( 'post_type' => 'clanbite_team', 'title' => $t, 'numberposts' => 1, 'fields' => 'ids' ) )[0] ?? 0 );
+		$a    = $find( 'Zz Alphas' );
+		if ( ! username_exists( 'zzfreeagent' ) ) {
+			wp_insert_user( array( 'user_login' => 'zzfreeagent', 'user_pass' => wp_generate_password(), 'user_email' => 'zzfreeagent@example.invalid' ) );
+		}
+		$page = static function ( string $slug, string $content ): string {
+			$existing = get_page_by_path( $slug );
+			$id       = $existing ? $existing->ID : wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => $slug, 'post_name' => $slug, 'post_content' => $content ) );
+			return zz_path( get_permalink( $id ) );
+		};
+		$event = (int) ( get_posts( array( 'post_type' => 'clanbite_event', 'title' => 'Zz game night', 'numberposts' => 1, 'fields' => 'ids' ) )[0] ?? 0 );
+		if ( $event ) {
+			update_post_meta( $event, 'clanbite_event_address_line1', 'Line one' );
+			update_post_meta( $event, 'clanbite_event_address_line2', 'Line two' );
+			update_post_meta( $event, 'clanbite_event_address_locality', 'Town' );
+			update_post_meta( $event, 'clanbite_event_address_country', 'Country' );
+		}
+		return array(
+			'mode'    => clanbite_teams_get_team_mode(),
+			'team'    => trailingslashit( zz_path( get_permalink( $a ) ) ),
+			'cal'     => $page( 'zz-cal', '<!-- wp:clanbite/event-calendar /-->' ),
+			'calpick' => $page( 'zz-cal-pick', '<!-- wp:clanbite/event-calendar {"teamId":' . $a . '} /-->' ),
+			// Events are not public posts: a team's event has its page under the team's Events tab.
+			'event'   => $event ? trailingslashit( zz_path( get_permalink( $a ) ) ) . 'events/' . $event . '/' : '',
+			'teams'   => count( get_posts( array( 'post_type' => 'clanbite_team', 'numberposts' => 5, 'fields' => 'ids' ) ) ),
+		);
+	} ) );
+	// A match Alphas win 2-1 against Bravos, finished the way the editor does it (the result is recorded as this request ends).
+	register_rest_route( 'zz/v1', '/firstrunfinish', array( 'permission_callback' => $open, 'callback' => function () {
+		wp_set_current_user( 1 );
+		$find = static fn( string $t ): int => (int) ( get_posts( array( 'post_type' => 'clanbite_team', 'title' => $t, 'numberposts' => 1, 'fields' => 'ids' ) )[0] ?? 0 );
+		$m    = wp_insert_post( array( 'post_type' => 'clanbite_match', 'post_status' => 'publish', 'post_title' => 'Zz record' ) );
+		foreach ( array( 'home_team_id' => $find( 'Zz Alphas' ), 'away_team_id' => $find( 'Zz Bravos' ), 'visibility' => 'public', 'scheduled_at' => gmdate( 'Y-m-d H:i:s', time() - 3600 ), 'home_score' => 2, 'away_score' => 1, 'status' => 'finished' ) as $k => $v ) {
+			update_post_meta( $m, "clanbite_match_$k", $v );
+		}
+		return array( 'match' => $m );
+	} ) );
+	register_rest_route( 'zz/v1', '/firstrunrecord', array( 'permission_callback' => $open, 'callback' => function () {
+		$find = static fn( string $t ): int => (int) ( get_posts( array( 'post_type' => 'clanbite_team', 'title' => $t, 'numberposts' => 1, 'fields' => 'ids' ) )[0] ?? 0 );
+		$rec  = static fn( int $id ): string => implode( '-', array( (int) get_post_meta( $id, 'clanbite_team_wins', true ), (int) get_post_meta( $id, 'clanbite_team_losses', true ), (int) get_post_meta( $id, 'clanbite_team_draws', true ) ) );
+		return array( 'alphas' => $rec( $find( 'Zz Alphas' ) ), 'bravos' => $rec( $find( 'Zz Bravos' ) ) );
+	} ) );
 	register_rest_route( 'zz/v1', '/schemaseed', array( 'permission_callback' => $open, 'callback' => function () {
 		wp_set_current_user( 1 );
 		$out = array();
@@ -603,6 +741,9 @@ add_action( 'rest_api_init', function () {
 	// A group with a manager, a member who wrote a post in it, two readers, and a page with the Reports queue block.
 	register_rest_route( 'zz/v1', '/queueseed', array( 'permission_callback' => $open, 'callback' => function () {
 		wp_set_current_user( 1 );
+		if ( ! class_exists( '\\Kernowdev\\ClanbiteSocialKit\\Social\\Data_Access' ) ) {
+			return 'skipped: Social Kit is not installed';
+		}
 		foreach ( array( 'zzposter', 'zzmember', 'zzreader', 'zzreader2' ) as $zz_login ) {
 			username_exists( $zz_login ) ?: wp_insert_user( array( 'user_login' => $zz_login, 'user_pass' => wp_generate_password(), 'user_email' => $zz_login . '@example.invalid' ) );
 		}

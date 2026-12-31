@@ -43,10 +43,12 @@ final class Challenge_Thread_Tab {
 	/**
 	 * Whether team pages have a Messages tab.
 	 *
+	 * Challenges work in every teams mode, so their conversations do too.
+	 *
 	 * @return bool
 	 */
 	public static function tab_enabled(): bool {
-		return function_exists( 'clanbite_teams_get_team_mode' ) && 'team_directories' === clanbite_teams_get_team_mode();
+		return true;
 	}
 
 	/**

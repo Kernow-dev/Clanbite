@@ -59,6 +59,11 @@ if ( $event_id < 1 ) {
 	return;
 }
 
+// `onlyTeams`: for a match, show it only to the players on the two teams, so a match page does not ask every visitor whether they are playing.
+if ( ! empty( $attributes['onlyTeams'] ) && 'match' === $event_type && ! clanbite_matches_user_is_on_a_team_of( $event_id, $viewer_id ) ) {
+	return;
+}
+
 $can_view = Events::viewer_can_see_event( $event_type, $event_id, $viewer_id );
 
 if ( ! $can_view ) {

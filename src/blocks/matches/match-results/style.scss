@@ -56,6 +56,11 @@ a.clanbite-match-results__match {
 	text-align: end;
 }
 
+.clanbite-match-results__sets {
+	font-size: 0.8em;
+	opacity: 0.75;
+}
+
 .clanbite-match-results__score {
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
@@ -137,4 +142,9 @@ a.clanbite-match-results__match {
 
 .clanbite-match-results__more {
 	margin-top: 0.75rem;
+}
+
+.clanbite-match-results__decided {
+	font-size: 0.8em;
+	opacity: 0.75;
 }

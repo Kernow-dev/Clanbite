@@ -164,12 +164,11 @@ ob_start();
 		<?php endif; ?>
 	<?php else : ?>
 		<h2 class="clanbite-event-detail__section-title"><?php esc_html_e( 'Location', 'clanbite' ); ?></h2>
-		<div class="clanbite-event-detail__address">
-			<?php
-			$lines = array_filter( array( $line1, $line2, trim( $locality . ( $region ? ', ' . $region : '' ) . ( $postcode ? ' ' . $postcode : '' ) ), $country ) );
-			echo esc_html( implode( "\n", $lines ) );
-			?>
-		</div>
+		<?php
+		// Real line breaks, not preserved whitespace: the template's own indentation must not move the first line.
+		$lines = array_filter( array( $line1, $line2, trim( $locality . ( $region ? ', ' . $region : '' ) . ( $postcode ? ' ' . $postcode : '' ) ), $country ) );
+		echo '<div class="clanbite-event-detail__address">' . wp_kses( implode( '<br />', array_map( 'esc_html', $lines ) ), array( 'br' => array() ) ) . '</div>';
+		?>
 	<?php endif; ?>
 	<?php
 	$can_manage      = Event_Permissions::user_can_manage_event( $event_id, $viewer_id );

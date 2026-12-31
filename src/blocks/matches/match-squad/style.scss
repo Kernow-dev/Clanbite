@@ -1,0 +1,45 @@
+// The players picked for each team in a match.
+.clanbite-match-squad {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 1.25rem;
+}
+
+.clanbite-match-squad__team {
+	margin: 0 0 0.5rem;
+}
+
+.clanbite-match-squad__group {
+	margin: 0.75rem 0 0.25rem;
+	font-size: 0.85em;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	opacity: 0.75;
+}
+
+.clanbite-match-squad__list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.clanbite-match-squad__player {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	padding: 0.2rem 0;
+	border-bottom: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 15%, transparent));
+}
+
+.clanbite-match-squad__number {
+	min-width: 1.75rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.clanbite-match-squad__position,
+.clanbite-match-squad__private {
+	font-size: 0.85em;
+	opacity: 0.75;
+}

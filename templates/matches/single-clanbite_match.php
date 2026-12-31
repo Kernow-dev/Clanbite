@@ -64,12 +64,16 @@ while ( have_posts() ) {
 				<p class="clanbite-match-score">
 					<?php echo esc_html( (string) $hs . ' – ' . (string) $as ); ?>
 				</p>
+				<?php $decided_label = function_exists( 'clanbite_match_decided_label' ) ? clanbite_match_decided_label( $match_id ) : ''; ?>
+				<?php if ( '' !== $decided_label ) : ?>
+					<p class="clanbite-match-decided"><?php echo esc_html( $decided_label ); ?></p>
+				<?php endif; ?>
 				<?php if ( '' !== $venue ) : ?>
 					<p class="clanbite-match-venue"><?php echo esc_html( $venue ); ?></p>
 				<?php endif; ?>
 			</section>
 			<?php
-			echo do_blocks( '<!-- wp:clanbite/match-scorer /--><!-- wp:clanbite/match-timeline /--><!-- wp:clanbite/match-result /-->' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The blocks escape their own output.
+			echo do_blocks( '<!-- wp:clanbite/event-rsvp {"onlyTeams":true,"showAttendees":false} /--><!-- wp:clanbite/match-squad-editor /--><!-- wp:clanbite/match-squad /--><!-- wp:clanbite/match-scorer /--><!-- wp:clanbite/match-timeline /--><!-- wp:clanbite/match-result /-->' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- The blocks escape their own output.
 			the_content();
 			?>
 		</div>

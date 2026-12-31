@@ -11,6 +11,9 @@ Start from the working example in [`docs/example-addon/`](docs/example-addon/cla
 | Add a switchable feature to Clanbite → Extensions | A class extending `Kernowdev\Clanbite\Extensions\Skeleton`, added on `clanbite_registered_extensions` | `docs/example-addon`, `tests/php/example-addon.php` |
 | Let members report my content | `clanbite_register_report_target()` on `clanbite_register_report_targets` | `tests/php/reports.php` |
 | Pay Points or count towards Awards when something happens | `clanbite_register_reward_event()` on `clanbite_register_reward_events` | `tests/php/rewards.php` |
+| Show or pick a match squad, or add positions to a sport | `Match_Squad::view()` / `save()`; `positions` and `squad` on `clanbite_register_sport()` | `tests/php/match-squads.php` |
+| Limit a league table, results or match list to one competition or season | `Competitions::resolve()` + the `competitionId` block attribute (a taxonomy: competition, then its season terms) | `tests/php/competitions.php` |
+| Add a sport, or change how one is scored and tabled | `clanbite_register_sport()` on `clanbite_register_sports` (replaces a built-in sport of the same slug) | `tests/php/sports.php`, `sport-standings.php`, `match-sets.php` |
 | Show a number (members, matches, posts) anywhere | `clanbite_register_stat()` on `clanbite_register_stats` | `tests/php/stats.php` (reads and draws every registered number) |
 | Show a list of players, teams or groups | `clanbite_register_list_source()` on `clanbite_register_list_sources` | `tests/php/lists-and-birthdays.php` |
 | Add a settings page for players, teams or groups | `clanbite_register_settings_section()` on `clanbite_register_settings_sections` | `tests/php/settings-screens.php` |

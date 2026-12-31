@@ -385,6 +385,23 @@ $ok( 'an appeal is the site owner\'s to decide, so a referee no longer sees it',
 $call( $owner, $desk, 'decision', $verdict );
 $ok( 'a settled match leaves the desk', ! in_array( $desk, $ids( $owner ), true ) );
 
+// A sport played as sets: teams report sets won, and the whole flow works as it does for any sport. (The referee desk reads these same
+// reports and decisions.)
+update_option( 'clanbite_matches_settings', array( 'sport' => 'volleyball' ) );
+$set_match = $match();
+$call( $alice, $set_match, 'report', $score( 3, 1 ) );
+$ok( 'a volleyball result is reported as sets won, 3 sets to 1, and the other team reporting the same agrees', D::STATE_AWAITING === D::state( $set_match ) && 200 === $call( $bob, $set_match, 'report', $score( 3, 1 ) )->get_status() );
+$ok( 'and when both teams agree it is the result: finished 3-1', 'finished' === get_post_meta( $set_match, 'clanbite_match_status', true ) && '3' === (string) get_post_meta( $set_match, 'clanbite_match_home_score', true ) && '1' === (string) get_post_meta( $set_match, 'clanbite_match_away_score', true ), get_post_meta( $set_match, 'clanbite_match_status', true ) );
+$ok( 'the match is pinned to volleyball when the result is recorded, so a later change of sport cannot change how it reads', 'volleyball' === get_post_meta( $set_match, 'clanbite_match_sport', true ) );
+$ok( 'a team manager cannot rewrite the set scores of a match whose result is confirmed', D::locks_detail( $set_match, 'clanbite_match_sets', $alice ) && D::locks_detail( $set_match, 'clanbite_match_home_score', $alice ) );
+$set_dispute = $match();
+$call( $alice, $set_dispute, 'report', $score( 3, 0 ) );
+$call( $bob, $set_dispute, 'report', $score( 2, 3 ) );
+$ok( 'different set scores make a dispute like any other', D::STATE_DISPUTED === D::state( $set_dispute ) && 'scheduled' === get_post_meta( $set_dispute, 'clanbite_match_status', true ) );
+$set_verdict = array( 'home' => 3, 'away' => 2, 'reason' => 'The video shows five sets, the last won 15 to 13.', 'finding' => 'none', 'fault_team' => 0, 'ban_days' => 0 );
+$ok( 'a neutral referee decides it as sets won: 3-2', 200 === $call( $ref, $set_dispute, 'decision', $set_verdict )->get_status() && D::STATE_DECIDED === D::state( $set_dispute ) );
+update_option( 'clanbite_matches_settings', array() );
+
 // Off by default.
 remove_filter( 'clanbite_matches_result_confirmation_enabled', '__return_true' );
 $off = $match();
