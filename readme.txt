@@ -1,31 +1,42 @@
-=== Clanbite: Gaming Clan & Esports Team Website ===
+=== Clanbite: Teams, Matches & Leagues for Clubs, Esports and Communities ===
 Contributors: kernowdev
-Tags: community, esports, gaming, teams, clan
+Tags: teams, sports, events, esports, community
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.15.2
+Stable tag: 1.16.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
+Run a club, team or league on WordPress: player profiles, team pages, matches, scores, league tables and events. For sports, esports and any group.
 
 == Description ==
 
-Clanbite is for running a gaming clan or esports team from your own WordPress site. Each player gets a profile and each team gets a page with its roster and record. Matches, results and events go on a calendar everyone can see.
+Clanbite is for running a club, a team or a league from your own WordPress site. Each member gets a profile and each team gets a page with its roster and record. Matches, results and events go on a calendar everyone can see, and a league table works itself out.
 
-It sits alongside Discord rather than replacing it. Chat stays there. Rosters, match history and results live here, where they stay put and anyone can find them.
+It is built for **sports clubs, school and university societies, esports teams, gaming clans and youth leagues**, and any group with teams, fixtures and meetings. You do not need to be a gamer: choose rugby, football, netball, volleyball and more as your sport, or keep the default for video games.
+
+It sits alongside the chat tool you already use, such as WhatsApp or Discord, rather than replacing it. Chat stays there. Rosters, fixtures, results and match history live here, where they stay put and anyone can find them.
 
 The plugin is free, including live scoring, referees for disputed results and challenges between sites. Forums, points, ranks, a shop and a support desk are optional add-ons, sold separately at [clanbite.com](https://clanbite.com/shop/).
 
 [Website](https://clanbite.com) | [Developer docs](https://developer.clanbite.com) | [GitHub](https://github.com/Kernow-dev/Clanbite) | [Report a bug](https://github.com/Kernow-dev/Clanbite/issues)
 
+= Get going in minutes =
+
+Switch on Teams, Matches and Events under **Clanbite → Extensions**, choose **Single team**, **Multiple teams** or **Team directories** under Settings → Teams, then add a team, a match and a meeting. A checklist on your Dashboard walks you through it.
+
+= Sports, leagues and seasons =
+
+* Pick your sport under **Clanbite → Settings → Matches**: football (soccer, futsal, American, Canadian, Australian rules, Gaelic), rugby, basketball, hockey, handball, netball, baseball, volleyball, tennis, padel and more than a dozen others. **Esports and games stay the default.**
+* Each sport has its own scoring buttons, wording, league points and bonus points, with overtime, shootouts and a match clock where the sport needs them
+* Leagues, cups and **seasons**, with a table that follows the current season
+* **Squads** with shirt numbers and positions, private until the captain publishes them
+
 = Player profiles =
 
 * A public profile for every player, plus a player directory
-* Avatars and cover images that players can drag and zoom into position
-* Circle, square or hexagon avatars
-* An online dot or ring on avatars, which each player can hide
+* Avatars and covers that players can drag and zoom into position, in circle, square or hexagon shapes, with an online dot each player can hide
 * Tagline, bio, location, birthday, website and social links
 * Profile settings that players manage from the front of your site
 
@@ -47,14 +58,12 @@ The plugin is free, including live scoring, referees for disputed results and ch
 
 = Match results, live scoring and disputes =
 
-* Both teams confirm a result before it counts (optional), with a time limit, and a referee can settle a dispute
-* A tamper-evident history of every report, confirmation and decision
+* Both teams confirm a result before it counts (optional), with a time limit, and a referee can settle a dispute, with a tamper-evident history of every step
 * A live scorer for team admins and referees, and a public match timeline that updates as it happens
-* **Report webhook** (off until you turn it on): a game server or Discord bot can send scores and events to your site, signed and checked, and anything that doesn't match a real match or player is ignored
-* Team managers can add their own reporting servers, and teams can push their feed to other sites as it changes (both off until you allow them)
+* **Report webhook** (off until you turn it on): a game server or Discord bot can send signed scores and events, and anything that doesn't match a real match or player is ignored
+* Team managers can add their own reporting servers, and teams can push their feed to other sites (both off until you allow them)
 * A referee desk lists results waiting for a decision, and teams can add pictures as private evidence
-* Team captains talk to the captains of teams they play, on this site or another, to agree who hosts and when, with a block button for spam
-* Developers can add support for any game with an adapter
+* Captains of opposing teams can message each other about a match, with a block button for spam
 
 = Team feeds =
 
@@ -63,18 +72,11 @@ The plugin is free, including live scoring, referees for disputed results and ch
 
 = Team challenges between websites =
 
-Two Clanbite sites can send each other challenges and share matches, once both site owners turn this on.
-
-1. A rival visits your team page, clicks **Challenge**, and enters the address of their Clanbite site.
-2. Clanbite looks up their team and pulls in its public details.
-3. Your team admins get a notification and can accept or decline.
-4. Accept, and the match is created on your site **and sent to theirs**, so both communities have it listed.
-
-Matches sent between sites are signed with Ed25519 keys that each site creates for itself, so there are no API keys or shared passwords to swap.
+Two Clanbite sites can send each other challenges and share matches, once both site owners turn this on. A rival clicks **Challenge** on your team page and enters the address of their Clanbite site; your team admins get a notification and can accept or decline; if they accept, the match is created on your site **and sent to theirs**. Matches are signed with Ed25519 keys that each site creates for itself, so there are no API keys or shared passwords to swap.
 
 Opponents who don't use Clanbite can still challenge you by filling in their team's details, and each team chooses whether it accepts challenges.
 
-*Connections between sites are off by default: turn on **Connect with other Clanbite sites** under Clanbite → Settings → General. Two-way match listings need that, plus the Teams and Matches extensions, HTTPS and the PHP sodium extension, on both sites.*
+*Off by default: turn on **Connect with other Clanbite sites** under Clanbite → Settings → General. Two-way match listings need the Teams and Matches extensions, HTTPS and the PHP sodium extension on both sites.*
 
 = Notifications =
 
@@ -85,33 +87,24 @@ Opponents who don't use Clanbite can still challenge you by filling in their tea
 
 = Blocks and templates =
 
-Clanbite comes with more than 50 blocks for players, teams, matches, events and navigation. Build your pages with them, and edit the included templates in the Site Editor on block themes. Classic theme templates are included too.
-
-There's also a **Visibility container** block that shows content to guests, signed-in members or particular roles.
-
-= Choose your features =
-
-Players is always on. Turn on Teams, Matches, Events and Notifications under **Clanbite → Extensions** when you need them.
+More than 50 blocks for players, teams, matches, events and navigation, with templates you can edit in the Site Editor (classic theme templates are included too), and a **Visibility container** block that shows content to guests, signed-in members or particular roles.
 
 = Official add-ons =
 
-These are separate plugins, available from [clanbite.com](https://clanbite.com/shop/). They are not part of this download, and Clanbite does not install or update them: their installation and updates are handled by the free Clanbite Add-on Manager, which you can also [get from clanbite.com](https://clanbite.com/add-on-manager/). Some add-ons may need a paid licence.
+Separate plugins from [clanbite.com](https://clanbite.com/shop/), not part of this download. Clanbite does not install or update them: the free Clanbite Add-on Manager, which you can [get from clanbite.com](https://clanbite.com/add-on-manager/), does that. Some need a paid licence.
 
-* **Social Kit:** activity feeds, friends, groups, reactions, @mentions, polls and webhooks for Discord, Slack and other services
-* **Forums:** discussions, topic following and moderation tools
-* **Points:** your own XP or reputation points with earning rules and limits
-* **Ranks:** rank ladders, team ranks and progress rings on avatars
+* **Social Kit:** activity feeds, friends, groups, reactions, @mentions, polls and webhooks for Discord, Slack and more
+* **Forums:** discussions, topic following and moderation
+* **Points** and **Ranks:** XP, rank ladders and progress rings on avatars
 * **Shop:** merchandise, downloads, licence keys and subscriptions
-* **Support Desk:** private support tickets and help articles
+* **Support Desk:** private tickets and help articles
 
 = For developers =
 
-You can build your own extensions that sit alongside the official ones, hook into documented actions and filters, use the REST API, register your own blocks, profile tabs and notification actions, and style it to match your theme.
+Build your own extensions, hook into documented actions and filters, use the REST API, and register blocks, profile tabs and notification actions.
 
 * [Developer documentation](https://developer.clanbite.com)
-* [Developer guide (README)](https://github.com/Kernow-dev/Clanbite/blob/main/README.md)
 * [Hook reference](https://github.com/Kernow-dev/Clanbite/blob/main/HOOKS.md)
-* [Design system](https://github.com/Kernow-dev/Clanbite/blob/main/DESIGN-SYSTEM.md)
 * [Source code on GitHub](https://github.com/Kernow-dev/Clanbite)
 
 == External services ==
@@ -201,7 +194,15 @@ Probably, for chat. Clanbite keeps your rosters, results, match history and cale
 
 = Is Clanbite only for gaming? =
 
-No. It’s made for gaming clans and esports teams, but sports clubs and other team-based groups can use it too.
+No. It started with gaming clans and esports teams, and they are still well covered, but it works just as well for sports clubs, school and university societies, youth leagues and any group with teams, fixtures and meetings. Choose your sport under Clanbite → Settings → Matches, from football and rugby to netball, volleyball and padel.
+
+= Can I run a league with a table and seasons? =
+
+Yes. Give a league or cup its seasons under Matches → Competitions, and the league table counts the results by itself, with the sport's own points and bonus points. A table can follow the current season so you do not have to edit it each year.
+
+= I only have one team. Can I use it? =
+
+Yes. Set Teams to **Single team** under Clanbite → Settings → Teams. Matches, events and the team feed work the same way.
 
 = How do challenges between two websites work? =
 
@@ -253,6 +254,45 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 4. The Extensions settings screen: switch on only the features your community needs.
 
 == Changelog ==
+
+= 1.16.0 - 2026-12-31 =
+
+**Sports**
+* Clanbite now includes the major sports out of the box. Choose one under Clanbite → Settings → Matches → Sport or game; **Esports and games stays the default**, so nothing changes for a site that never touches it. New: **Football** with every code (association football or soccer, futsal, American, Canadian, Australian rules, Gaelic football and hurling), rugby union, rugby sevens, rugby league, basketball (5v5 and 3x3), ice hockey, field hockey, handball, water polo, netball, lacrosse, baseball, softball, ultimate and floorball, and, played as sets, volleyball, beach volleyball, badminton, table tennis, squash, pickleball, tennis and padel. Each brings its own scorer buttons and points, wording for halves, quarters or sets, the right league points and a short rules summary.
+* **Bonus points and tiebreakers in league tables.** A rugby table now gives the try bonus (four tries) and the losing bonus (lost by seven or fewer). Tables can also show points for, against and difference, and sports use goal or points difference to separate teams level on points. These tables are built from finished matches.
+* **Sports played as sets.** The live scorer counts points within a set, closes the set by the sport's rules (win by two, a cap, a shorter deciding set) and the match when it is won. A match's score is sets won, so results, disputes and tables work as for any sport, and the points of each set show in the scorer, the timeline and the results list. The match editor has a field for them.
+* **Choose a sport, then its variation:** Football, then Soccer, American, Canadian, Australian rules or Gaelic; Rugby, then Union, Sevens or League; Volleyball, then Indoor or Beach; Hockey, then Field or Ice; Basketball, then 5v5 or 3x3. Sports with one version just show the sport. Basketball 3x3 is new.
+* **Changing sport later is safe.** A match is fixed to the sport it was played under from its first event, so choosing another sport never changes a match in progress or a finished one, and league tables score each match by its own sport. Matches still to be played follow the site's sport. On upgrade, matches that already started keep the sport the site plays now.
+* The league table block has four new column settings (points for, against, difference, bonus) that follow the chosen sport unless you say otherwise.
+* Developers: `clanbite_register_sport()` profiles take `group`, `family`, `family_label`, `variation`, `scoring`, and `standings` `bonus`, `points_by_score`, `tiebreakers` and `columns`. A built-in sport can be replaced by registering the same slug. New filter `clanbite_matches_standings_use_matches`, a `grouped_select` admin field type, and `clanbite_builtin_sports()`, `clanbite_get_sport_groups()`, `clanbite_pin_match_sport()`, `clanbite_sport_uses_sets()`, `clanbite_match_set_scores()` and `clanbite_format_set_scores()`.
+
+**Seasons and squads**
+* **Competitions and seasons.** Give a league or cup, and each of its seasons, under Matches → Competitions; put a match in one in the match editor. A league table, a results list or a match list can be limited to a competition or a season, or to a competition's **current season** (mark one season current, and a table follows it without being edited each year). Only names are public.
+* **Squads.** Give each player a shirt number and, if you like, a position (rugby, football, basketball, volleyball, hockey, handball, netball, baseball and American football have their positions) in the **Squad** section of the team settings. On a match page, the team's managers pick the starters and substitutes, see who said they are available, and publish the squad. **A squad is private until it is published**, then shows to anyone who can see the match; picked players are told. There is a **Team squad** block too. Names and numbers only, no photos unless you ask.
+* **Overtime and shootouts.** Sports that can be played on when level have a button for it, and a penalty shootout tally. A match decided that way is recorded as such: the winner of a shootout wins the match, the card says "2–1 on penalties", and ice hockey's table gives 3 points for a win in regulation, 2 for an overtime or shootout win and 1 for losing in either.
+* **A match clock** for sports with timed periods, ticking up on the scorer and the match page.
+* **Tennis and padel by the point:** 15, 30, 40, deuce and advantage (a golden point for padel), a tiebreak at six games all.
+* Tables can use **head-to-head** to separate teams level on points, as a mini league among them.
+
+**Fixed after first-run feedback**
+* **Matches, Events and Feed are in the team menu on every site**, not only when teams have their own directory. Before, a site in the default single-team mode saw only Home, Players and Settings and had to type the address of the others.
+* **A team's wins, losses and draws now follow its matches.** When a published match is finished its result is added to the teams on your site that played it (a loss to an opponent from another site counts too). A corrected score moves the count from one column to another, and a match that is reopened, trashed or deleted takes its count back. Numbers you typed in by hand are kept and adjusted from there. Matches finished before this update are not counted: use **Recalculate from matches** in the team settings to count them (it replaces the numbers on the team). Developers can switch it off with `clanbite_match_updates_team_record`.
+* **Team code, motto and country typed in wp-admin are saved.** The Team options panel in the team editor showed the fields but the team's details were never sent to the server; the same fix saves the team's record and options there.
+* **Searching for a player to invite works** on the team settings page.
+* **The Event calendar and Event list blocks find their team.** On a team page, on a team's Events tab, or on a site with only one team they need no setting; otherwise the block has a team or group picker (search by name) instead of a number. A page with no team no longer shows "No team context for events." to visitors, and editors are told to choose a team.
+* **The challenge Messages section is in the team settings in every teams mode**, not only for team directories.
+* **Searching for players to invite** can be used with the arrow keys, and the search box is tied to its status message for screen readers.
+* **A getting started checklist** on the Dashboard and the Clanbite screens (choose how teams work, add a team, add a match, plan an event) until you hide it, and plainer wording for the three team modes.
+* **League tables read up to 2,500 finished matches** (was 500, which dropped the oldest results from a very large league and showed wrong totals). Change it with `clanbite_standings_matches_limit`.
+* `/teams/{team}/feed/` (WordPress's own RSS address, which showed as a page of code) now opens the team's Feed tab.
+* The first line of an event's address is no longer indented.
+* Developers: filters `clanbite_events_block_team_id`, `clanbite_match_updates_team_record`, `clanbite_team_feed_redirect_rss_address`, `clanbite_standings_matches_limit` and `clanbite_getting_started_steps`, the action `clanbite_team_record_updated`, `POST clanbite/v1/teams/{id}/recalculate-record`, and `clanbite_events_resolve_team_id()`.
+
+**Smaller**
+* The match card's score now follows the live scorer without a reload, and the match editor shows which sport a match is played under and whether it is fixed yet.
+* League tables without a win rate for sports whose tables show points for and against; headings stay plain on any theme.
+* A mirrored match created from a challenge from another Clanbite site now uses the same sport.
+* Developers: `Competitions`, `Match_Squad`, `Squad`, `clanbite_match_winner_side()`, `clanbite_get_positions()`, and the filters `clanbite_match_squad_limits`, `clanbite_match_squad_player_visible`, plus the actions `clanbite_match_squad_saved`, `clanbite_match_squad_published` and `clanbite_team_squad_saved`. The recorded-result action's `winner_team_id` follows a shootout.
 
 = 1.15.2 - 2026-12-18 =
 
@@ -337,86 +377,12 @@ For help setting up your site, use the [support forum](https://wordpress.org/sup
 **Fixed**
 * A badly formed signature sent to the match sync address caused an error instead of being refused.
 
-= 1.13.0 - 2026-12-06 =
-
-**New**
-* Confirmed match results. Off until you switch it on under Clanbite → Settings → Matches. Each team reports the score from the match page without seeing the other’s; matching scores are confirmed, different ones go to a referee.
-* A “Match referee” role. Referees see both reports and the evidence, give a written decision, and can find a report false and pause that team’s challenges. A team can appeal once to the site owner.
-* A Match result block for the match page, and a tamper-evident history of every report, piece of evidence and decision.
-* A live scorer for phones: referees score a match from the match page, and their scoring updates the match and records the result at full time.
-* A match timeline block with the live score, which updates on the page as the match is played.
-* A webhook that game servers and bots can report matches to. It is off until you turn it on. You add each server under Matches → Reporting servers, every report is checked against the matches, teams and players on your site, and anything that cannot be tied to them is ignored.
-* A Feed tab on each team page with its live matches, what is coming up and the latest results.
-* A team feed that other sites and apps can follow live. It is off until you allow it under Matches.
-* Feeds choose how many entries to show and how more are reached: a “Load more” button, load as you scroll, or numbered pages (Matches settings, or per Team feed block).
-* For developers: add support for a game or server with the `clanbite_match_report_adapters` filter; `clanbite_matches_add_event()` and `clanbite_matches_get_events()`; `clanbite_lock_acquire()` and `clanbite_lock_release()`, locks that also work on SQLite. See README.md.
-
-* Conversations between team captains. When one team challenges another, on this site or another Clanbite site, both captains get a private conversation under the team's new **Messages** tab. They see accepted or declined (with a reason), propose and agree who hosts, when to play and other details such as the map, send pictures, and are told of replies by notification. Between two sites the messages are signed and delivered within seconds, and each side keeps its own copy.
-* Block a team, or (for administrators) a whole site, to stop challenges and messages from pests and spam.
-* Team managers can add their own reporting servers from the team's Feed tab (off until the owner allows it under Matches). A team's server only adds the team's own unofficial scoring to that team's matches.
-* Teams can push their feed to other sites: a manager gives an https address and your site sends it signed updates within seconds. Off until the owner turns it on under Matches.
-* A Referee desk block and dashboard widget listing the results waiting for a decision.
-* Teams can add pictures (PNG, JPEG or WebP) as evidence on a disputed result. They are private to the two teams, referees and the site owner.
-
-**Improved**
-* Deleting the plugin can now remove all of its data: tick **Delete all Clanbite data when the plugin is deleted** under Clanbite → Settings → General. It is off by default, so nothing is lost unless you choose it.
-* Classic themes: Clanbite pages now have a single main area, and the create-team and create-event pages each have one main heading.
-* Results settled in the match editor, by confirmation or by a referee now also appear in the timeline and on team feeds.
-* Faster live pages: a team’s feed now takes about a dozen database queries instead of hundreds, and a long match timeline about a dozen instead of one for every entry.
-* Accessibility: a screen reader now announces only the live score when it changes, not the whole timeline; the live scorer says aloud what a second tap on Full time will do; event links in the calendar are easier to read.
-* Adding a reporting server now shows a ready-to-run example that sends a first report.
-
-**Fixed**
-* Sending a team challenge works again. The routes behind the challenge button were not being registered.
-* Signed-out visitors now see the Matches tab on team pages.
-* The reporting webhook now also works for sites behind a proxy that ends the secure connection.
-* On sites using SQLite, including the WordPress.org Live Preview, finished matches are now recorded for ranks and awards.
-
-= 1.12.1 - 2026-12-04 =
-* Match editor: saving now sends only what you changed, so it no longer undoes updates made to the match while it was open, and a linked away team can’t keep an outside opponent’s old details.
-* Match editor: choose the start from a calendar in your site’s time zone, instead of typing it in GMT.
-* Match editor: pick teams by name instead of typing ID numbers, name an opponent who isn’t on your site, and see scores of 0.
-* Fixed: the Match details panel in the match editor now shows the teams, time, status, scores and venue already saved.
-* For add-ons: their entries in the Community number and list blocks can now be listed in their own block inserter group.
-
-= 1.12.0 - 2026-12-03 =
-* Fixed: block previews in the editor show their sample content again.
-* Fixed: a finished match is recorded once, only after both scores are saved, and is tried again if recording fails part way.
-* Fixed: American Samoa and the Australia and United Kingdom numeric country codes show the right flags.
-* Accessibility: the notifications page no longer has a second main heading under the player’s name.
-* For developers: every action in the browser now fires a documented `wp.hooks` action (see HOOKS.md).
-* Saving your player settings now updates your avatar, cover and profile details on the page straight away. Add-ons can listen to the new `clanbite.playerSettings.saved` browser action.
-* New: the Awards add-on can now show awards and quests on player and team profiles, and team pages can be made public by add-ons.
-* Security: a match challenge sent to another Clanbite site now refuses addresses on private networks.
-* Accessibility: profile pages keep their header inside the main area, have a single main heading, and no longer skip heading levels. The player name block can be a heading, paragraph or other tag.
-* Fixed: country flags are stored once however the country code is written, and the default avatars and covers are lighter.
-* Faster: the plugin does less work when WordPress starts, and the player directory loads fewer database rows.
-
-= 1.11.0 - 2026-12-02 =
-* New: original artwork for the default player and team avatars and cover images.
-* Fixed: the notifications page now uses your theme’s content width.
-* Fixed: on block themes, a match page now uses your theme’s header and footer, and you can edit it in the Site Editor. The Match card block shows the match on the page, or each one in a Query Loop.
-* Fixed: a theme’s own player or team profile header file is now used.
-* Fixed: on classic themes the players directory could show the wrong template.
-* Fixed: some light boxes and hard-to-read messages on dark themes.
-* For theme designers: corner sizes can now be changed with --clanbite-radius-small, -medium and -large. Nothing looks different until you set them.
-* Faster: cover images now come in several sizes, so phones no longer download the full picture. Player cards use small copies.
-* Faster: far fewer background checks while a page sits idle.
-* Blocks now show a preview in the block inserter, and searching finds them by more words.
-* Accessibility: the notification bell icon is hidden from screen readers, and its animation stops if you ask for less motion.
-* Fixed: team member counts could include deleted accounts.
-* Fixed: avatars looked soft. Clanbite’s avatar sizes were never created, so every avatar was served as a 150 pixel thumbnail. Avatars now come in several sizes, so high resolution screens load a sharp one; the cropped avatar is 1,024 pixels, cut from your original where possible and compressed much less. Existing avatars are rebuilt in the background after updating.
-* New: a Teams tab on player profiles. Turn it off in the Teams settings, and each player can choose who sees their Teams and Events tabs under Privacy.
-* New for developers: profile tabs that visitors can open, with their own editable page template and a per-player “who can see it” choice.
-* New: player avatars can show who’s online, with a green dot, or a soft green glow, inside the avatar or around the outside of it. Choose the style, or turn it off, under the Players settings.
-* Each player’s “Who can see when you are online” setting decides who sees it, and “Only me” hides it. Feed and forum avatars show it too.
-* Players with the site open now stay online while their notifications are checked.
-* Changed: player pages are titled with the player’s name, your word for a player and your site’s name, for example “BettyBlue, Player on My Clan”, including when an SEO plugin such as Yoast is active.
-* Changed: the choices for who sees your birthday, your age and your online status are now on a Privacy tab in player settings, which sites have with or without Social Kit.
-
-[Changelog for 1.10.0 and earlier](https://plugins.svn.wordpress.org/clanbite/trunk/changelog.txt)
+[Changelog for 1.13.0 and earlier](https://plugins.svn.wordpress.org/clanbite/trunk/changelog.txt)
 
 == Upgrade Notice ==
+
+= 1.16.0 =
+Major sports built in with bonus points and set scoring, seasons, squads, overtime and shootouts, a match clock, and fixes to the team menu, team records and inviting players.
 
 = 1.15.2 =
 One structured-data graph per page that works with Yoast SEO, Rank Math and All in One SEO, plus breadcrumbs and better match markup.

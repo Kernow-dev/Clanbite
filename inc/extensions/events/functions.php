@@ -57,6 +57,123 @@ function clanbite_events_subpage_player_enabled(): bool {
 }
 
 /**
+ * The ID of the only published team of the site, or 0 when there are none or several.
+ *
+ * Asking for two tells whether there is more than one. The answer is kept for the request, and for as long as an object cache keeps it,
+ * until a team is published, unpublished or deleted; a page with several events blocks asks once.
+ *
+ * @since 1.16.0
+ *
+ * @return int Team post ID, or 0.
+ */
+function clanbite_events_only_team_id(): int {
+	$cached = wp_cache_get( 'only_team_id', 'clanbite' );
+	if ( false !== $cached ) {
+		return (int) $cached;
+	}
+
+	$ids  = get_posts(
+		array(
+			'post_type'      => 'clanbite_team',
+			'post_status'    => 'publish',
+			'posts_per_page' => 2,
+			'fields'         => 'ids',
+			'orderby'        => 'ID',
+			'order'          => 'ASC',
+			'no_found_rows'  => true,
+		)
+	);
+	$only = 1 === count( $ids ) ? (int) $ids[0] : 0;
+	wp_cache_set( 'only_team_id', $only, 'clanbite', HOUR_IN_SECONDS );
+
+	return $only;
+}
+
+add_action(
+	'transition_post_status',
+	static function ( $new_status, $old_status, $post ): void {
+		if ( $new_status !== $old_status && $post instanceof \WP_Post && 'clanbite_team' === $post->post_type ) {
+			wp_cache_delete( 'only_team_id', 'clanbite' );
+		}
+	},
+	10,
+	3
+);
+add_action(
+	'deleted_post',
+	static function ( $post_id ): void {
+		if ( 'clanbite_team' === get_post_type( (int) $post_id ) || ! get_post( (int) $post_id ) ) {
+			wp_cache_delete( 'only_team_id', 'clanbite' );
+		}
+	}
+);
+
+/**
+ * The team an events block (calendar, list) shows events for.
+ *
+ * Order: the team chosen in the block, the team of an Events page (`/teams/{team}/events/`), the team whose page this is
+ * (a team page, or a Query Loop of teams), and finally the only team of a site that has just one. A page that is not a team's and
+ * sits on a site with several teams has no answer, so the block asks the editor to choose one.
+ *
+ * @since 1.16.0
+ *
+ * @param int            $chosen Team ID set in the block, 0 for none.
+ * @param \WP_Block|null $block  The block, for its context.
+ * @return int Team post ID, or 0 when none applies.
+ */
+function clanbite_events_resolve_team_id( int $chosen, ?\WP_Block $block = null ): int {
+	$team_id = $chosen;
+
+	if ( $team_id < 1 ) {
+		$team_id = (int) get_query_var( 'clanbite_events_team_id' );
+	}
+
+	if ( $team_id < 1 && function_exists( 'clanbite_team_block_resolve_team_id' ) ) {
+		$team_id = clanbite_team_block_resolve_team_id( $block && isset( $block->context ) ? (array) $block->context : array() );
+	}
+
+	if ( $team_id < 1 && post_type_exists( 'clanbite_team' ) ) {
+		$team_id = clanbite_events_only_team_id();
+	}
+
+	/**
+	 * Filters the team an events block shows events for.
+	 *
+	 * @since 1.16.0
+	 *
+	 * @param int            $team_id Team post ID, 0 when none could be worked out.
+	 * @param int            $chosen  Team ID set in the block, 0 for none.
+	 * @param \WP_Block|null $block   The block.
+	 */
+	return max( 0, (int) apply_filters( 'clanbite_events_block_team_id', $team_id, $chosen, $block ) );
+}
+
+/**
+ * What an events block prints when it has no team to show.
+ *
+ * Visitors get nothing, because a note about a setting is no use to them. Anyone who can edit the page is told what to do.
+ *
+ * @since 1.16.0
+ *
+ * @param string                        $class_name Block class, for the wrapper.
+ * @param string                        $scope      `team` or `group`.
+ * @param array<string,mixed>|\WP_Block $block Block, for its wrapper attributes.
+ * @return string Markup, escaped, or an empty string.
+ */
+function clanbite_events_missing_context_markup( string $class_name, string $scope, $block ): string {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return '';
+	}
+
+	$wrapper = get_block_wrapper_attributes( array( 'class' => $class_name . ' ' . $class_name . '--placeholder' ), $block );
+	$note    = 'group' === $scope
+		? __( 'Choose a group for these events in the block settings, or put the block on a group page.', 'clanbite' )
+		: __( 'Choose a team for these events in the block settings, or put the block on a team page.', 'clanbite' );
+
+	return '<div ' . $wrapper . '><p>' . esc_html( $note ) . '</p></div>';
+}
+
+/**
  * Whether the Events extension should register the team profile Events subpage and routes.
  *
  * Controlled from Clanbite → Events → Profile tabs (`clanbite_events_settings.subpage_team`).

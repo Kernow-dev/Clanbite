@@ -100,62 +100,77 @@ final class Match_Events {
 			return $cache;
 		}
 		$types = array(
-			'match_start'  => array(
+			'match_start'    => array(
 				'label' => __( 'Match started', 'clanbite' ),
 				'kind'  => 'start',
 				'side'  => false,
 			),
-			'score'        => array(
+			'score'          => array(
 				'label' => __( 'Score', 'clanbite' ),
 				'kind'  => 'score',
 				'side'  => true,
 			),
-			'score_set'    => array(
+			'score_set'      => array(
 				'label' => __( 'Score update', 'clanbite' ),
 				'kind'  => 'set',
 				'side'  => false,
 			),
-			'kill'         => array(
+			'kill'           => array(
 				'label' => __( 'Kill', 'clanbite' ),
 				'kind'  => 'info',
 				'side'  => true,
 			),
-			'objective'    => array(
+			'objective'      => array(
 				'label' => __( 'Objective', 'clanbite' ),
 				'kind'  => 'info',
 				'side'  => true,
 			),
-			'penalty'      => array(
+			'penalty'        => array(
 				'label' => __( 'Penalty', 'clanbite' ),
 				'kind'  => 'info',
 				'side'  => true,
 			),
-			'period_start' => array(
+			'period_start'   => array(
 				'label' => __( 'Round or period started', 'clanbite' ),
 				'kind'  => 'info',
 				'side'  => false,
 			),
-			'period_end'   => array(
+			'period_end'     => array(
 				'label' => __( 'Round or period ended', 'clanbite' ),
 				'kind'  => 'info',
 				'side'  => false,
 			),
-			'pause'        => array(
+			'pause'          => array(
 				'label' => __( 'Paused', 'clanbite' ),
 				'kind'  => 'pause',
 				'side'  => false,
 			),
-			'resume'       => array(
+			'resume'         => array(
 				'label' => __( 'Resumed', 'clanbite' ),
 				'kind'  => 'resume',
 				'side'  => false,
 			),
-			'note'         => array(
+			'overtime_start' => array(
+				'label' => __( 'Overtime starts', 'clanbite' ),
+				'kind'  => 'overtime',
+				'side'  => false,
+			),
+			'shootout_goal'  => array(
+				'label' => __( 'Shootout: scored', 'clanbite' ),
+				'kind'  => 'shootout',
+				'side'  => true,
+			),
+			'shootout_miss'  => array(
+				'label' => __( 'Shootout: missed', 'clanbite' ),
+				'kind'  => 'shootout',
+				'side'  => true,
+			),
+			'note'           => array(
 				'label' => __( 'Note', 'clanbite' ),
 				'kind'  => 'info',
 				'side'  => false,
 			),
-			'match_end'    => array(
+			'match_end'      => array(
 				'label' => __( 'Full time', 'clanbite' ),
 				'kind'  => 'end',
 				'side'  => false,
@@ -300,11 +315,12 @@ final class Match_Events {
 		}
 		$whole = ( 'set' === $kind || 'end' === $kind ) && null !== $home && null !== $away;
 		if ( 'end' === $kind && function_exists( 'clanbite_sport_allows_draws' ) && ! clanbite_sport_allows_draws( $match_id ) ) {
-			$now   = $whole ? array(
+			$now = $whole ? array(
 				'home' => $home,
 				'away' => $away,
-			) : self::score( self::entries( $match_id, array( self::AUTHORITY_OFFICIAL, self::AUTHORITY_SHARED ) ) );
-			$level = $now['home'] === $now['away'];
+			) : self::score( self::entries( $match_id, array( self::AUTHORITY_OFFICIAL, self::AUTHORITY_SHARED ) ), self::sport_of( $match_id ) );
+			// Level on the scoreboard is fine when a shootout has settled it.
+			$level = $now['home'] === $now['away'] && ( ! isset( $now['shootout'] ) || $now['shootout']['home'] === $now['shootout']['away'] );
 			if ( $level ) {
 				return self::error( 'tie_not_allowed', __( 'This sport has no draws. Play on before full time.', 'clanbite' ) );
 			}
@@ -384,7 +400,7 @@ final class Match_Events {
 					'created_gmt' => current_time( 'mysql', true ),
 				);
 				if ( 'end' === self::kind_of( $row['type'] ) && empty( $event['whole'] ) ) {
-					$so_far            = self::score( self::entries( $match_id, array( $authority ), $source ) );
+					$so_far            = self::score( self::entries( $match_id, array( $authority ), $source ), self::sport_of( $match_id ) );
 					$row['home_score'] = $so_far['home'];
 					$row['away_score'] = $so_far['away'];
 				}
@@ -445,7 +461,7 @@ final class Match_Events {
 					),
 					array( 'id' => $event_id )
 				);
-				if ( self::AUTHORITY_OFFICIAL === $event['authority'] && in_array( self::kind_of( $event['type'] ), array( 'score', 'set' ), true ) ) {
+				if ( self::AUTHORITY_OFFICIAL === $event['authority'] && in_array( self::kind_of( $event['type'] ), array( 'score', 'set', 'overtime', 'shootout' ), true ) ) {
 					self::write_score( $match_id );
 				}
 
@@ -546,21 +562,73 @@ final class Match_Events {
 	 * Add up a list of events.
 	 *
 	 * @param array<int, array<string, mixed>> $events Events, oldest first.
-	 * @return array{home: int, away: int, phase: string} Phase is `''`, `live`, `paused` or `ended`.
+	 * @param array<string, mixed>|null        $sport  The sport the match is played under (see {@see clanbite_get_active_sport()}). Leave out for one running score.
+	 * @return array{home: int, away: int, phase: string, sets?: array<int, array{0: int, 1: int}>, current?: array{home: int, away: int}, won?: bool, winner?: string, decided?: string, shootout?: array{home: int, away: int}} Phase is `''`, `live`, `paused` or `ended`. A sport played as sets gives `home` and `away` as sets won, and the keys after `phase`. `decided` (`overtime` or `shootout`) and `shootout` (goals of each side) are present only for a match that was played on.
 	 */
-	public static function score( array $events ): array {
+	public static function score( array $events, ?array $sport = null ): array {
+		$sets  = null !== $sport && 'sets' === ( $sport['scoring']['type'] ?? '' ) ? (array) $sport['scoring'] : null;
 		$score = array(
 			'home'  => 0,
 			'away'  => 0,
 			'phase' => '',
 		);
+		// A match played as sets also reports each finished set, the points of the set in play and whether the match is decided.
+		if ( null !== $sets ) {
+			$score += array(
+				'sets'    => array(),
+				'current' => array(
+					'home' => 0,
+					'away' => 0,
+				),
+				'won'     => false,
+				'winner'  => '',
+			);
+			// Tennis and padel: the points of the game in play.
+			if ( isset( $sets['game'] ) ) {
+				$score['game'] = array(
+					'home' => 0,
+					'away' => 0,
+				);
+			}
+		}
 		foreach ( $events as $event ) {
 			$kind = self::kind_of( (string) $event['type'] );
 			if ( 'score' === $kind && in_array( $event['side'], array( 'home', 'away' ), true ) ) {
-				$score[ $event['side'] ] = max( 0, min( self::MAX_SCORE, $score[ $event['side'] ] + (int) $event['points'] ) );
+				if ( null !== $sets && isset( $sets['game'] ) && 'game' !== $event['type'] ) {
+					// A point in a game; the button `game` skips this and adds a game to the set, to correct a score.
+					self::add_game_point( $score, $sets, (string) $event['side'], (int) $event['points'] );
+				} elseif ( null !== $sets ) {
+					self::add_set_points( $score, $sets, (string) $event['side'], (int) $event['points'] );
+				} else {
+					$score[ $event['side'] ] = max( 0, min( self::MAX_SCORE, $score[ $event['side'] ] + (int) $event['points'] ) );
+				}
+			} elseif ( 'overtime' === $kind ) {
+				// Played on: a match that goes to a shootout stays recorded as that.
+				$score['decided'] = 'shootout' === ( $score['decided'] ?? '' ) ? 'shootout' : 'overtime';
+			} elseif ( 'shootout' === $kind && in_array( $event['side'], array( 'home', 'away' ), true ) ) {
+				$score['decided']  = 'shootout';
+				$score['shootout'] = $score['shootout'] ?? array(
+					'home' => 0,
+					'away' => 0,
+				);
+				if ( 'shootout_goal' === $event['type'] ) {
+					++$score['shootout'][ $event['side'] ];
+				}
 			} elseif ( 'set' === $kind || 'end' === $kind ) {
 				$score['home'] = (int) $event['home_score'];
 				$score['away'] = (int) $event['away_score'];
+				if ( null !== $sets ) {
+					// A whole score given by hand or by a reporting server is the sets won.
+					$need            = intdiv( (int) $sets['best_of'], 2 ) + 1;
+					$score['won']    = max( $score['home'], $score['away'] ) >= $need;
+					$score['winner'] = $score['won'] ? ( $score['home'] > $score['away'] ? 'home' : 'away' ) : '';
+					if ( isset( $score['game'] ) ) {
+						$score['game'] = array(
+							'home' => 0,
+							'away' => 0,
+						);
+					}
+				}
 			}
 			if ( 'end' === $kind ) {
 				$score['phase'] = 'ended';
@@ -572,6 +640,178 @@ final class Match_Events {
 		}
 
 		return $score;
+	}
+
+	/**
+	 * How much match time has gone, worked out from the events and never stored.
+	 *
+	 * The clock runs from a start or resume to the next pause, the end of a period or full time; its value is the sum of those stretches
+	 * plus the one still running. The page ticks it up from this value without asking again, and the next feed answer corrects any drift.
+	 *
+	 * @since 1.16.0
+	 *
+	 * @param array<int, array<string, mixed>> $events Official events, oldest first (each with `type`, `period` and `created_gmt`).
+	 * @param int|null                         $now    Unix time to read the clock at; the current time when null.
+	 * @return array{seconds: int, running: bool, started: bool, period: int} `period` is the last period named on an event (0 if none).
+	 */
+	public static function clock( array $events, ?int $now = null ): array {
+		$now     = $now ?? time();
+		$seconds = 0;
+		$since   = null;
+		$period  = 0;
+		$started = false;
+		foreach ( $events as $event ) {
+			$at   = (int) strtotime( (string) ( $event['created_gmt'] ?? '' ) . ' UTC' );
+			$kind = self::kind_of( (string) $event['type'] );
+			if ( (int) ( $event['period'] ?? 0 ) > 0 ) {
+				$period = (int) $event['period'];
+			}
+			if ( 'start' === $kind || 'resume' === $kind ) {
+				$since   = $since ?? $at;
+				$started = true;
+			} elseif ( null !== $since && ( 'pause' === $kind || 'end' === $kind || 'period_end' === (string) $event['type'] ) ) {
+				$seconds += max( 0, $at - $since );
+				$since    = null;
+			}
+		}
+
+		return array(
+			'seconds' => $seconds + ( null !== $since ? max( 0, $now - $since ) : 0 ),
+			'running' => null !== $since,
+			'started' => $started,
+			'period'  => $period,
+		);
+	}
+
+	/**
+	 * Add a point to the game in play (tennis and padel), and add a game to the set when the game is won.
+	 *
+	 * @param array<string, mixed> $score  The running score, changed in place.
+	 * @param array<string, mixed> $rule   The sport's `scoring`, with its `game` layer.
+	 * @param string               $side   `home` or `away`.
+	 * @param int                  $points Points the tap is worth (a negative one corrects).
+	 * @return void
+	 */
+	private static function add_game_point( array &$score, array $rule, string $side, int $points ): void {
+		if ( $score['won'] ) {
+			return;
+		}
+		$other                  = 'home' === $side ? 'away' : 'home';
+		$score['game'][ $side ] = max( 0, min( self::MAX_SCORE, $score['game'][ $side ] + $points ) );
+		$mine                   = $score['game'][ $side ];
+		$theirs                 = $score['game'][ $other ];
+		if ( $points < 1 ) {
+			return;
+		}
+		$tiebreak = self::in_tiebreak( $score, $rule );
+		if ( $tiebreak ) {
+			$won = $mine >= (int) $rule['game']['tiebreak_to'] && $mine - $theirs >= 2;
+		} elseif ( ! empty( $rule['game']['no_ad'] ) ) {
+			// Golden point: at 40 all, the next point takes the game.
+			$won = $mine >= 4;
+		} else {
+			$won = $mine >= 4 && $mine - $theirs >= 2;
+		}
+		if ( ! $won ) {
+			return;
+		}
+		$score['game'] = array(
+			'home' => 0,
+			'away' => 0,
+		);
+		self::add_set_points( $score, $rule, $side, 1 );
+	}
+
+	/**
+	 * Whether the set in play is at a tiebreak: level on the games needed to win it, with a cap one game above that.
+	 *
+	 * @param array<string, mixed> $score The running score.
+	 * @param array<string, mixed> $rule  The sport's `scoring`.
+	 * @return bool
+	 */
+	public static function in_tiebreak( array $score, array $rule ): bool {
+		return (int) $rule['cap'] === (int) $rule['points'] + 1
+			&& (int) $rule['points'] === $score['current']['home']
+			&& (int) $rule['points'] === $score['current']['away'];
+	}
+
+	/**
+	 * The points of a game as they are called: 15, 30, 40, deuce and advantage, or plain numbers in a tiebreak.
+	 *
+	 * @since 1.16.0
+	 *
+	 * @param array<string, mixed> $score The folded score of a sport played by the point (it has `game` and `current`).
+	 * @param array<string, mixed> $rule  The sport's `scoring`.
+	 * @return array{home: string, away: string}
+	 */
+	public static function game_text( array $score, array $rule ): array {
+		$home = (int) $score['game']['home'];
+		$away = (int) $score['game']['away'];
+		if ( self::in_tiebreak( $score, $rule ) ) {
+			return array(
+				'home' => (string) $home,
+				'away' => (string) $away,
+			);
+		}
+		$call = array( '0', '15', '30', '40' );
+		if ( $home >= 3 && $away >= 3 && empty( $rule['game']['no_ad'] ) ) {
+			if ( $home === $away ) {
+				return array(
+					'home' => __( 'Deuce', 'clanbite' ),
+					'away' => __( 'Deuce', 'clanbite' ),
+				);
+			}
+
+			return $home > $away
+				? array(
+					'home' => __( 'Ad', 'clanbite' ),
+					'away' => '40',
+				)
+				: array(
+					'home' => '40',
+					'away' => __( 'Ad', 'clanbite' ),
+				);
+		}
+
+		return array(
+			'home' => $call[ min( 3, $home ) ],
+			'away' => $call[ min( 3, $away ) ],
+		);
+	}
+
+	/**
+	 * Add points to the set in play, and close the set (and the match) when the rules say so.
+	 *
+	 * @param array<string, mixed> $score  The running score, changed in place.
+	 * @param array<string, mixed> $rule   The sport's `scoring`: `best_of`, `points`, `win_by`, `cap` and `decider_points`.
+	 * @param string               $side   `home` or `away`.
+	 * @param int                  $points Points the tap is worth.
+	 * @return void
+	 */
+	private static function add_set_points( array &$score, array $rule, string $side, int $points ): void {
+		// A decided match takes no more points: they stay on the timeline, and a later tap cannot reopen it.
+		if ( $score['won'] ) {
+			return;
+		}
+		$other                     = 'home' === $side ? 'away' : 'home';
+		$score['current'][ $side ] = max( 0, min( self::MAX_SCORE, $score['current'][ $side ] + $points ) );
+		$mine                      = $score['current'][ $side ];
+		// The deciding set may be played to fewer points, as in volleyball (25, 25, 25, 25, 15).
+		$target = count( $score['sets'] ) + 1 >= (int) $rule['best_of'] && (int) $rule['decider_points'] > 0 ? (int) $rule['decider_points'] : (int) $rule['points'];
+		$capped = (int) $rule['cap'] > 0 && $mine >= (int) $rule['cap'];
+		if ( $points < 1 || ! ( $capped || ( $mine >= $target && $mine - $score['current'][ $other ] >= (int) $rule['win_by'] ) ) ) {
+			return;
+		}
+		$score['sets'][] = array( $score['current']['home'], $score['current']['away'] );
+		++$score[ $side ];
+		$score['current'] = array(
+			'home' => 0,
+			'away' => 0,
+		);
+		if ( $score[ $side ] >= intdiv( (int) $rule['best_of'], 2 ) + 1 ) {
+			$score['won']    = true;
+			$score['winner'] = $side;
+		}
 	}
 
 	/**
@@ -796,10 +1036,14 @@ final class Match_Events {
 	private static function apply( int $match_id, array $row ): void {
 		$kind   = self::kind_of( (string) $row['type'] );
 		$status = (string) get_post_meta( $match_id, 'clanbite_match_status', true );
+		// From its first official event a match keeps the sport it began under, whatever the site chooses later.
+		if ( function_exists( 'clanbite_pin_match_sport' ) && in_array( $kind, array( 'start', 'score', 'set', 'end', 'overtime', 'shootout' ), true ) ) {
+			clanbite_pin_match_sport( $match_id );
+		}
 		if ( 'end' !== $kind && Matches::STATUS_LIVE !== $status && in_array( $kind, array( 'start', 'score', 'set' ), true ) ) {
 			update_post_meta( $match_id, 'clanbite_match_status', Matches::STATUS_LIVE );
 		}
-		if ( 'score' === $kind || 'set' === $kind ) {
+		if ( in_array( $kind, array( 'score', 'set', 'overtime', 'shootout' ), true ) ) {
 			self::write_score( $match_id );
 		}
 		if ( 'end' !== $kind ) {
@@ -828,9 +1072,48 @@ final class Match_Events {
 	 * @return void
 	 */
 	private static function write_score( int $match_id ): void {
-		$score = self::score( self::entries( $match_id, array( self::AUTHORITY_OFFICIAL ) ) );
+		$sport = self::sport_of( $match_id );
+		$score = self::score( self::entries( $match_id, array( self::AUTHORITY_OFFICIAL ) ), $sport );
 		update_post_meta( $match_id, 'clanbite_match_home_score', $score['home'] );
 		update_post_meta( $match_id, 'clanbite_match_away_score', $score['away'] );
+		// A match played as sets keeps the points of each finished set beside the sets won (which are the match's score).
+		if ( isset( $score['sets'] ) ) {
+			update_post_meta( $match_id, 'clanbite_match_sets', wp_json_encode( $score['sets'] ) );
+		}
+		// How it was decided: set while the events say overtime or a shootout, and taken back when they no longer do (a voided event).
+		self::write_decided( $match_id, $score );
+	}
+
+	/**
+	 * Store (or clear) how a match was decided, from its folded events.
+	 *
+	 * @param int                  $match_id Match post ID.
+	 * @param array<string, mixed> $score    From {@see Match_Events::score()}.
+	 * @return void
+	 */
+	private static function write_decided( int $match_id, array $score ): void {
+		if ( isset( $score['decided'] ) ) {
+			update_post_meta( $match_id, 'clanbite_match_decided', (string) $score['decided'] );
+		} else {
+			delete_post_meta( $match_id, 'clanbite_match_decided' );
+		}
+		if ( isset( $score['shootout'] ) ) {
+			update_post_meta( $match_id, 'clanbite_match_shootout_home', (int) $score['shootout']['home'] );
+			update_post_meta( $match_id, 'clanbite_match_shootout_away', (int) $score['shootout']['away'] );
+		} else {
+			delete_post_meta( $match_id, 'clanbite_match_shootout_home' );
+			delete_post_meta( $match_id, 'clanbite_match_shootout_away' );
+		}
+	}
+
+	/**
+	 * The sport a match is played under, which says how its events add up.
+	 *
+	 * @param int $match_id Match post ID.
+	 * @return array<string, mixed>|null Null when sport profiles are not loaded.
+	 */
+	public static function sport_of( int $match_id ): ?array {
+		return function_exists( 'clanbite_get_active_sport' ) ? clanbite_get_active_sport( $match_id ) : null;
 	}
 
 	/**

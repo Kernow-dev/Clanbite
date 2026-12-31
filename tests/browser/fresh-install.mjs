@@ -3,7 +3,7 @@
  * A fresh WordPress, a default theme and only the plugin zips: what a person who has just installed Clanbite sees.
  *
  * Run from the Clanbite folder:   node tests/browser/fresh-install.mjs [scenarios]
- *   scenarios   comma list of `looks`, `seo`, `schema`, `supportdesk`, `supportdesk2`, `supportshop`, `settings` (default: all)
+ *   scenarios   comma list of `looks`, `seo`, `schema`, `supportdesk`, `supportdesk2`, `supportshop`, `settings`, `sports` (default: all)
  *   THEME       a WordPress.org theme slug (default `twentytwentyfive`; try `twentytwentyone` for a classic theme)
  *   ADDONS      comma list of add-on folders to install beside Clanbite (default `clanbite-forums,clanbite-social-kit`)
  *   SEO_PLUGIN  a WordPress.org SEO plugin to install first (`wordpress-seo`, `seo-by-rank-math`, `all-in-one-seo-pack`), to check the schema merges into its graph
@@ -41,6 +41,8 @@ const out =
 		: path.join( os.tmpdir(), 'clanbite-browser' ) ) + '/';
 fs.mkdirSync( out, { recursive: true } );
 const theme = process.env.THEME || 'twentytwentyfive';
+// A classic theme draws the match page from a PHP template with a plain score, not the match card block.
+const classicTheme = theme === 'twentytwentyone';
 // A fresh install: stock WordPress, one default theme, nothing from the demo's blueprint (no custom design, no sample content).
 const bp = {
 	landingPage: '/',
@@ -659,12 +661,28 @@ await run( 'schema', async () => {
 					got.twTitle,
 				] )
 			);
-		if ( label === 'player profile' )
+		if ( label === 'player profile' ) {
+			// Rank Math and All in One SEO print no social tags at all on this page in a fresh install, so there is nothing to give a picture to.
+			const prints = got.ogTitle >= 1;
 			result(
-				label + ': has a picture in its link preview',
-				got.ogImage >= 1,
+				label +
+					': has a picture in its link preview' +
+					( prints
+						? ''
+						: ' (not checked: the SEO plugin prints no social tags on this page)' ),
+				! prints || got.ogImage >= 1,
 				JSON.stringify( [ got.ogImage, got.ogUrl ] )
 			);
+			result(
+				label +
+					': has a description in its link preview' +
+					( prints
+						? ''
+						: ' (not checked: the SEO plugin prints no social tags on this page)' ),
+				! prints || got.ogDesc >= 1,
+				JSON.stringify( [ got.ogDesc, got.ogDescText ] )
+			);
+		}
 		if ( label === 'cart' )
 			result(
 				'cart: kept out of search results',
@@ -1755,6 +1773,738 @@ await run( 'settings', async () => {
 		await shot( 'settings-' + label.replace( /[^a-z]+/gi, '-' ) );
 	}
 } );
+await run( 'sports', async () => {
+	const as = ( path ) =>
+		path + ( path.includes( '?' ) ? '&' : '?' ) + 'zz_as=admin';
+	const seed = ( sport ) => api( '/wp-json/zz/v1/sportsseed?sport=' + sport );
+	// Press a scorer button as many times as asked, waiting for each request to finish.
+	const tap = ( selector, times ) =>
+		fe(
+			async ( selector, times ) => {
+				const button = document.querySelector( selector );
+				if ( ! button ) return 'no button: ' + selector;
+				const block = button.closest( '.clanbite-match-scorer' );
+				for ( let i = 0; i < times; i++ ) {
+					button.click();
+					for (
+						let w = 0;
+						w < 120 && block.getAttribute( 'aria-busy' ) === 'true';
+						w++
+					) {
+						await new Promise( ( r ) => setTimeout( r, 50 ) );
+					}
+				}
+				return 'ok';
+			},
+			selector,
+			times
+		);
+	const scorer = () =>
+		fe( () => {
+			const block = document.querySelector( '.clanbite-match-scorer' );
+			if ( ! block ) return null;
+			return {
+				text: block.innerText.replace( /\s+/g, ' ' ),
+				buttons: [
+					...block.querySelectorAll( 'button[data-type]' ),
+				].map( ( b ) => b.dataset.type ),
+				home: block.querySelector( '[data-score="home"]' )?.textContent,
+				away: block.querySelector( '[data-score="away"]' )?.textContent,
+				current:
+					block.querySelector( '[data-current="home"]' )
+						?.textContent ?? null,
+				sets: block.querySelector( '[data-sets]' )?.textContent ?? null,
+			};
+		} );
+	const home = ( type ) =>
+		`.clanbite-match-scorer__sides fieldset:first-child button[data-type="${ type }"]`;
+
+	// 1. A fresh site plays esports, exactly as it always did.
+	let info = await seed( 'default' );
+	result(
+		'a fresh site has the sports, and plays esports',
+		info.sport === 'esports' && info.sports >= 27,
+		JSON.stringify( info )
+	);
+	await go( as( info.url ), 7000 );
+	await tap( 'button[data-type="match_start"]', 1 );
+	let s1 = await scorer();
+	result(
+		'esports: the scorer has its old buttons and wording',
+		!! s1 &&
+			s1.buttons.includes( 'kill' ) &&
+			/Round \(optional\)/.test( s1.text ) &&
+			! /Sets won/.test( s1.text ),
+		JSON.stringify( s1 )
+	);
+	await shot( 'sports-esports' );
+
+	// 2. Rugby union through the real scorer.
+	info = await seed( 'rugby-union' );
+	await go( as( info.url ), 7000 );
+	await tap( 'button[data-type="match_start"]', 1 );
+	s1 = await scorer();
+	result(
+		'rugby: the scorer has tries, conversions, penalty goals and drop goals, in halves',
+		!! s1 &&
+			[ 'try', 'conversion', 'penalty_goal', 'drop_goal' ].every( ( t ) =>
+				s1.buttons.includes( t )
+			) &&
+			/Half \(optional\)/.test( s1.text ) &&
+			! s1.buttons.includes( 'kill' ),
+		JSON.stringify( s1 )
+	);
+	await tap( home( 'try' ), 1 );
+	await tap( home( 'conversion' ), 1 );
+	s1 = await scorer();
+	result(
+		'rugby: a try and a conversion make 7',
+		s1?.home === '7' && s1?.away === '0',
+		JSON.stringify( s1 )
+	);
+	await shot( 'sports-rugby-scorer' );
+
+	// 3. A rugby league table with bonus points, from a match played through the event code.
+	const played = await api( '/wp-json/zz/v1/sportsplay?match=' + info.match );
+	await go( as( info.table ), 7000 );
+	const table = await fe( () => {
+		const t = document.querySelector( '.clanbite-league-table table' );
+		if ( ! t ) return null;
+		return {
+			heads: [ ...t.querySelectorAll( 'thead th' ) ].map( ( th ) =>
+				th.innerText.trim()
+			),
+			rows: [ ...t.querySelectorAll( 'tbody tr' ) ].map( ( tr ) =>
+				tr.innerText.replace( /\s+/g, ' ' ).trim()
+			),
+		};
+	} );
+	result(
+		'rugby: the league table shows points for, against, difference and bonus',
+		!! table &&
+			[ 'PF', 'PA', 'PD', 'B', 'Pts' ].every( ( h ) =>
+				table.heads.includes( h )
+			),
+		JSON.stringify( [ played, table ] )
+	);
+	// Two matches. The seeded 3-1 was finished while the site still played esports, so it keeps esports' 3 points for a win (a match keeps
+	// the sport it was played under). The one played here is rugby: a win (4) and, with six tries, the try bonus (1). Alphas: 3 + 4 + 1 = 8.
+	// Bravos lost both: no bonus for the esports loss, and their own four tries in the rugby match earn the try bonus: 1.
+	const row = ( team ) =>
+		table?.rows.find( ( r ) => r.includes( team ) ) ?? '';
+	result(
+		'rugby: Alphas have 8 points (an esports win of 3 and a rugby win of 4 with the try bonus), 1 bonus point',
+		/ 2 2 0 0 .* \+15 1 8$/.test( row( 'Zz Alphas' ) ),
+		JSON.stringify( table )
+	);
+	result(
+		'rugby: Bravos have 1 point, the try bonus for four tries, and the difference is the other way round',
+		/ 2 0 0 2 .* -15 1 1$/.test( row( 'Zz Bravos' ) ),
+		JSON.stringify( table )
+	);
+	const fits = await fe( () => {
+		const box = document.querySelector( '.clanbite-league-table__scroll' );
+		return box ? [ box.scrollWidth, box.clientWidth ] : null;
+	} );
+	result(
+		'rugby: the whole table, points column included, fits without scrolling',
+		!! fits && fits[ 0 ] <= fits[ 1 ],
+		JSON.stringify( fits )
+	);
+	// A theme may style the abbreviations in the header (Twenty Twenty-One gives them a coloured box): the table keeps them plain.
+	const abbr = await fe( () => {
+		const el = document.querySelector( '.clanbite-league-table th abbr' );
+		if ( ! el ) return null;
+		const css = getComputedStyle( el );
+		const button = el.closest( 'button' );
+		const own = button ? getComputedStyle( button ) : null;
+		return [
+			css.backgroundColor,
+			css.borderBottomStyle,
+			css.textDecorationLine,
+			// The sort button too: a theme may give every button a box.
+			own ? own.backgroundColor : 'transparent',
+			own ? own.borderTopStyle : 'none',
+		];
+	} );
+	result(
+		'rugby: the header abbreviations are plain, with no box or underline from the theme',
+		!! abbr &&
+			/rgba\(0, 0, 0, 0\)|transparent/.test( abbr[ 0 ] ) &&
+			( abbr[ 1 ] === 'none' || abbr[ 1 ] === 'hidden' ) &&
+			abbr[ 2 ] === 'none' &&
+			/rgba\(0, 0, 0, 0\)|transparent/.test( abbr[ 3 ] ) &&
+			abbr[ 4 ] === 'none',
+		JSON.stringify( abbr )
+	);
+	await shot( 'sports-rugby-table' );
+
+	// 4. Volleyball: points make sets, sets make the match.
+	info = await seed( 'volleyball' );
+	const volley = info;
+	await go( as( info.url ), 7000 );
+	await tap( 'button[data-type="match_start"]', 1 );
+	s1 = await scorer();
+	result(
+		'volleyball: the scorer counts sets, has a Point button and no End set button',
+		!! s1 &&
+			/Sets won/.test( s1.text ) &&
+			s1.buttons.includes( 'point' ) &&
+			! /End set/i.test( s1.text ) &&
+			s1.current === '0',
+		JSON.stringify( s1 )
+	);
+	await tap( home( 'point' ), 25 );
+	s1 = await scorer();
+	result(
+		'volleyball: 25 points win a set: 1 set to 0, and the set is listed',
+		s1?.home === '1' && s1?.away === '0' && /25–0/.test( s1?.sets ?? '' ),
+		JSON.stringify( s1 )
+	);
+	const card = await fe(
+		() =>
+			document
+				.querySelector(
+					'.clanbite-match-card__score [aria-hidden="true"]'
+				)
+				?.textContent.trim() ?? null
+	);
+	result(
+		'volleyball: the match card at the top follows the scorer to 1 – 0 without a reload',
+		classicTheme || card === '1 – 0',
+		JSON.stringify( card )
+	);
+	await shot( 'sports-volleyball-scorer' );
+	await go( info.url + '?zz_as=nobody', 7000 );
+	const visitor = await text( 'main', 1500 );
+	result(
+		'volleyball: a signed-out visitor sees the set on the timeline',
+		/25–0/.test( visitor ),
+		visitor
+	);
+	await shot( 'sports-volleyball-visitor' );
+
+	// 5. Changing the site's sport while a match is in progress: the match keeps the sport it began under.
+	info = await seed( 'rugby-union' );
+	const rugbyMatch = info;
+	await go( as( rugbyMatch.url ), 7000 );
+	await tap( 'button[data-type="match_start"]', 1 );
+	await tap( home( 'try' ), 2 );
+	await tap( home( 'conversion' ), 1 );
+	await seed( 'volleyball' );
+	let pinned = await api(
+		'/wp-json/zz/v1/sportsget?match=' + rugbyMatch.match
+	);
+	result(
+		'switching sport: the site now plays volleyball, and the rugby match is pinned to rugby union',
+		pinned.site === 'volleyball' && pinned.match === 'rugby-union',
+		JSON.stringify( pinned )
+	);
+	await go( as( rugbyMatch.url ), 7000 );
+	s1 = await scorer();
+	result(
+		'switching sport: the rugby match in progress still has its rugby buttons and its score of 12',
+		!! s1 &&
+			s1.buttons.includes( 'try' ) &&
+			s1.home === '12' &&
+			s1.sets === null,
+		JSON.stringify( s1 )
+	);
+	await tap( home( 'try' ), 1 );
+	s1 = await scorer();
+	result(
+		'switching sport: and a further try is still worth 5, not a volleyball point',
+		s1?.home === '17',
+		JSON.stringify( s1 )
+	);
+	await shot( 'sports-switched' );
+
+	// 6. The settings screen: choose a sport, then its variation.
+	await go(
+		as( '/wp-admin/admin.php?page=clanbite&tab=ext-clanbite_matches' ),
+		9000
+	);
+	const picker = await fe( () => {
+		const wrap = document.querySelector( '.clanbite-admin-grouped-select' );
+		if ( ! wrap ) return null;
+		const selects = [ ...wrap.querySelectorAll( 'select' ) ];
+		return selects.map( ( sel ) => ( {
+			label: sel
+				.closest( '.components-base-control' )
+				?.querySelector( 'label' )?.innerText,
+			value: sel.value,
+			options: [ ...sel.options ].map( ( o ) => o.textContent ),
+		} ) );
+	} );
+	result(
+		'settings: the sport is a two-step picker, a sport and then its variation (volleyball is chosen, so Indoor and Beach)',
+		!! picker &&
+			picker.length === 2 &&
+			picker[ 0 ].options.includes( 'Rugby' ) &&
+			picker[ 0 ].options.includes( 'Esports and games' ) &&
+			picker[ 1 ].options.join() === 'Indoor,Beach',
+		JSON.stringify( picker )
+	);
+	// Pick Rugby: the variation list becomes Union, Sevens and League.
+	const choose = ( index, text ) =>
+		fe(
+			( index, text ) => {
+				const sel = document.querySelectorAll(
+					'.clanbite-admin-grouped-select select'
+				)[ index ];
+				const option = [ ...( sel?.options ?? [] ) ].find(
+					( o ) => o.textContent === text
+				);
+				if ( ! option ) return false;
+				Object.getOwnPropertyDescriptor(
+					HTMLSelectElement.prototype,
+					'value'
+				).set.call( sel, option.value );
+				sel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+				return true;
+			},
+			index,
+			text
+		);
+	await choose( 0, 'Rugby' );
+	await wait( 800 );
+	const afterRugby = await fe( () =>
+		[
+			...document.querySelectorAll(
+				'.clanbite-admin-grouped-select select'
+			),
+		].map( ( sel ) => [
+			sel.value,
+			[ ...sel.options ].map( ( o ) => o.textContent ).join(),
+		] )
+	);
+	result(
+		'settings: choosing Rugby offers Union, Sevens and League, with Union chosen',
+		afterRugby.length === 2 &&
+			afterRugby[ 1 ][ 1 ] === 'Union,Sevens,League' &&
+			afterRugby[ 1 ][ 0 ] === 'rugby-union',
+		JSON.stringify( afterRugby )
+	);
+	await choose( 1, 'Sevens' );
+	await wait( 400 );
+	await fe( () =>
+		document
+			.querySelector( '.clanbite-admin-grouped-select' )
+			?.scrollIntoView( { block: 'center' } )
+	);
+	await wait( 400 );
+	await shot( 'sports-settings-picker' );
+	await press( '^Save', 'body' );
+	await wait( 3000 );
+	pinned = await api( '/wp-json/zz/v1/sportsget' );
+	result(
+		'settings: saving stores one value, the variation: rugby-sevens',
+		pinned.saved === 'rugby-sevens',
+		JSON.stringify( pinned )
+	);
+
+	// 7. The match editor: which sport the match is played under, and the points of each set.
+	await go(
+		as( '/wp-admin/post.php?post=' + volley.match + '&action=edit' ),
+		11000
+	);
+	await fe( () => {
+		const { dispatch, select } = window.wp.data;
+		dispatch( 'core/preferences' ).set(
+			'core/edit-post',
+			'welcomeGuide',
+			false
+		);
+		dispatch( 'core/preferences' ).set(
+			'core/edit-post',
+			'fullscreenMode',
+			false
+		);
+		dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/document' );
+		const panel = 'clanbite-match-sidebar/clanbite-match-details';
+		if ( ! select( 'core/editor' ).isEditorPanelOpened( panel ) ) {
+			dispatch( 'core/editor' ).toggleEditorPanelOpened( panel );
+		}
+	} );
+	await wait( 2500 );
+	const editor = await fe( () => ( {
+		note:
+			[
+				...document.querySelectorAll(
+					'.clanbite-match-document-panel .description, .clanbite-match-document-panel p'
+				),
+			]
+				.map( ( p ) => p.innerText )
+				.find( ( t ) => /^Sport:/.test( t ) ) ?? null,
+		hasSets: !! [
+			...document.querySelectorAll(
+				'.clanbite-match-document-panel label'
+			),
+		].find( ( l ) => /set scores/i.test( l.innerText ) ),
+	} ) );
+	result(
+		'editor: the match says which sport it is played under, and that it is fixed',
+		/^Sport: Volleyball.*fixed when the match started/.test(
+			editor.note ?? ''
+		),
+		JSON.stringify( editor )
+	);
+	result(
+		'editor: a volleyball match has the set scores field',
+		editor.hasSets,
+		JSON.stringify( editor )
+	);
+	// Type two sets and save, as a person would.
+	await fe( () => {
+		const input = [
+			...document.querySelectorAll(
+				'.clanbite-match-document-panel label'
+			),
+		]
+			.find( ( l ) => /set scores/i.test( l.innerText ) )
+			?.closest( '.components-base-control' )
+			?.querySelector( 'input' );
+		if ( ! input ) return false;
+		const setter = Object.getOwnPropertyDescriptor(
+			HTMLInputElement.prototype,
+			'value'
+		).set;
+		setter.call( input, '25-20, 22-25' );
+		input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		return true;
+	} );
+	await wait( 600 );
+	await fe( () => window.wp.data.dispatch( 'core/editor' ).savePost() );
+	await wait( 4000 );
+	const saved = await api( '/wp-json/zz/v1/sportsget?match=' + volley.match );
+	result(
+		'editor: the set scores are saved with the match',
+		JSON.parse( saved.sets || '[]' ).length === 2 &&
+			saved.sets === '[[25,20],[22,25]]',
+		JSON.stringify( saved )
+	);
+	await shot( 'sports-editor' );
+
+	// 8. Competitions and seasons.
+	const comp = await api( '/wp-json/zz/v1/compseed' );
+	await go( as( comp.page ), 7000 );
+	const tables = await fe( () =>
+		[ ...document.querySelectorAll( '.clanbite-league-table table' ) ].map(
+			( t ) =>
+				[ ...t.querySelectorAll( 'tbody tr' ) ].map( ( tr ) =>
+					tr.innerText.replace( /\s+/g, ' ' ).trim()
+				)
+		)
+	);
+	result(
+		'competitions: a table of the whole competition counts both seasons, Alphas P 2 W 2',
+		tables.length === 2 &&
+			/ 2 2 0 0 /.test(
+				tables[ 0 ].find( ( r ) => r.includes( 'Zz Alphas' ) ) ?? ''
+			),
+		JSON.stringify( tables )
+	);
+	result(
+		'competitions: a table of its current season counts only 2025/26, Alphas P 1',
+		/ 1 1 0 0 /.test(
+			tables[ 1 ]?.find( ( r ) => r.includes( 'Zz Alphas' ) ) ?? ''
+		),
+		JSON.stringify( tables )
+	);
+	await shot( 'sports-competition-tables' );
+	await go( as( comp.term ), 6000 );
+	const termScreen = await fe( () => ( {
+		box: !! document.querySelector(
+			'input[name="clanbite_competition_current"]'
+		),
+		ticked:
+			document.querySelector(
+				'input[name="clanbite_competition_current"]'
+			)?.checked ?? null,
+	} ) );
+	result(
+		"competitions: the season's screen has the current-season checkbox, ticked for 2025/26",
+		termScreen.box && termScreen.ticked === true,
+		JSON.stringify( termScreen )
+	);
+	// The block editor: pick a competition, then a season, on a league table.
+	await go( as( comp.edit ), 11000 );
+	const control = await fe( async () => {
+		const { dispatch, select } = window.wp.data;
+		dispatch( 'core/preferences' ).set(
+			'core/edit-post',
+			'welcomeGuide',
+			false
+		);
+		dispatch( 'core/preferences' ).set(
+			'core/edit-post',
+			'fullscreenMode',
+			false
+		);
+		const first = select( 'core/block-editor' ).getBlocks()[ 0 ];
+		dispatch( 'core/block-editor' ).selectBlock( first.clientId );
+		dispatch( 'core/edit-post' ).openGeneralSidebar( 'edit-post/block' );
+		await new Promise( ( r ) => setTimeout( r, 2500 ) );
+		const labels = [
+			...document.querySelectorAll(
+				'.block-editor-block-inspector label'
+			),
+		].map( ( l ) => l.innerText.trim().toLowerCase() );
+		return {
+			labels,
+			hasCompetition: labels.includes( 'competition' ),
+			hasSeason: labels.includes( 'season' ),
+		};
+	} );
+	result(
+		"competitions: the league table's settings offer a competition, then a season",
+		control.hasCompetition && control.hasSeason,
+		JSON.stringify( control )
+	);
+	await shot( 'sports-competition-editor' );
+
+	// 9. A match decided by a shootout: overtime, penalties, the clock, and what a visitor sees at full time.
+	const away = ( type ) =>
+		`.clanbite-match-scorer__sides fieldset:nth-child(2) button[data-type="${ type }"]`;
+	info = await seed( 'ice-hockey' );
+	const hockey = info;
+	await go( as( hockey.url ), 7000 );
+	await tap( 'button[data-type="match_start"]', 1 );
+	s1 = await scorer();
+	result(
+		'hockey: the scorer has goals, an overtime button and a shootout for each side',
+		!! s1 &&
+			s1.buttons.includes( 'goal' ) &&
+			s1.buttons.includes( 'overtime_start' ) &&
+			s1.buttons.includes( 'shootout_goal' ) &&
+			/Penalty shootout/.test( s1.text ),
+		JSON.stringify( s1 )
+	);
+	const clockNow = () =>
+		fe( () => {
+			const el = document.querySelector(
+				'.clanbite-match-scorer [data-clock]'
+			);
+			return el ? [ el.textContent.trim(), el.dataset.running ] : null;
+		} );
+	const first = await clockNow();
+	await wait( 2600 );
+	const later = await clockNow();
+	result(
+		'hockey: the match clock is running and ticks without asking the server',
+		!! first &&
+			first[ 1 ] === '1' &&
+			/^\d\d:\d\d$/.test( first[ 0 ] ) &&
+			later[ 0 ] !== first[ 0 ],
+		JSON.stringify( [ first, later ] )
+	);
+	await tap( home( 'goal' ), 1 );
+	await tap( away( 'goal' ), 1 );
+	await tap( 'button[data-type="overtime_start"]', 1 );
+	await tap( home( 'shootout_goal' ), 2 );
+	await tap( away( 'shootout_goal' ), 1 );
+	await tap( away( 'shootout_miss' ), 1 );
+	const so = await fe( () => ( {
+		home: document.querySelector( '[data-shootout="home"]' )?.textContent,
+		away: document.querySelector( '[data-shootout="away"]' )?.textContent,
+		score: [
+			document.querySelector( '[data-score="home"]' )?.textContent,
+			document.querySelector( '[data-score="away"]' )?.textContent,
+		],
+	} ) );
+	result(
+		'hockey: level at 1-1, the shootout tally reads 2-1 (misses are not goals)',
+		so.home === '2' &&
+			so.away === '1' &&
+			so.score[ 0 ] === '1' &&
+			so.score[ 1 ] === '1',
+		JSON.stringify( so )
+	);
+	await shot( 'sports-hockey-shootout' );
+	const ended = await api( '/wp-json/zz/v1/sportsend?match=' + hockey.match );
+	result(
+		'hockey: a level match with a shootout winner can end, decided by shootout',
+		ended.ok && ended.status === 'finished' && ended.decided === 'shootout',
+		JSON.stringify( ended )
+	);
+	await go( hockey.url + '?zz_as=nobody', 7000 );
+	const seen = await fe( () => ( {
+		card:
+			document
+				.querySelector(
+					'.clanbite-match-card__decided, .clanbite-match-decided'
+				)
+				?.textContent.trim() ?? null,
+		winner: document.querySelector( '.clanbite-match-card__home' )
+			? document
+					.querySelector( '.clanbite-match-card__home' )
+					.classList.contains( 'is-winner' )
+			: true,
+		timeline:
+			document
+				.querySelector( '.clanbite-match-timeline__decided' )
+				?.textContent.trim() ?? null,
+	} ) );
+	result(
+		'hockey: a visitor sees "2–1 on penalties" on the card and the timeline, and the home side as the winner',
+		seen.card === '2–1 on penalties' &&
+			seen.timeline === '2–1 on penalties' &&
+			seen.winner === true,
+		JSON.stringify( seen )
+	);
+	await shot( 'sports-hockey-finished' );
+
+	// 10. Tennis by the point: the game is called as it is played.
+	info = await seed( 'tennis' );
+	await go( as( info.url ), 7000 );
+	await tap( 'button[data-type="match_start"]', 1 );
+	const calls = () =>
+		fe( () => ( {
+			home: document.querySelector( '[data-game="home"]' )?.textContent,
+			away: document.querySelector( '[data-game="away"]' )?.textContent,
+			games: [
+				document.querySelector( '[data-current="home"]' )?.textContent,
+				document.querySelector( '[data-current="away"]' )?.textContent,
+			],
+		} ) );
+	await tap( home( 'point' ), 2 );
+	await tap( away( 'point' ), 1 );
+	let called = await calls();
+	result(
+		'tennis: two points to one are called 30-15',
+		called.home === '30' && called.away === '15',
+		JSON.stringify( called )
+	);
+	await tap( home( 'point' ), 1 );
+	await tap( away( 'point' ), 2 );
+	called = await calls();
+	result(
+		'tennis: three points each is deuce',
+		called.home === 'Deuce' && called.away === 'Deuce',
+		JSON.stringify( called )
+	);
+	await tap( home( 'point' ), 2 );
+	called = await calls();
+	result(
+		'tennis: two clear points from deuce win the game, which starts the next at love',
+		called.games[ 0 ] === '1' && called.home === '0' && called.away === '0',
+		JSON.stringify( called )
+	);
+	await shot( 'sports-tennis' );
+
+	// 11. Squads: a captain gives a player a number and a position, picks the squad, and publishes it.
+	const asUser = ( path, user ) =>
+		path + ( path.includes( '?' ) ? '&' : '?' ) + 'zz_as=' + user;
+	info = await seed( 'rugby-union' );
+	await go(
+		asUser( '/teams/zz-alphas/manage/?section=squad', 'zzalice' ),
+		8000
+	);
+	const squadScreen = await fe( () => ( {
+		rows: document.querySelectorAll( '.clanbite-squad-table tbody tr' )
+			.length,
+		hasNumber: !! document.querySelector(
+			'input[name^="squad["][name$="[number]"]'
+		),
+		hasPosition: !! document.querySelector(
+			'select[name^="squad["][name$="[position]"]'
+		),
+	} ) );
+	result(
+		'squads: the team settings have a Squad section with each player, a number and (for rugby) a position',
+		squadScreen.rows >= 2 &&
+			squadScreen.hasNumber &&
+			squadScreen.hasPosition,
+		JSON.stringify( squadScreen )
+	);
+	await shot( 'sports-squad-settings' );
+	info = await seed( 'rugby-union' );
+	await go( asUser( info.url, 'zzalice' ), 8000 );
+	const picker2 = await fe( () => ( {
+		form: !! document.querySelector(
+			'.clanbite-match-squad-editor__form[data-side="home"]'
+		),
+		away: !! document.querySelector(
+			'.clanbite-match-squad-editor__form[data-side="away"]'
+		),
+		rows: document.querySelectorAll(
+			'.clanbite-match-squad-editor__form tbody tr'
+		).length,
+		fifteen: document.querySelector( '.clanbite-match-squad-editor__form' )
+			?.dataset.maxStarters,
+	} ) );
+	result(
+		'squads: the captain of Alphas has the picker for their own side only, with the roster and the rugby limit of 15',
+		picker2.form &&
+			! picker2.away &&
+			picker2.rows >= 2 &&
+			picker2.fifteen === '15',
+		JSON.stringify( picker2 )
+	);
+	await fe( () => {
+		const row = document.querySelector(
+			'.clanbite-match-squad-editor__form tbody tr[data-user]'
+		);
+		const set = ( el, value ) => {
+			const proto =
+				el.tagName === 'SELECT'
+					? HTMLSelectElement.prototype
+					: HTMLInputElement.prototype;
+			Object.getOwnPropertyDescriptor( proto, 'value' ).set.call(
+				el,
+				value
+			);
+			el.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		};
+		set( row.querySelector( '[data-field="group"]' ), 'starters' );
+		set( row.querySelector( '[data-field="number"]' ), '9' );
+		set(
+			row.querySelector( '[data-field="position"]' ),
+			'rugby_scrum_half'
+		);
+		document
+			.querySelector(
+				'.clanbite-match-squad-editor__form [data-action="publish"]'
+			)
+			.click();
+	} );
+	await wait( 3500 );
+	const published = await fe( () => ( {
+		status: document
+			.querySelector( '.clanbite-match-squad-editor__status' )
+			?.textContent.trim(),
+		error: document
+			.querySelector( '.clanbite-match-squad-editor__error' )
+			?.textContent.trim(),
+	} ) );
+	result(
+		'squads: Save and publish says so, with no error',
+		/published/i.test( published.status ?? '' ) && ! published.error,
+		JSON.stringify( published )
+	);
+	await shot( 'sports-squad-picker' );
+	await go( info.url + '?zz_as=nobody', 7000 );
+	const publicSquad = await fe( () => ( {
+		block:
+			document
+				.querySelector( '.clanbite-match-squad' )
+				?.innerText.replace( /\s+/g, ' ' ) ?? null,
+		picker: !! document.querySelector(
+			'.clanbite-match-squad-editor__form'
+		),
+	} ) );
+	result(
+		'squads: a visitor sees the published squad (number 9, scrum-half) and no picker',
+		/9/.test( publicSquad.block ?? '' ) &&
+			/Scrum-half/.test( publicSquad.block ?? '' ) &&
+			! publicSquad.picker,
+		JSON.stringify( publicSquad )
+	);
+	await shot( 'sports-squad-public' );
+
+	// Back to the default, so what follows is not affected.
+	await seed( 'default' );
+} );
 await run( 'looks', async () => {
 	for ( const [ label, path ] of [
 		[ 'forums index', '/forums/?zz_as=zzreader' ],
@@ -2170,6 +2920,217 @@ if ( addons.includes( 'clanbite-social-kit' ) ) {
 		);
 	} );
 }
+// What a first-time site owner hit on a fresh install: the team menu, the Feed address, inviting a player, the events calendar on an
+// ordinary page, the address on an event page, and a team's record following its matches.
+await run( 'firstrun', async () => {
+	const as = ( path ) =>
+		path + ( path.includes( '?' ) ? '&' : '?' ) + 'zz_as=admin';
+	const seed = await api( '/wp-json/zz/v1/firstrunseed' );
+	console.log( 'firstrun ' + JSON.stringify( seed ) );
+
+	// The team menu (the default teams mode is a single team).
+	await go( as( seed.team ) );
+	const links = await fe( () =>
+		[
+			...document.querySelectorAll( '.clanbite-team-profile-nav__link' ),
+		].map( ( a ) => a.textContent.trim() + ' ' + a.getAttribute( 'href' ) )
+	);
+	const labels = links.map( ( l ) => l.split( ' ' )[ 0 ] );
+	result(
+		'menu (' +
+			seed.mode +
+			' mode): Matches, Events and Feed are in the team menu',
+		[ 'Matches', 'Events', 'Feed' ].every( ( l ) => labels.includes( l ) ),
+		JSON.stringify( links )
+	);
+	for ( const link of links.filter( ( l ) =>
+		/^(Matches|Events|Feed) /.test( l )
+	) ) {
+		const [ label, href ] = link.split( ' ' );
+		await go(
+			as(
+				href
+					.replace( /^https?:\/\/[^/]+/, '' )
+					.replace( /^\/scope:[^/]+/, '' )
+			)
+		);
+		const page = await fe( () => ( {
+			h1: document.querySelectorAll( 'h1' ).length,
+			is404: /not found|nothing here|404/i.test(
+				document.title +
+					' ' +
+					( document.querySelector( 'main' )?.innerText || '' ).slice(
+						0,
+						200
+					)
+			),
+			code: /<\?php|defined\( ?'ABSPATH'/.test( document.body.innerText ),
+		} ) );
+		result(
+			'menu: the ' + label + ' tab opens a real page, not a 404 or code',
+			! page.is404 && ! page.code && page.h1 === 1,
+			JSON.stringify( page )
+		);
+	}
+
+	// The team's /feed/ address is WordPress's RSS address: it goes to the Feed tab.
+	await go( seed.team + 'feed/' );
+	const where_ = await fe( () => ( {
+		path: location.pathname,
+		code: /<rss|<\?xml/.test( document.body.innerText ),
+	} ) );
+	result(
+		'feed: the team /feed/ address opens the Feed tab, not a page of code',
+		/activity\/?$/.test( where_.path ) && ! where_.code,
+		JSON.stringify( where_ )
+	);
+
+	// Inviting a player: typing in the search finds one.
+	await go( as( seed.team + 'manage/?section=roster' ), 4000 );
+	const typed = await fill( '.clanbite-team-invite__search', 'zzfree' );
+	await wait( 3500 );
+	const invite = await fe( () => ( {
+		buttons: [
+			...document.querySelectorAll( '[data-invite-results] button' ),
+		].map( ( b ) => b.textContent.trim() ),
+		status: document
+			.querySelector( '[data-invite-status]' )
+			?.textContent.trim(),
+	} ) );
+	result(
+		'invite: searching for a player lists them with an Invite button',
+		typed && invite.buttons.length === 1,
+		JSON.stringify( invite )
+	);
+
+	// An events calendar on an ordinary page.
+	await go( seed.cal );
+	let cal = await text( 'main', 400 );
+	result(
+		'calendar: a visitor is not shown "No team context for events."',
+		! /No team context/i.test( cal ),
+		cal
+	);
+	await go( as( seed.cal ) );
+	cal = await text( 'main', 400 );
+	result(
+		'calendar: an editor is told to choose a team',
+		/Choose a team/i.test( cal ),
+		cal
+	);
+	await go( seed.calpick );
+	const picked = await fe( () => ( {
+		calendar:
+			! document.querySelector(
+				'.clanbite-event-calendar--placeholder'
+			) &&
+			/Month\s+Week\s+Day/i.test(
+				document.querySelector( 'main' )?.innerText || ''
+			),
+		note: /No team context|Choose a team/i.test(
+			document.querySelector( 'main' )?.innerText || ''
+		),
+	} ) );
+	result(
+		'calendar: with a team chosen in the block it shows the calendar',
+		picked.calendar && ! picked.note,
+		JSON.stringify( picked ) + ' :: ' + ( await text( 'main', 300 ) )
+	);
+
+	// The address on an event page starts at the same edge on every line.
+	if ( seed.event ) {
+		await go( seed.event );
+		const lines = await fe( () => {
+			const box = document.querySelector(
+				'.clanbite-event-detail__address'
+			);
+			if ( ! box ) return null;
+			const left = ( node ) => {
+				const r = document.createRange();
+				r.selectNodeContents( node );
+				return Math.round( r.getBoundingClientRect().left );
+			};
+			const texts = [ ...box.childNodes ].filter(
+				( n ) => n.nodeType === 3 && n.textContent.trim()
+			);
+			return {
+				box: Math.round( box.getBoundingClientRect().left ),
+				lefts: texts.map( left ),
+				count: texts.length,
+			};
+		} );
+		result(
+			'event: every line of the address starts at the same edge',
+			lines &&
+				lines.count >= 2 &&
+				new Set( [ lines.box, ...lines.lefts ] ).size === 1,
+			JSON.stringify( lines )
+		);
+	}
+
+	// The getting started checklist on the Dashboard, and the record button and keyboard-friendly invite list in the team settings.
+	await go( as( '/wp-admin/index.php' ), 3000 );
+	const start = await fe( () => ( {
+		text:
+			document
+				.querySelector( '.clanbite-getting-started' )
+				?.innerText.replace( /\s+/g, ' ' ) || '',
+		links: document.querySelectorAll( '.clanbite-getting-started a' )
+			.length,
+	} ) );
+	result(
+		'getting started: the Dashboard lists the first steps for a new site owner',
+		/Getting started with Clanbite/.test( start.text ) &&
+			/Add a match/.test( start.text ) &&
+			start.links >= 3,
+		start.text.slice( 0, 200 )
+	);
+	await go( as( seed.team + 'manage/?section=profile' ), 4000 );
+	const recalc = await fe(
+		() =>
+			!! document.querySelector(
+				'[data-clanbite-action-url*="recalculate-record"]'
+			)
+	);
+	result(
+		'record: the team settings offer "Recalculate from matches"',
+		recalc
+	);
+	await go( as( seed.team + 'manage/?section=roster' ), 4000 );
+	await fill( '.clanbite-team-invite__search', 'zzfree' );
+	await wait( 3500 );
+	await f.focus( '.clanbite-team-invite__search' );
+	await p.keyboard.press( 'ArrowDown' );
+	const focused = await fe( () =>
+		document.body.ownerDocument.activeElement?.matches(
+			'[data-invite-results] button'
+		)
+	);
+	await p.keyboard.press( 'ArrowUp' );
+	const back = await fe( () =>
+		document.body.ownerDocument.activeElement?.matches(
+			'.clanbite-team-invite__search'
+		)
+	);
+	result(
+		'invite: the arrow keys move between the search box and the players found',
+		focused && back,
+		JSON.stringify( { focused, back } )
+	);
+
+	// A team's record follows its finished matches.
+	const before = await api( '/wp-json/zz/v1/firstrunrecord' );
+	await api( '/wp-json/zz/v1/firstrunfinish' );
+	await wait( 1500 );
+	const after = await api( '/wp-json/zz/v1/firstrunrecord' );
+	const n = ( rec, i ) => Number( String( rec ).split( '-' )[ i ] );
+	result(
+		'record: a finished match adds a win to the winner and a loss to the loser',
+		n( after.alphas, 0 ) === n( before.alphas, 0 ) + 1 &&
+			n( after.bravos, 1 ) === n( before.bravos, 1 ) + 1,
+		JSON.stringify( { before, after } )
+	);
+} );
 console.log(
 	'PHPLOG ' +
 		JSON.stringify( await api( '/wp-json/zz/v1/log' ) ).slice( 0, 1800 )

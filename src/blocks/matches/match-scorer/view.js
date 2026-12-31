@@ -31,6 +31,52 @@
 				block.querySelector( `[data-score="${ side }"]` ).textContent =
 					view.score[ side ];
 			} );
+			// A sport played as sets also sends the finished sets and the points of the set in play.
+			if ( view.current ) {
+				[ 'home', 'away' ].forEach( ( side ) => {
+					const now = block.querySelector(
+						`[data-current="${ side }"]`
+					);
+					if ( now ) {
+						now.textContent = view.current[ side ];
+					}
+				} );
+			}
+			// A match played on: the shootout goals of each side, and the match time (which the page then ticks up by itself).
+			if ( view.shootout ) {
+				[ 'home', 'away' ].forEach( ( side ) => {
+					const tally = block.querySelector(
+						`[data-shootout="${ side }"]`
+					);
+					if ( tally ) {
+						tally.textContent = view.shootout[ side ];
+					}
+				} );
+			}
+			const clock = block.querySelector( '[data-clock]' );
+			if ( clock && view.clock ) {
+				clock.dataset.seconds = view.clock.seconds;
+				clock.dataset.running = view.clock.running ? '1' : '0';
+				clock.dataset.at = Date.now();
+				clock.textContent = view.clock.text;
+			}
+			// Tennis and padel: the game in play, as it is called.
+			if ( view.game ) {
+				[ 'home', 'away' ].forEach( ( side ) => {
+					const game = block.querySelector(
+						`[data-game="${ side }"]`
+					);
+					if ( game ) {
+						game.textContent = view.game[ side ];
+					}
+				} );
+			}
+			const played = block.querySelector( '[data-sets]' );
+			if ( played && view.sets ) {
+				played.textContent = view.sets
+					.map( ( set ) => `${ set[ 0 ] }–${ set[ 1 ] }` )
+					.join( ', ' );
+			}
 			block.classList.remove(
 				'is-phase-waiting',
 				'is-phase-live',
@@ -174,6 +220,31 @@
 				}
 			} );
 		}
+
+		// Match time ticks up here between answers from the server; each answer corrects it.
+		const format = ( total ) => {
+			const t = Math.max( 0, Math.floor( total ) );
+			const m = String( Math.floor( ( t % 3600 ) / 60 ) ).padStart(
+				2,
+				'0'
+			);
+			const s = String( t % 60 ).padStart( 2, '0' );
+			return t >= 3600
+				? `${ Math.floor( t / 3600 ) }:${ m }:${ s }`
+				: `${ m }:${ s }`;
+		};
+		window.setInterval( () => {
+			block.querySelectorAll( '[data-clock]' ).forEach( ( clock ) => {
+				if ( clock.dataset.running !== '1' ) {
+					return;
+				}
+				clock.dataset.at = clock.dataset.at || Date.now();
+				clock.textContent = format(
+					Number( clock.dataset.seconds ) +
+						( Date.now() - Number( clock.dataset.at ) ) / 1000
+				);
+			} );
+		}, 1000 );
 
 		block.addEventListener( 'click', ( click ) => {
 			const button = click.target.closest( 'button[data-type]' );

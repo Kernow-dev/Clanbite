@@ -48,6 +48,8 @@ add_action(
 				'rules'     => "Four ten-minute quarters.\nOvertime if level.",
 			)
 		);
+		// An add-on replaces a built-in sport by registering the same slug.
+		clanbite_register_sport( 'futsal', array( 'label' => 'Futsal (club rules)', 'group' => 'team', 'family' => 'football', 'family_label' => 'Football', 'variation' => 'Futsal', 'actions' => array( array( 'type' => 'goal', 'label' => 'Goal', 'kind' => 'score', 'points' => 1, 'primary' => true ) ) ) );
 		clanbite_register_sport( 'zzfoot', array( 'label' => 'Football', 'period' => array( 'singular' => 'Half', 'count' => 2, 'minutes' => 45 ), 'actions' => array( array( 'type' => 'zz_goal', 'label' => 'Goal', 'kind' => 'score', 'primary' => true ), array( 'type' => 'zz_yellow', 'label' => 'Yellow card', 'kind' => 'info' ) ), 'standings' => array( 'win' => 3, 'draw' => 1, 'loss' => 0 ) ) );
 	}
 );
@@ -59,6 +61,104 @@ $ok( 'an action with a bad type is dropped', 4 === count( $b['actions'] ) );
 $ok( 'points, periods and draws are read', 2 === $b['standings']['win'] && 'Quarter' === $b['period']['singular'] && 4 === $b['period']['count'] && false === $b['draws'] );
 $ok( 'modes lose duplicates, and maps and rules are kept', array( '5v5', '3x3' ) === $b['modes'] && array( 'Main court' ) === $b['maps'] && false !== strpos( $b['rules'], 'Overtime' ) );
 $ok( 'what a profile leaves out is filled in', 'Half' === $sports['zzfoot']['period']['singular'] && 'Rounds' === $sports['zzfoot']['period']['plural'] && true === $sports['zzfoot']['draws'] );
+
+// The sports that ship with core.
+$builtin = clanbite_builtin_sports();
+foreach ( array( 'football', 'rugby-union', 'rugby-league', 'basketball', 'ice-hockey', 'handball', 'american-football', 'australian-rules', 'gaelic-games', 'baseball' ) as $slug ) {
+	$ok( "core ships $slug", isset( $builtin[ $slug ], $sports[ $slug ] ) );
+}
+$bad = array();
+foreach ( $builtin as $slug => $profile ) {
+	if ( 'futsal' === $slug ) {
+		continue; // This test replaces it with an add-on's profile, below.
+	}
+	$p = $sports[ $slug ] ?? null;
+	if ( ! $p || '' === $p['label'] || $p['label'] === $slug || array() === $p['actions'] || 'team' !== $p['group'] && 'racket' !== $p['group'] || '' === $p['rules'] ) {
+		$bad[] = $slug . ' (incomplete)';
+		continue;
+	}
+	$scores = array_filter( $p['actions'], static fn( array $x ): bool => 'score' === $x['kind'] && isset( $x['points'] ) && $x['points'] > 0 );
+	if ( array() === $scores ) {
+		$bad[] = $slug . ' (no scoring button)';
+	}
+	if ( count( $p['actions'] ) !== count( $builtin[ $slug ]['actions'] ) ) {
+		$bad[] = $slug . ' (a button was dropped as invalid)';
+	}
+}
+$ok( 'every built-in sport is complete, scores something and keeps all its buttons', array() === $bad, implode( '; ', $bad ) );
+
+// A scorer button's type is an event type for the whole site: a shared slug must mean the same everywhere.
+$seen  = array();
+$clash = array();
+foreach ( clanbite_get_sports() as $slug => $p ) {
+	if ( 0 === strpos( $slug, 'zz' ) ) {
+		continue;
+	}
+	foreach ( $p['actions'] as $x ) {
+		$sig = wp_json_encode( array( $x['label'], $x['kind'], $x['points'] ?? null, $x['side'] ) );
+		if ( isset( $seen[ $x['type'] ] ) && $seen[ $x['type'] ][1] !== $sig ) {
+			$clash[] = $x['type'] . ' in ' . $seen[ $x['type'] ][0] . ' and ' . $slug;
+		}
+		$seen[ $x['type'] ] = $seen[ $x['type'] ] ?? array( $slug, $sig );
+	}
+}
+$ok( 'no two sports use one button slug for different things', array() === $clash, implode( '; ', $clash ) );
+$long = array_filter( array_keys( $seen ), static fn( string $t ): bool => 1 !== preg_match( '/^[a-z0-9_]{1,32}$/', $t ) );
+$ok( 'every button slug is valid', array() === $long );
+$ok( 'sports are listed esports first, then team sports by name, then ungrouped', 'esports' === array_key_first( $sports ) && 'Baseball and softball' === $sports[ array_keys( $sports )[1] ]['family_label'] );
+$families = array_values( array_unique( array_column( array_filter( $sports, static fn( array $x ): bool => 'team' === $x['group'] ), 'family_label' ) ) );
+$sorted   = $families;
+natcasesort( $sorted );
+$ok( 'team sports are listed by the name of the sport', array_values( $sorted ) === $families, implode( ', ', $families ) );
+$ok( 'ungrouped sports from add-ons come last', in_array( array_key_last( $sports ), array( 'zzbasket', 'zzfoot' ), true ) );
+$ok( 'an add-on can replace a built-in sport', 'Futsal (club rules)' === $sports['futsal']['label'] );
+$ok( 'but never the default', 'Esports and games' === $sports['esports']['label'] );
+$ok( 'rugby union scores 5, 2, 3 and 3', array( 5, 2, 3, 3 ) === array_values( array_map( static fn( array $x ) => $x['points'], array_filter( $sports['rugby-union']['actions'], static fn( array $x ): bool => 'score' === $x['kind'] ) ) ) );
+$pts = static function ( string $sport, string $type ) use ( $sports ) {
+	foreach ( $sports[ $sport ]['actions'] as $x ) {
+		if ( $type === $x['type'] ) {
+			return $x['points'] ?? null;
+		}
+	}
+
+	return null;
+};
+$ok( 'a goal is worth 1, 3 or 6 in football, Gaelic games and Australian rules', 1 === $pts( 'football', 'goal' ) && 3 === $pts( 'gaelic-games', 'gaelic_goal' ) && 6 === $pts( 'australian-rules', 'afl_goal' ) );
+
+// A sport, then its variation.
+$groups = clanbite_get_sport_groups();
+$flat   = array();
+foreach ( $groups as $family => $group ) {
+	foreach ( $group['options'] as $slug => $label ) {
+		$flat[] = $slug;
+	}
+}
+$ok( 'every sport is offered exactly once, in a sport and its variation', count( $flat ) === count( array_unique( $flat ) ) && array() === array_diff( array_keys( $sports ), $flat ) && array() === array_diff( $flat, array_keys( $sports ) ) );
+$ok( 'esports comes first, and stands alone', 'esports' === array_key_first( $groups ) && array( 'esports' ) === array_keys( $groups['esports']['options'] ) );
+$ok( 'rugby has union, sevens and league, in that order', 'Rugby' === $groups['rugby']['label'] && array( 'rugby-union' => 'Union', 'rugby-sevens' => 'Sevens', 'rugby-league' => 'League' ) === $groups['rugby']['options'], wp_json_encode( $groups['rugby'] ?? null ) );
+$ok( 'volleyball is indoor then beach, hockey field and ice, football and futsal, basketball 5v5 and 3x3', array( 'volleyball', 'beach-volleyball' ) === array_keys( $groups['volleyball']['options'] ) && 2 === count( $groups['hockey']['options'] ) && isset( $groups['football']['options']['futsal'] ) && isset( $groups['basketball']['options']['basketball-3x3'] ) );
+$ok( 'every football code is one sport, Football: soccer, futsal, American, Canadian, Australian rules and Gaelic', array( 'football', 'futsal', 'american-football', 'canadian-football', 'australian-rules', 'gaelic-games' ) === array_keys( $groups['football']['options'] ) && 'Association football (soccer)' === $groups['football']['options']['football'], wp_json_encode( $groups['football'] ?? null ) );
+$ok( 'and they are no longer listed on their own', ! isset( $groups['american-football'] ) && ! isset( $groups['australian-rules'] ) && ! isset( $groups['gaelic-games'] ) );
+$ok( 'a sport with one variation is a group of one', array( 'handball' ) === array_keys( $groups['handball']['options'] ) && 'Handball' === $groups['handball']['label'] );
+$ok( 'an add-on sport with no family is a group of its own', isset( $groups['zzbasket'] ) && array( 'zzbasket' => 'Basketball' ) === $groups['zzbasket']['options'] );
+// The Matches setting reaches the admin screen as a two-step picker, and still saves one slug.
+$admin  = new \Kernowdev\Clanbite\Extensions\Matches\Admin();
+$schema = $admin->export_rest_schema();
+$field  = null;
+foreach ( $schema as $section ) {
+	foreach ( (array) ( $section['fields'] ?? array() ) as $candidate ) {
+		if ( 'sport' === ( $candidate['id'] ?? '' ) ) {
+			$field = $candidate;
+		}
+	}
+}
+$ok( 'the sport setting is a grouped select with the sports and their variations', is_array( $field ) && 'grouped_select' === $field['type'] && 'esports' === $field['groups'][0]['value'], wp_json_encode( $field ) );
+$rugby = array_values( array_filter( (array) ( $field['groups'] ?? array() ), static fn( array $g ): bool => 'rugby' === $g['value'] ) )[0] ?? null;
+$ok( 'with rugby offering union, sevens and league by name', $rugby && array( 'Union', 'Sevens', 'League' ) === array_column( $rugby['options'], 'label' ) && 'rugby-union' === $rugby['options'][0]['value'] );
+
+// A sport named by another site's match message is taken only when this site has it.
+$ok( 'a peer\'s sport this site has is used', 'rugby-union' === \Kernowdev\Clanbite\Cross_Site_Match_Sync::sport_from_body( array( 'sport' => 'rugby-union' ) ) && 'esports' === \Kernowdev\Clanbite\Cross_Site_Match_Sync::sport_from_body( array( 'sport' => 'ESPORTS' ) ) );
+$ok( 'one it has not is ignored, and so is anything that is not a slug', '' === \Kernowdev\Clanbite\Cross_Site_Match_Sync::sport_from_body( array( 'sport' => 'curling-on-mars' ) ) && '' === \Kernowdev\Clanbite\Cross_Site_Match_Sync::sport_from_body( array( 'sport' => array( 'x' ) ) ) && '' === \Kernowdev\Clanbite\Cross_Site_Match_Sync::sport_from_body( array() ) );
 
 // The built-in profile is what it always was.
 $default = $sports['esports'];
@@ -115,6 +215,18 @@ $legacy = $match();
 clanbite_matches_add_event( $legacy, array( 'type' => 'score', 'team' => 'home' ), 'official', 'l1' );
 clanbite_matches_add_event( $legacy, array( 'type' => 'score', 'team' => 'away' ), 'official', 'l2' );
 $ok( 'the built-in sport still lets a match end level', ! is_wp_error( Match_Events::normalize( $legacy, array( 'type' => 'match_end' ), true ) ) );
+
+// Rugby through the real scorer code: a try is 5, a conversion 2, and the match uses the points the sport gives.
+update_option( 'clanbite_matches_settings', array( 'sport' => 'rugby-union' ) );
+do_action( 'init' );
+$rugby = $match();
+$ok( 'a match played under rugby union uses its sport', 'rugby-union' === clanbite_get_active_sport( $rugby )['slug'] );
+foreach ( array( array( 'try', 'home' ), array( 'conversion', 'home' ), array( 'penalty_goal', 'away' ), array( 'try', 'away' ) ) as $i => $tap ) {
+	clanbite_matches_add_event( $rugby, array( 'type' => $tap[0], 'team' => $tap[1] ), 'official', 'r' . $i );
+}
+$ok( 'the score adds up from the sport\'s own points (7 to 8)', '7' === (string) get_post_meta( $rugby, 'clanbite_match_home_score', true ) && '8' === (string) get_post_meta( $rugby, 'clanbite_match_away_score', true ), get_post_meta( $rugby, 'clanbite_match_home_score', true ) . '-' . get_post_meta( $rugby, 'clanbite_match_away_score', true ) );
+$ok( 'rugby allows a draw, and its league points are 4, 2 and 0', clanbite_sport_allows_draws( $rugby ) && 4 === $sports['rugby-union']['standings']['win'] && 2 === $sports['rugby-union']['standings']['draw'] && 0 === $sports['rugby-union']['standings']['loss'] );
+update_option( 'clanbite_matches_settings', array() );
 
 // Wording.
 update_option( 'clanbite_matches_settings', array( 'sport' => 'zzbasket' ) );

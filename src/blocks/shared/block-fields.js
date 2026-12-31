@@ -5,7 +5,7 @@
  * settings look and behave the same.
  *
  * A field is `{ key, type, label, help, options, min, max, placeholder, when }`. `type` is `text` (default), `textarea`,
- * `id` (a whole number, empty for 0), `game` (search for a game; stores its ID), `toggle`, `select` or `range`. `when` shows the field only while other attributes
+ * `id` (a whole number, empty for 0), `game` (search for a game; stores its ID), `competition` (a competition, then its season; stores `competitionId` and `competitionCurrent`), `toggle`, `select` or `range`. `when` shows the field only while other attributes
  * match: `{ display: 'list' }` or `{ display: [ 'list', 'form' ] }`.
  */
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
@@ -19,6 +19,7 @@ import {
 } from '@wordpress/components';
 import { ServerPreview } from './server-preview';
 import { GameControl } from './game-control';
+import { CompetitionControl } from './competition-control';
 
 const matches = ( when, attributes ) =>
 	Object.entries( when || {} ).every( ( [ key, expected ] ) =>
@@ -38,6 +39,16 @@ function Field( { field, attributes, setAttributes } ) {
 				help={ help }
 				value={ Number( value ) || 0 }
 				onChange={ set }
+			/>
+		);
+	}
+	if ( type === 'competition' ) {
+		return (
+			<CompetitionControl
+				label={ label }
+				help={ help }
+				attributes={ attributes }
+				setAttributes={ setAttributes }
 			/>
 		);
 	}

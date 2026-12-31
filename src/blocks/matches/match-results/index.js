@@ -12,6 +12,15 @@ const panels = [
 		title: __( 'Which matches', 'clanbite' ),
 		fields: [
 			{
+				key: 'competition',
+				type: 'competition',
+				label: __( 'Competition', 'clanbite' ),
+				help: __(
+					'Only the matches of one competition or season.',
+					'clanbite'
+				),
+			},
+			{
 				key: 'scope',
 				label: __( 'Matches of', 'clanbite' ),
 				type: 'select',

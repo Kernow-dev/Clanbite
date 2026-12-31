@@ -4,23 +4,23 @@
 > (and the JSDoc above each `wp.hooks` call). Edit that, then run `php scripts/generate-hooks-doc.php`.
 > `php scripts/generate-hooks-doc.php --check` fails when this file is stale.
 
-**598 PHP hooks and 94 JavaScript hooks**.
+**611 PHP hooks and 96 JavaScript hooks**.
 
 Dynamic hook names use placeholders: `{type}`, `{context}`, `{slug}`… stand for the value that is substituted at run time.
 
 ## Contents
 
-- [Admin](#admin) (11)
+- [Admin](#admin) (12)
 - [Avatars](#avatars) (43)
-- [Events](#events) (24)
+- [Events](#events) (25)
 - [Extensions](#extensions) (27)
 - [General](#general) (170)
-- [Matches](#matches) (66)
+- [Matches](#matches) (77)
 - [Notifications](#notifications) (21)
 - [Players](#players) (109)
 - [Profile sub-pages and groups](#profile-sub-pages-and-groups) (14)
 - [Teams](#teams) (113)
-- [JavaScript hooks](#javascript-hooks) (94)
+- [JavaScript hooks](#javascript-hooks) (96)
 
 ## Admin
 
@@ -135,6 +135,18 @@ Use associative keys meaningful to your integration (e.g. `manage`, `configure`)
 | `$capabilities` | `array<string, mixed>` | Default empty; merged keys surface on the extension row as `capabilities`. |
 | `$slug` | `string` | Extension slug. |
 | `$extension` | `Skeleton` | Extension instance. |
+
+#### `clanbite_getting_started_steps`
+
+*Filter* · `inc/admin/class-getting-started.php`
+
+Filters the "getting started" steps shown on the Clanbite screens.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$steps` | `array<int, array{id: string, label: string, hint: string, url: string, done: bool}>` | Steps in order. |
+
+**Since:** 1.16.0
 
 #### `clanbite_login_redirect_url`
 
@@ -815,6 +827,20 @@ Use this to enforce visibility rules for custom event types (e.g. Groups).
 | `$event_type` | `string` | Event type slug. |
 | `$event_id` | `int` | Event ID. |
 | `$viewer_id` | `int` | Viewer user ID (0 for anon). |
+
+#### `clanbite_events_block_team_id`
+
+*Filter* · `inc/extensions/events/functions.php`
+
+Filters the team an events block shows events for.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team_id` | `int` | Team post ID, 0 when none could be worked out. |
+| `$chosen` | `int` | Team ID set in the block, 0 for none. |
+| `$block` | `\WP_Block\|null` | The block. |
+
+**Since:** 1.16.0
 
 #### `clanbite_events_extension_active`
 
@@ -4031,6 +4057,77 @@ Filters who may use the live scorer, and with what authority.
 
 **Since:** 1.13.0
 
+#### `clanbite_match_squad_enabled`
+
+*Filter* · `inc/extensions/matches/class-match-squad.php`
+
+Filters whether a match offers squad picking.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$enabled` | `bool` | True when the match's sport lists positions. |
+| `$match_id` | `int` | Match post ID. |
+
+**Since:** 1.16.0
+
+#### `clanbite_match_squad_limits`
+
+*Filter* · `inc/extensions/matches/class-match-squad.php`
+
+Filters how many starters and substitutes a match's squad may have.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limits` | `array{starters: int, bench: int}` | Sizes from the match's sport. |
+| `$match_id` | `int` | Match post ID. |
+
+**Since:** 1.16.0
+
+#### `clanbite_match_squad_player_visible`
+
+*Filter* · `inc/extensions/matches/class-match-squad.php`
+
+Filters whether a player appears in a squad shown to this person. Return false to hide a player (a site that must not name its junior members, say). The person's own team managers always see their own selection.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$visible` | `bool` | Whether the player is shown. Default true. |
+| `$user_id` | `int` | The player. |
+| `$match_id` | `int` | Match post ID. |
+| `$viewer` | `int` | Person looking, 0 for a visitor. |
+
+**Since:** 1.16.0
+
+#### `clanbite_match_squad_published`
+
+*Action* · `inc/extensions/matches/class-match-squad.php`
+
+Fires when a side's squad is published, the first time and after it was taken back.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$side` | `string` | `home` or `away`. |
+| `$squad` | `array<string, mixed>` | The squad as stored. |
+| `$user_id` | `int` | Who published it. |
+
+**Since:** 1.16.0
+
+#### `clanbite_match_squad_saved`
+
+*Action* · `inc/extensions/matches/class-match-squad.php`
+
+Fires after a side's squad was saved.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$match_id` | `int` | Match post ID. |
+| `$side` | `string` | `home` or `away`. |
+| `$squad` | `array<string, mixed>` | The squad as stored (`starters`, `bench`, `published`). |
+| `$user_id` | `int` | Who saved it. |
+
+**Since:** 1.16.0
+
 #### `clanbite_match_team_report_sources_enabled`
 
 *Filter* · `inc/extensions/matches/class-report-sources.php`
@@ -4040,6 +4137,23 @@ Filters whether team managers may add their own reporting servers.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `$enabled` | `bool` | The Matches setting, false unless the owner ticked it (and the listener is on). |
+
+#### `clanbite_match_updates_team_record`
+
+*Filter* · `inc/extensions/matches/class-team-records.php`
+
+Filters whether a finished match is added to the wins, losses and draws stored on its teams.
+
+Return false when another record is kept elsewhere (a league's own table, an import). The record is what the Team wins,
+Team losses and Team record blocks show.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$update` | `bool` | Whether to update the teams' records. Default true. |
+| `$match_id` | `int` | Match post ID. |
+| `$result` | `array<string, mixed>` | Keys: `home_team_id`, `away_team_id`, `home_score`, `away_score`, `winner_team_id`, `loser_team_id`. Empty when the match no longer has a result. |
+
+**Since:** 1.16.0
 
 #### `clanbite_matches_defaults`
 
@@ -4121,6 +4235,23 @@ Filters the league standings.
 
 **Since:** 1.10.0
 
+#### `clanbite_matches_standings_use_matches`
+
+*Filter* · `inc/extensions/matches/results.php`
+
+Filters whether the league table is built from finished matches instead of the record kept on each team.
+
+A sport that uses bonus points, a score table or tiebreakers always asks for it, because those need each match. Return false to keep
+the stored record, at the cost of those features.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$use_matches` | `bool` | Whether to build the table from finished matches. |
+| `$sport` | `array<string, mixed>` | The active sport's standings settings. |
+| `$args` | `array<string, mixed>` | Arguments of the table. |
+
+**Since:** 1.16.0
+
 #### `clanbite_matches_user_can_referee`
 
 *Filter* · `inc/extensions/matches/class-result-disputes.php`
@@ -4197,6 +4328,22 @@ Filters the sport profiles.
 | `$sports` | `array<string, array<string, mixed>>` | Profiles keyed by slug, each already checked. |
 
 **Since:** 1.14.0
+
+#### `clanbite_standings_matches_limit`
+
+*Filter* · `inc/extensions/matches/results.php`
+
+Filters how many finished matches a league table reads.
+
+A table is built from every finished match of its scope, newest first, so a table over more than this many would leave out the
+oldest and show wrong totals. They are read a hundred at a time, so a high value costs time, not memory. Scope a table to a
+season (Competitions) to keep it short.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$limit` | `int` | Matches read. Default 2500. |
+
+**Since:** 1.16.0
 
 #### `clanbite_team_feed`
 
@@ -4306,6 +4453,19 @@ Filters how often one address may read team feeds, per minute.
 
 **Since:** 1.13.0
 
+#### `clanbite_team_feed_redirect_rss_address`
+
+*Filter* · `inc/extensions/matches/class-team-feed.php`
+
+Filters whether a team's `/feed/` address goes to its Feed tab instead of WordPress's RSS feed of the team's comments.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$redirect` | `bool` | Whether to redirect. Default true. |
+| `$team_id` | `int` | Team post ID. |
+
+**Since:** 1.16.0
+
 #### `clanbite_team_feed_wait_places`
 
 *Filter* · `inc/extensions/matches/class-team-feed.php`
@@ -4317,6 +4477,33 @@ Filters how many readers may wait for news at once on the whole site. 0 turns wa
 | `$places` | `int` | Default 5. |
 
 **Since:** 1.13.0
+
+#### `clanbite_team_record_updated`
+
+*Action* · `inc/extensions/matches/class-team-records.php`
+
+Fires after a finished match was added to a team's record.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team_id` | `int` | Team post ID. |
+| `$outcome` | `string` | `win`, `loss` or `draw`. |
+| `$match_id` | `int` | Match post ID. |
+
+**Since:** 1.16.0
+
+#### `clanbite_team_squad_saved`
+
+*Action* · `inc/extensions/matches/class-squad.php`
+
+Fires after a team's shirt numbers and positions were saved.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `$team_id` | `int` | Team post ID. |
+| `$map` | `array<int, array{number: int\|null, position: string}>` | User ID => number and position, as stored. |
+
+**Since:** 1.16.0
 
 #### `clanbite_viewer_can_see_match`
 
@@ -7868,6 +8055,30 @@ Filters what the Match result block sends.
 | `body` | `{Object}` | Request body. |
 | `kind` | `{string}` | `report`, `evidence`, `decision` or `appeal`. |
 | `matchId` | `{number}` | Match ID. |
+
+#### `clanbite.matches.squadPublished`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-squad-editor/view.js`
+
+Fires after a manager published a side's squad from the match page.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matchId` | `{number}` | Match ID. |
+| `side` | `{string}` | `home` or `away`. |
+| `squads` | `{Object}` | Both squads as this person now sees them. |
+
+#### `clanbite.matches.squadSaved`
+
+*Action (JavaScript, `wp.hooks`)* · `src/blocks/matches/match-squad-editor/view.js`
+
+Fires after a manager saved a side's squad from the match page.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matchId` | `{number}` | Match ID. |
+| `side` | `{string}` | `home` or `away`. |
+| `squads` | `{Object}` | Both squads as this person now sees them. |
 
 #### `clanbite.matches.teamFeedInterval`
 

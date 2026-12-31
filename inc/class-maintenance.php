@@ -31,7 +31,8 @@ class Maintenance {
 	 * @return bool True when no post of the type is left.
 	 */
 	public static function delete_posts_in_batches( string $post_type, ?callable $each = null, int $seconds = 15 ): bool {
-		$deadline = microtime( true ) + max( 1, $seconds );
+		$deadline = microtime( true ) + max( 0, $seconds );
+		$batch    = max( 1, min( 500, $batch ) );
 		do {
 			// Always the first hundred left: deleted posts are gone, so the next read starts where this stopped.
 			$ids = get_posts(
@@ -103,6 +104,118 @@ class Maintenance {
 		$method = 'run_' . $version;
 		if ( method_exists( __CLASS__, $method ) ) {
 			self::$method();
+		}
+	}
+
+	/**
+	 * Fix every match that has started or finished to the sport the site plays now (1.16.0), so choosing another sport later does not
+	 * reinterpret them. Matches that already have a sport, or a game to take one from, are left alone, and so are those not yet played.
+	 *
+	 * The sport is taken now and kept for the whole sweep. The sweep itself ({@see self::pin_started_matches()}) works through the matches in
+	 * batches against a time budget and carries on in the background if there are too many for one request. Safe to run again.
+	 *
+	 * @return void
+	 */
+	private static function run_13(): void {
+		$settings = get_option( 'clanbite_matches_settings', array() );
+		$slug     = is_array( $settings ) && isset( $settings['sport'] ) ? sanitize_key( (string) $settings['sport'] ) : '';
+		update_option(
+			self::PIN_SWEEP_OPTION,
+			array(
+				'slug'   => '' !== $slug ? $slug : 'esports',
+				'cursor' => 0,
+			),
+			false
+		);
+		if ( ! self::pin_started_matches() ) {
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, 'clanbite_pin_started_matches' );
+		}
+	}
+
+	/**
+	 * Option that remembers where the sweep that pins started matches to a sport has got to.
+	 */
+	public const PIN_SWEEP_OPTION = 'clanbite_pin_matches_sweep';
+
+	/**
+	 * Pin started and finished matches to a sport, a batch at a time, from where the last call stopped.
+	 *
+	 * Reads the matches' status rows by a forward cursor on their ID (so the work does not grow as the sweep nears its end), checks each
+	 * batch of 500 against the post-ID index for a sport or a game of its own, and writes the missing pins in one statement. Stops when the
+	 * time budget is spent; call it again to continue. A match is never pinned twice and one that has a sport or a game is skipped.
+	 *
+	 * @since 1.16.0
+	 *
+	 * @param int $seconds Time budget in seconds (0 does one batch).
+	 * @param int $batch   Matches looked at per round, 1 to 500.
+	 * @return bool True when every match has been looked at (or there is nothing to do), false when more remain.
+	 */
+	public static function pin_started_matches( int $seconds = 10, int $batch = 500 ): bool {
+		global $wpdb;
+
+		$state = get_option( self::PIN_SWEEP_OPTION );
+		if ( ! is_array( $state ) || empty( $state['slug'] ) ) {
+			return true;
+		}
+		$deadline = microtime( true ) + max( 0, $seconds );
+		$batch    = max( 1, min( 500, $batch ) );
+		$cursor   = (int) ( $state['cursor'] ?? 0 );
+		$slug     = sanitize_key( (string) $state['slug'] );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- A one-off sweep of core tables: no API exists for it, nothing is worth caching, and the only fragments built are placeholder lists.
+		do {
+			$rows = (array) $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT meta_id, post_id FROM %i WHERE meta_key = 'clanbite_match_status' AND meta_value IN ( 'live', 'finished' ) AND meta_id > %d ORDER BY meta_id ASC LIMIT %d",
+					$wpdb->postmeta,
+					$cursor,
+					$batch
+				)
+			);
+			if ( array() === $rows ) {
+				delete_option( self::PIN_SWEEP_OPTION );
+				wp_cache_flush_group( 'post_meta' );
+
+				return true;
+			}
+			$cursor = (int) end( $rows )->meta_id;
+			$ids    = array_values( array_unique( array_map( 'intval', array_column( $rows, 'post_id' ) ) ) );
+			$in     = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+			$owned  = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT post_id FROM %i WHERE post_id IN ( {$in} ) AND meta_key IN ( 'clanbite_match_sport', 'clanbite_match_game' )", $wpdb->postmeta, ...$ids ) ) );
+			$are    = array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM %i WHERE ID IN ( {$in} ) AND post_type = 'clanbite_match'", $wpdb->posts, ...$ids ) ) );
+			$todo   = array_values( array_diff( $are, $owned ) );
+			if ( array() !== $todo ) {
+				$values = implode( ',', array_fill( 0, count( $todo ), '( %d, \'clanbite_match_sport\', %s )' ) );
+				$args   = array();
+				foreach ( $todo as $post_id ) {
+					$args[] = $post_id;
+					$args[] = $slug;
+				}
+				$wpdb->query( $wpdb->prepare( "INSERT INTO %i ( post_id, meta_key, meta_value ) VALUES {$values}", $wpdb->postmeta, ...$args ) );
+			}
+			update_option(
+				self::PIN_SWEEP_OPTION,
+				array(
+					'slug'   => $slug,
+					'cursor' => $cursor,
+				),
+				false
+			);
+		} while ( microtime( true ) < $deadline );
+		// phpcs:enable
+
+		return false;
+	}
+
+	/**
+	 * Carry on pinning started matches when one request was not enough (called by a scheduled event).
+	 *
+	 * @since 1.16.0
+	 *
+	 * @return void
+	 */
+	public static function continue_pinning(): void {
+		if ( ! self::pin_started_matches() ) {
+			wp_schedule_single_event( time() + MINUTE_IN_SECONDS, 'clanbite_pin_started_matches' );
 		}
 	}
 

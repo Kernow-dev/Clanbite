@@ -256,7 +256,7 @@ $score = (int) get_post_meta( $live, 'clanbite_match_home_score', true ) . ' –
 $side  = static fn( int $id ): string => '<span>' . $badge_img( $id ) . esc_html( get_the_title( $id ) ) . '</span>';
 
 $hero = '<section class="cb-hero" style="background-image:url(' . esc_url( $files['hero'] ) . ')">'
-	. '<div><h1>Your whole gaming community, on your own site</h1><p>Teams, players, matches and events for clans and esports clubs, built into WordPress. You are signed in as the admin, so try anything.</p>'
+	. '<div><h1>Your whole club or community, on your own site</h1><p>Teams, players, matches, league tables and events for sports clubs, esports teams and gaming clans, built into WordPress. You are signed in as the admin, so try anything.</p>'
 	. '<div class="cb-actions"><a class="cb-btn is-solid" href="' . esc_url( get_permalink( $owls ) ) . '">Explore a team</a><a class="cb-btn" href="' . esc_url( home_url( "/players/{$me}/notifications/" ) ) . '">You have a team invite</a></div></div>'
 	. '<a class="cb-live" href="' . esc_url( get_permalink( $live ) ) . '"><span class="cb-live__tag"><i aria-hidden="true"></i>Live now</span>'
 	. '<span class="cb-live__row">' . $side( $home ) . '<span class="cb-live__score">' . esc_html( $score ) . '</span>' . $side( $away ) . '</span>'

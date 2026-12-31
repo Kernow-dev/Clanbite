@@ -54,6 +54,20 @@ final class Front_Seo {
 		}
 		Seo_Bridge::robots( array( self::class, 'filter_wp_robots' ) );
 
+		// Yoast SEO has no picture for an author archive, so there is nothing for the picture filter below to replace: give it the player's.
+		add_filter(
+			'wpseo_add_opengraph_images',
+			static function ( $container ) {
+				$player_id = self::viewed_player_id();
+				$image     = $player_id > 0 ? self::player_preview( $player_id )['image'] : '';
+				if ( '' !== $image && is_object( $container ) && method_exists( $container, 'add_image_by_url' ) ) {
+					$container->add_image_by_url( $image );
+				}
+
+				return $container;
+			}
+		);
+
 		// Yoast SEO, Rank Math and All in One SEO describe a player's page as the author archive it is shown by: give them the player's own
 		// description, address and picture (the title is handled above).
 		foreach ( array(
@@ -488,8 +502,14 @@ final class Front_Seo {
 		if ( '' === $image && function_exists( 'clanbite_players_get_display_avatar' ) ) {
 			$image = (string) clanbite_players_get_display_avatar( $user_id, true, '', 'clanbite_seo', 'large' );
 		}
+		$description = self::trim_description( $description );
+		if ( '' === $description ) {
+			// A profile with no bio or tagline still gets a sentence in the preview, as every other shared page does.
+			/* translators: 1: Title of the player's page, 2: Site name. */
+			$description = sprintf( __( '%1$s on %2$s.', 'clanbite' ), self::player_page_title( $user_id ), wp_strip_all_tags( (string) get_bloginfo( 'name', 'display' ) ) );
+		}
 		$cache[ $user_id ] = array(
-			'description' => self::trim_description( $description ),
+			'description' => $description,
 			'image'       => $image,
 			'url'         => (string) get_author_posts_url( $user_id ),
 		);

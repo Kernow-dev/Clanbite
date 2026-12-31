@@ -1,0 +1,42 @@
+// The form a team's managers use to pick a squad.
+.clanbite-match-squad-editor__form {
+	margin: 0 0 1.5rem;
+}
+
+.clanbite-match-squad-editor__scroll {
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.clanbite-match-squad-editor__table {
+	width: 100%;
+	border-collapse: collapse;
+
+	:is(th, td) {
+		padding: 0.4em 0.5em;
+		border-bottom: 1px solid var(--clanbite-border, color-mix(in srgb, currentcolor 18%, transparent));
+		text-align: start;
+	}
+
+	input[type="number"] {
+		width: 4.5em;
+	}
+}
+
+.clanbite-match-squad-editor__answer.is-accepted {
+	color: var(--clanbite-success, #1a7f37);
+}
+
+.clanbite-match-squad-editor__answer.is-declined {
+	color: var(--clanbite-danger, #b42318);
+}
+
+.clanbite-match-squad-editor__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.clanbite-match-squad-editor__error {
+	color: var(--clanbite-danger, #b42318);
+}

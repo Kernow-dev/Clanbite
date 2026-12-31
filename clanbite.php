@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: Clanbite: Gaming Clan & Esports Team Website
+ * Plugin Name: Clanbite: Teams, Matches & Leagues for Clubs, Esports and Communities
  * Plugin URI: https://clanbite.com
- * Description: Run your gaming clan or esports team on WordPress: player profiles, team pages, matches, events and challenges between clan websites.
- * Version: 1.15.2
+ * Description: Run a club, team or league on WordPress: player profiles, team pages, matches, scores, league tables and events. For sports, esports and any group.
+ * Version: 1.16.0
  * Requires at least: 6.9
  * Requires PHP: 8.2
  * Author: kernow.dev
@@ -73,14 +73,14 @@ final class Main {
 	 *
 	 * @var string
 	 */
-	public const VERSION = '1.15.2';
+	public const VERSION = '1.16.0';
 
 	/**
 	 * Maintenance upgrade counter: the number of the last step in {@see Maintenance}. Raise it with each new step.
 	 *
 	 * @var int
 	 */
-	public const MAINTENANCE_VERSION = 12;
+	public const MAINTENANCE_VERSION = 13;
 
 	/**
 	 * Singleton instance of plugin.
@@ -435,6 +435,7 @@ final class Main {
 		// Must run on every request: REST (`/wp-json/...`) is not `is_admin()`, but the
 		// React settings app calls `clanbite/v1/admin/*` from the browser.
 		Settings::instance();
+		\Kernowdev\Clanbite\Admin\Getting_Started::register();
 
 		add_action( 'rest_api_init', array( Public_Rest::class, 'register_routes' ) );
 		add_action( 'rest_api_init', array( Cross_Site_Match_Sync::class, 'register_routes' ) );
@@ -453,6 +454,7 @@ final class Main {
 		Reports\Targets::register();
 		Theme_Fit::register();
 		add_action( 'clanbite_continue_extension_uninstall', array( Maintenance::class, 'continue_uninstall' ) );
+		add_action( 'clanbite_pin_started_matches', array( Maintenance::class, 'continue_pinning' ) );
 		Reports\Admin::register();
 		Settings_Screens\Save::register();
 

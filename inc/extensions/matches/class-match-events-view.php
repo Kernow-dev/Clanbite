@@ -87,7 +87,7 @@ final class Match_Events_View {
 		$official = $by( Match_Events::AUTHORITY_OFFICIAL );
 		$public   = array() !== $official ? $official : $by( Match_Events::AUTHORITY_SHARED );
 		$private  = array_values( array_filter( $by( Match_Events::AUTHORITY_PRIVATE ), static fn( array $e ): bool => self::may_see_private( $match_id, $viewer, $e ) ) );
-		$score    = Match_Events::score( $public );
+		$score    = Match_Events::score( $public, Match_Events::sport_of( $match_id ) );
 		$status   = (string) get_post_meta( $match_id, 'clanbite_match_status', true );
 		$teams    = array();
 		foreach ( Match_Events::sides( $match_id ) as $side => $team ) {
@@ -99,19 +99,64 @@ final class Match_Events_View {
 		}
 
 		return array(
-			'matchId'    => $match_id,
-			'teams'      => $teams,
-			'score'      => array(
+			'matchId' => $match_id,
+			'teams'   => $teams,
+			'score'   => array(
 				'home' => $score['home'],
 				'away' => $score['away'],
 			),
-			'phase'      => $score['phase'],
+			'phase'   => $score['phase'],
+		) + ( isset( $score['decided'] ) ? array(
+			// A match that was played on: in overtime, or by a shootout whose goals are below.
+			'decided'       => $score['decided'],
+			'shootout'      => $score['shootout'] ?? null,
+			'overtimeLabel' => (string) ( Match_Events::sport_of( $match_id )['overtime']['label'] ?? '' ),
+		) : array() ) + ( self::timed( $match_id ) ? array(
+			// Match time so far, for a sport with timed periods: a page ticks it up from here.
+			'clock' => self::clock_of( $public ),
+		) : array() ) + ( isset( $score['sets'] ) ? array(
+			// A match played as sets: the score above is sets won; these are the points behind it.
+			'sets'    => $score['sets'],
+			'current' => $score['current'],
+			'winner'  => $score['winner'],
+		) + ( isset( $score['game'] ) ? array(
+			// Tennis and padel: the game in play, as it is called (15, 30, 40, Deuce, Ad).
+			'game' => Match_Events::game_text( $score, (array) Match_Events::sport_of( $match_id )['scoring'] ),
+		) : array() ) : array() ) + array(
 			'unofficial' => array() === $official && array() !== $public,
 			// Whether a page should keep asking for news.
 			'follow'     => 'ended' !== $score['phase'] && Match_Events::is_open( $match_id ) && ( '' !== $score['phase'] || self::in_play( $match_id ) ),
 			'events'     => array_map( array( self::class, 'describe' ), $public ),
 			'serverLog'  => array_map( array( self::class, 'describe' ), $private ),
 			'last'       => $all ? (int) end( $all )['id'] : 0,
+		);
+	}
+
+	/**
+	 * Whether a match is played in timed periods, so it has a clock.
+	 *
+	 * @param int $match_id Match post ID.
+	 * @return bool
+	 */
+	private static function timed( int $match_id ): bool {
+		$sport = Match_Events::sport_of( $match_id );
+
+		return null !== $sport && (int) ( $sport['period']['minutes'] ?? 0 ) > 0;
+	}
+
+	/**
+	 * The match clock for the events a viewer may see.
+	 *
+	 * @param array<int, array<string, mixed>> $events Public events, oldest first.
+	 * @return array{seconds: int, running: bool, text: string}
+	 */
+	private static function clock_of( array $events ): array {
+		$clock = Match_Events::clock( $events );
+
+		return array(
+			'seconds' => $clock['seconds'],
+			'running' => $clock['running'],
+			'text'    => clanbite_format_match_clock( $clock['seconds'] ),
 		);
 	}
 
@@ -161,12 +206,43 @@ final class Match_Events_View {
 				(int) $view['score']['away'],
 				esc_html( $view['teams']['away']['name'] )
 			);
-			$live  .= sprintf(
+			// A match played as sets: the points of each finished set, and of the one in play.
+			if ( ! empty( $view['sets'] ) || ! empty( $view['current']['home'] ) || ! empty( $view['current']['away'] ) ) {
+				$live .= sprintf(
+					'<p class="clanbite-match-timeline__sets">%s%s</p>',
+					esc_html( function_exists( 'clanbite_format_set_scores' ) ? clanbite_format_set_scores( (array) ( $view['sets'] ?? array() ) ) : '' ),
+					'ended' !== $view['phase'] && ( ! empty( $view['current']['home'] ) || ! empty( $view['current']['away'] ) )
+						? sprintf(
+							/* translators: 1: home points, 2: away points in the set being played. */
+							' <span class="clanbite-match-timeline__set-now">' . esc_html__( '(this set: %1$d–%2$d)', 'clanbite' ) . '</span>',
+							(int) $view['current']['home'],
+							(int) $view['current']['away']
+						)
+						: ''
+				);
+			}
+			// How it was decided, and the match time while it is on.
+			$how = function_exists( 'clanbite_format_decided' ) && ! empty( $view['decided'] ) ? clanbite_format_decided( (string) $view['decided'], (int) ( $view['shootout']['home'] ?? 0 ), (int) ( $view['shootout']['away'] ?? 0 ), (string) ( $view['overtimeLabel'] ?? '' ) ) : '';
+			if ( '' !== $how ) {
+				$live .= '<p class="clanbite-match-timeline__decided">' . esc_html( $how ) . '</p>';
+			}
+			if ( ! empty( $view['clock'] ) && 'ended' !== $view['phase'] ) {
+				$live .= sprintf(
+					'<p class="clanbite-match-timeline__clock"><output data-clock data-seconds="%d" data-running="%d">%s</output></p>',
+					(int) $view['clock']['seconds'],
+					! empty( $view['clock']['running'] ) ? 1 : 0,
+					esc_html( (string) $view['clock']['text'] )
+				);
+			}
+			$live .= sprintf(
 				'<p class="clanbite-match-timeline__phase">%s%s</p>',
 				esc_html( $phases[ $view['phase'] ] ?? '' ),
 				$view['unofficial'] ? ' <span class="clanbite-match-timeline__unofficial">' . esc_html__( 'Unofficial: scored by a team', 'clanbite' ) . '</span>' : ''
 			);
-			$body  .= self::list_html( $view['events'], $view['teams'], (int) ( $view['matchId'] ?? 0 ) );
+			// A match played as sets has a point for every rally: the timeline lists what happened in the match (timeouts, notes, full time)
+			// and the sets above tell the score, rather than printing a line for each point. The points stay in `events`.
+			$listed = isset( $view['sets'] ) ? array_values( array_filter( $view['events'], static fn( array $item ): bool => 'score' !== $item['kind'] ) ) : $view['events'];
+			$body  .= self::list_html( $listed, $view['teams'], (int) ( $view['matchId'] ?? 0 ) );
 		}
 		if ( array() !== $view['serverLog'] ) {
 			$body .= sprintf(

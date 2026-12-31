@@ -101,7 +101,7 @@ class Admin extends Abstract_Settings {
 						'team_mode'                     => array(
 							'label'       => __( 'Team mode', 'clanbite' ),
 							'type'        => 'select',
-							'description' => __( 'Choose how teams work on your site.', 'clanbite' ),
+							'description' => __( 'Single team: one club or squad with its own page (a sports team, a school society). Multiple teams: several teams you set up yourself (a clan with squads for each game). Team directories: members can create their own teams, so the site grows by itself. Matches, events and the feed work in all three.', 'clanbite' ),
 							'default'     => 'single_team',
 							'options'     => $this->get_team_mode_options(),
 							'sanitize'    => array( $this, 'sanitize_team_mode' ),
@@ -340,9 +340,9 @@ class Admin extends Abstract_Settings {
 	 */
 	public function get_team_mode_options(): array {
 		$options = array(
-			'single_team'      => __( 'Single team (sports team style)', 'clanbite' ),
-			'multiple_teams'   => __( 'Multiple teams (clan style)', 'clanbite' ),
-			'team_directories' => __( 'Team directories (users create teams)', 'clanbite' ),
+			'single_team'      => __( 'Single team (a club or squad)', 'clanbite' ),
+			'multiple_teams'   => __( 'Multiple teams (you add them)', 'clanbite' ),
+			'team_directories' => __( 'Team directories (members create teams)', 'clanbite' ),
 		);
 
 		/**

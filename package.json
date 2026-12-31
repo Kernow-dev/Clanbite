@@ -1,7 +1,7 @@
 {
 	"name": "clanbite",
-	"version": "1.15.2",
-	"description": "Community management system for gamers and sports teams plugin for WordPress.",
+	"version": "1.16.0",
+	"description": "Teams, matches, league tables and events for sports clubs, esports teams and communities, as a WordPress plugin.",
 	"keywords": [
 		"gaming",
 		"community",

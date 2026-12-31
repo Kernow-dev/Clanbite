@@ -24,7 +24,9 @@ if ( ! in_array( $default_view, array( 'month', 'week', 'day', 'list' ), true ) 
 	$default_view = 'month';
 }
 
-if ( $team_id < 1 ) {
+if ( 'team' === $scope && function_exists( 'clanbite_events_resolve_team_id' ) ) {
+	$team_id = clanbite_events_resolve_team_id( $team_id, $block );
+} elseif ( $team_id < 1 ) {
 	$team_id = (int) get_query_var( 'clanbite_events_team_id' );
 }
 if ( $group_id < 1 ) {
@@ -61,8 +63,7 @@ if ( 'player' === $scope ) {
 		$team_id = \Kernowdev\Clanbite\Editor_Preview::team_id();
 	}
 	if ( $team_id < 1 ) {
-		$wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-event-calendar clanbite-event-calendar--placeholder' ), $block );
-		echo wp_kses( '<div ' . $wrapper . '><p>' . esc_html__( 'No team context for events.', 'clanbite' ) . '</p></div>', clanbite_block_fragment_allowed_html() );
+		echo wp_kses( clanbite_events_missing_context_markup( 'clanbite-event-calendar', 'team', $block ), clanbite_block_fragment_allowed_html() );
 		return;
 	}
 
@@ -73,8 +74,7 @@ if ( 'player' === $scope ) {
 	$scope_api = 'team';
 } elseif ( 'group' === $scope ) {
 	if ( $group_id < 1 ) {
-		$wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-event-calendar clanbite-event-calendar--placeholder' ), $block );
-		echo wp_kses( '<div ' . $wrapper . '><p>' . esc_html__( 'No group context for events.', 'clanbite' ) . '</p></div>', clanbite_block_fragment_allowed_html() );
+		echo wp_kses( clanbite_events_missing_context_markup( 'clanbite-event-calendar', 'group', $block ), clanbite_block_fragment_allowed_html() );
 		return;
 	}
 

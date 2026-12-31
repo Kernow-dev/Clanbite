@@ -23,6 +23,14 @@
 		"postType"
 	],
 	"attributes": {
+		"competitionId": {
+			"type": "number",
+			"default": 0
+		},
+		"competitionCurrent": {
+			"type": "boolean",
+			"default": false
+		},
 		"source": {
 			"type": "string",
 			"default": "record"
@@ -71,9 +79,34 @@
 			"type": "boolean",
 			"default": true
 		},
+		"winRateColumn": {
+			"type": "string",
+			"enum": [ "auto", "show", "hide" ],
+			"default": "auto"
+		},
 		"showPoints": {
 			"type": "boolean",
 			"default": true
+		},
+		"forColumn": {
+			"type": "string",
+			"enum": [ "auto", "show", "hide" ],
+			"default": "auto"
+		},
+		"againstColumn": {
+			"type": "string",
+			"enum": [ "auto", "show", "hide" ],
+			"default": "auto"
+		},
+		"differenceColumn": {
+			"type": "string",
+			"enum": [ "auto", "show", "hide" ],
+			"default": "auto"
+		},
+		"bonusColumn": {
+			"type": "string",
+			"enum": [ "auto", "show", "hide" ],
+			"default": "auto"
 		},
 		"enableSort": {
 			"type": "boolean",

@@ -22,7 +22,9 @@ $default_pp = function_exists( 'clanbite_events_rest_default_per_page_paginated'
 	: 20;
 $limit      = max( 1, min( (int) $max_list, (int) ( $attributes['limit'] ?? $default_pp ) ) );
 
-if ( $team_id < 1 ) {
+if ( 'team' === $scope && function_exists( 'clanbite_events_resolve_team_id' ) ) {
+	$team_id = clanbite_events_resolve_team_id( $team_id, $block );
+} elseif ( $team_id < 1 ) {
 	$team_id = (int) get_query_var( 'clanbite_events_team_id' );
 }
 if ( $group_id < 1 ) {
@@ -39,14 +41,12 @@ if ( $events_preview && 'team' === $scope && $team_id < 1 ) {
 }
 
 if ( 'team' === $scope && $team_id < 1 && ! $events_preview ) {
-	$wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-event-list clanbite-event-list--placeholder' ), $block );
-	echo wp_kses( '<div ' . $wrapper . '><p>' . esc_html__( 'No team context for events.', 'clanbite' ) . '</p></div>', clanbite_block_fragment_allowed_html() );
+	echo wp_kses( clanbite_events_missing_context_markup( 'clanbite-event-list', 'team', $block ), clanbite_block_fragment_allowed_html() );
 	return;
 }
 
 if ( 'group' === $scope && $group_id < 1 && ! $events_preview ) {
-	$wrapper = get_block_wrapper_attributes( array( 'class' => 'clanbite-event-list clanbite-event-list--placeholder' ), $block );
-	echo wp_kses( '<div ' . $wrapper . '><p>' . esc_html__( 'No group context for events.', 'clanbite' ) . '</p></div>', clanbite_block_fragment_allowed_html() );
+	echo wp_kses( clanbite_events_missing_context_markup( 'clanbite-event-list', 'group', $block ), clanbite_block_fragment_allowed_html() );
 	return;
 }
 

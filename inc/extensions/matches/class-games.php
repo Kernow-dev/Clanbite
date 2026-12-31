@@ -785,7 +785,29 @@ final class Games {
 		wp_set_script_translations( 'clanbite-game-editor', 'clanbite', clanbite()->path . 'languages' );
 		wp_add_inline_script(
 			'clanbite-game-editor',
-			'window.clanbiteGameEditor = ' . wp_json_encode( array( 'sports' => function_exists( 'clanbite_get_sports' ) ? array_map( static fn( array $sport ): string => (string) $sport['label'], clanbite_get_sports() ) : array() ) ) . ';',
+			'window.clanbiteGameEditor = ' . wp_json_encode(
+				array(
+					'sports'      => function_exists( 'clanbite_get_sports' ) ? array_map( static fn( array $sport ): string => (string) $sport['label'], clanbite_get_sports() ) : array(),
+					'sportGroups' => function_exists( 'clanbite_get_sport_groups' ) ? array_values(
+						array_map(
+							static fn( string $value, array $group ): array => array(
+								'value'   => $value,
+								'label'   => $group['label'],
+								'options' => array_map(
+									static fn( string $slug, string $label ): array => array(
+										'value' => $slug,
+										'label' => $label,
+									),
+									array_keys( $group['options'] ),
+									$group['options']
+								),
+							),
+							array_keys( clanbite_get_sport_groups() ),
+							clanbite_get_sport_groups()
+						)
+					) : array(),
+				)
+			) . ';',
 			'before'
 		);
 	}

@@ -294,6 +294,20 @@ final class Cross_Site_Match_Sync {
 	}
 
 	/**
+	 * The sport another site says a match is played under, when this site has it.
+	 *
+	 * @since 1.16.0
+	 *
+	 * @param array<string, mixed> $body Decoded body of a peer's match message.
+	 * @return string A registered sport's slug, or an empty string (the match then follows this site's sport).
+	 */
+	public static function sport_from_body( array $body ): string {
+		$sport = sanitize_key( (string) ( $body['sport'] ?? '' ) );
+
+		return '' !== $sport && function_exists( 'clanbite_get_sports' ) && isset( clanbite_get_sports()[ $sport ] ) ? $sport : '';
+	}
+
+	/**
 	 * After a challenge is accepted on the challenged site, create the same match on the challenger’s Clanbite site when the snapshot came from a remote install.
 	 *
 	 * @param int    $challenge_id       `clanbite_team_challenge` post ID.
@@ -360,6 +374,8 @@ final class Cross_Site_Match_Sync {
 			'scheduled_at'              => $scheduled_gmt,
 			'visibility'                => $matches::VISIBILITY_PUBLIC,
 			'thread'                    => (string) get_post_meta( $challenge_id, 'clanbite_challenge_thread_uuid', true ),
+			// The sport, so the match is played the same way on both sites. A site that does not have it keeps its own.
+			'sport'                     => function_exists( 'clanbite_get_active_sport' ) ? (string) clanbite_get_active_sport( $match_id )['slug'] : '',
 		);
 
 		/**
@@ -828,6 +844,10 @@ final class Cross_Site_Match_Sync {
 		update_post_meta( $match_id, 'clanbite_match_away_external_label', $label );
 		update_post_meta( $match_id, 'clanbite_match_away_external_logo_url', $logo );
 		update_post_meta( $match_id, 'clanbite_match_away_external_profile_url', $prof );
+		$sport = self::sport_from_body( $body );
+		if ( '' !== $sport ) {
+			update_post_meta( $match_id, 'clanbite_match_sport', $sport );
+		}
 		update_post_meta( $match_id, self::META_SYNC_SOURCE_SITE, $source_site );
 		update_post_meta( $match_id, self::META_SYNC_SOURCE_MATCH_ID, $source_match_id );
 

@@ -16,6 +16,12 @@
 	 * @param {Object}  view  The match as the server sees it, with its markup in `html`.
 	 */
 	function show( block, view ) {
+		// So other blocks on the page (the match card) follow the same news without asking for it again.
+		document.dispatchEvent(
+			new window.CustomEvent( 'clanbite:match-view', {
+				detail: { matchId: block.dataset.matchId, view },
+			} )
+		);
 		const incoming = document.createElement( 'template' );
 		// The markup is built and escaped by the server.
 		incoming.innerHTML = view.html;
@@ -99,6 +105,30 @@
 			},
 			Math.max( 3000, Number( every ) || 10000 )
 		);
+		// Match time ticks up between polls; each poll brings a fresh value.
+		const format = ( total ) => {
+			const t = Math.max( 0, Math.floor( total ) );
+			const m = String( Math.floor( ( t % 3600 ) / 60 ) ).padStart(
+				2,
+				'0'
+			);
+			const s = String( t % 60 ).padStart( 2, '0' );
+			return t >= 3600
+				? `${ Math.floor( t / 3600 ) }:${ m }:${ s }`
+				: `${ m }:${ s }`;
+		};
+		window.setInterval( () => {
+			block.querySelectorAll( '[data-clock]' ).forEach( ( clock ) => {
+				if ( clock.dataset.running !== '1' ) {
+					return;
+				}
+				clock.dataset.at = clock.dataset.at || Date.now();
+				clock.textContent = format(
+					Number( clock.dataset.seconds ) +
+						( Date.now() - Number( clock.dataset.at ) ) / 1000
+				);
+			} );
+		}, 1000 );
 		// Someone coming back to the tab sees the news at once.
 		document.addEventListener( 'visibilitychange', ask );
 		// The live scorer on the same page has newer news than the next poll.

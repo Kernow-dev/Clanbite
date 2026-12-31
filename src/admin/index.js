@@ -1434,6 +1434,54 @@ function FieldControl( { field, value, onChange } ) {
 					onChange={ ( v ) => onChange( id, v ) }
 				/>
 			);
+		case 'grouped_select': {
+			// A sport, then its variation (Rugby, then Union, Sevens or League). One value is saved: the variation's.
+			const groups = field.groups || [];
+			const current = String( value ?? '' );
+			const group =
+				groups.find( ( g ) =>
+					g.options.some( ( o ) => o.value === current )
+				) ?? groups[ 0 ];
+			if ( ! group ) {
+				return null;
+			}
+			return (
+				<div className="clanbite-admin-grouped-select">
+					<SelectControl
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ field.label }
+						help={
+							group.options.length > 1
+								? undefined
+								: field.description || undefined
+						}
+						value={ group.value }
+						options={ groups.map( ( g ) => ( {
+							label: g.label,
+							value: g.value,
+						} ) ) }
+						onChange={ ( v ) => {
+							const next = groups.find( ( g ) => g.value === v );
+							if ( next?.options[ 0 ] ) {
+								onChange( id, next.options[ 0 ].value );
+							}
+						} }
+					/>
+					{ group.options.length > 1 ? (
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'Variation', 'clanbite' ) }
+							help={ field.description || undefined }
+							value={ current }
+							options={ group.options }
+							onChange={ ( v ) => onChange( id, v ) }
+						/>
+					) : null }
+				</div>
+			);
+		}
 		case 'avatar_shape_radio':
 			return (
 				<BaseControl

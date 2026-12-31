@@ -1,0 +1,39 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "clanbite/match-squad",
+	"version": "1.0.0",
+	"title": "Match squads",
+	"category": "clanbite-matches",
+	"icon": "groups",
+	"description": "The players picked for each team in a match: starters and substitutes, with their shirt numbers and positions. A squad shows once the team has published it.",
+	"keywords": [
+		"squad",
+		"lineup",
+		"team sheet"
+	],
+	"example": {
+		"viewportWidth": 500
+	},
+	"textdomain": "clanbite",
+	"usesContext": [
+		"postId",
+		"postType"
+	],
+	"supports": {
+		"html": false,
+		"align": true,
+		"anchor": true,
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"clanbiteTitle": true
+	},
+	"editorScript": "file:./index.js",
+	"style": [
+		"file:./style-index.css",
+		"clanbite-tokens"
+	],
+	"render": "file:./render.php"
+}

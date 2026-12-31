@@ -35,13 +35,15 @@ function GameDetails() {
 		return null;
 	}
 	const patch = ( key, value ) => setMeta( { ...meta, [ key ]: value } );
-	const sports = window.clanbiteGameEditor?.sports ?? {};
-	const options = [
+	// A sport, then its variation (Rugby, then Union, Sevens or League); the value saved is the variation's, or empty for the site's.
+	const groups = window.clanbiteGameEditor?.sportGroups ?? [];
+	const chosen = meta?.clanbite_game_sport ?? '';
+	const group = groups.find( ( g ) =>
+		g.options.some( ( o ) => o.value === chosen )
+	);
+	const groupOptions = [
 		{ value: '', label: __( 'Use the site’s sport', 'clanbite' ) },
-		...Object.entries( sports ).map( ( [ value, label ] ) => ( {
-			value,
-			label,
-		} ) ),
+		...groups.map( ( g ) => ( { value: g.value, label: g.label } ) ),
 	];
 	return (
 		<PluginDocumentSettingPanel
@@ -67,16 +69,40 @@ function GameDetails() {
 			/>
 			<SelectControl
 				label={ __( 'Scoring', 'clanbite' ) }
-				help={ __(
-					'Sets the live scorer’s buttons, wording and league table points for matches of this game.',
-					'clanbite'
-				) }
-				value={ meta?.clanbite_game_sport ?? '' }
-				options={ options }
-				onChange={ ( v ) => patch( 'clanbite_game_sport', v ) }
+				help={
+					group?.options.length > 1
+						? undefined
+						: __(
+								'Sets the live scorer’s buttons, wording and league table points for matches of this game.',
+								'clanbite'
+							)
+				}
+				value={ group?.value ?? '' }
+				options={ groupOptions }
+				onChange={ ( v ) => {
+					const next = groups.find( ( g ) => g.value === v );
+					patch(
+						'clanbite_game_sport',
+						next?.options[ 0 ]?.value ?? ''
+					);
+				} }
 				__next40pxDefaultSize
 				__nextHasNoMarginBottom
 			/>
+			{ group?.options.length > 1 ? (
+				<SelectControl
+					label={ __( 'Variation', 'clanbite' ) }
+					help={ __(
+						'Sets the live scorer’s buttons, wording and league table points for matches of this game.',
+						'clanbite'
+					) }
+					value={ chosen }
+					options={ group.options }
+					onChange={ ( v ) => patch( 'clanbite_game_sport', v ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+			) : null }
 			<TextControl
 				label={ __( 'Steam app number (optional)', 'clanbite' ) }
 				help={ __(
